@@ -1,0 +1,54 @@
+# Installer Anaconda
+# ######################
+https://www.anaconda.com/download
+
+# Depuis "Anaconda Powershell Prompt"
+# #######################################
+
+# Mettre à jour conda
+conda update conda
+
+# Mettre à jour tous les paquets
+conda update --all
+
+# Créer un nouvel environnement nommé py3.9 en imposant la version de python à utiliser
+conda create --name py3.9 python=3.9
+# Et activer cet environnement
+conda activate py3.9 
+# Installer les paquets sur l'environnement actif
+# Paquets usuels installés par défaut
+conda install imageio
+conda install imagecodecs
+conda install numpy
+conda install scipy
+conda install matplotlib
+conda install spyder-kernels
+conda install -c conda-forge imageio-ffmpeg
+conda update --all
+
+# ou sinon
+conda create --name py311 python=3.11 imageio imagecodecs numpy scipy matplotlib spyder-kernels
+conda activate py311
+conda install -c conda-forge imageio-ffmpeg
+conda remove --name py3.9
+conda update --all
+
+# Paquets à ajouter car non-installé de base
+# --> pyvista (sans kivy ni opencv) ==>  multicorps
+# --> opencv + kivy + pyvista
+conda install -c conda-forge pyvista    # visualisation 3D
+conda install -c conda-forge opencv     # traitement image
+conda install -c conda-forge kivy       # GUI
+conda install pylint 					# Diagramme UML avec Pyreverse
+conda install graphviz 					# Diagramme UML avec Pyreverse
+conda install anaconda::graphviz
+
+# Depuis "Spyder"
+# #######################################
+Tools > Preferences > Python interpreter > Use the following Python interpreter :
+C:/Users/???/AppData/Local/anaconda3/envs/???/python.exe
+
+# install pip du paquet -e editable --no-deps pas d'install des dépendances
+(base) conda activate camera
+(camera) cd "C:\Users\renaudf\OneDrive - ISAE-Supmeca\09 - Multicorps\0 - Code Multicorps"
+(camera) C:\Users\renaudf\OneDrive - ISAE-Supmeca\09 - Multicorps\0 - Code Multicorps>pip install --no-deps -e .
