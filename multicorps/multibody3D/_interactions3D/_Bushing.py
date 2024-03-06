@@ -1,0 +1,360 @@
+# -*- coding: utf-8 -*-
+"""
+Created on Wed Feb  7 15:07:46 2024
+
+@author: mathe
+"""
+
+import numpy as np
+from .._utils3D import zer3, velocity, position, virtual_power, quat_product, quat_conjugate, E_quat_plus,rotation
+
+from .._interaction3D import Interaction
+
+
+class Bushing_F_2s(Interaction):
+    def __init__(self, tag_S=["tag_S1","tag_S2"], tag_F=["tag_F1","tag_F2"], OP_R0=zer3, k=1, c=1):     ## On laisse OP_R0 et on le transforme en liste?
+        super().__init__()
+        # Number of contraints equations
+        self.n_c = 0                    
+        self.tag_S = tag_S
+        self.tag_F = tag_F
+        # Position of ball center in the galilean frame      
+        self.OP_R0 = OP_R0                                  
+        # Parameters set by the ._build() method
+        self.ind_c = []       
+        self.GP_Rs1 = []         
+        self.GP_Rs2 = []  
+        
+        self.k = k
+        self.c = c
+        
+    def _build(self, solids, param):
+        # Solid 1
+        s1 = solids[self.tag_S[0]]      
+        f1 = s1.frames[self.tag_F[0]]
+        self.ind_q1 = s1.ind_q
+        self.ind_dq1 = s1.ind_dq
+        self.GP_Rs1 = f1.position
+        # Solid 2
+        s2 = solids[self.tag_S[1]] 
+        f2 = s2.frames[self.tag_F[1]]
+        self.ind_q2 = s2.ind_q
+        self.ind_dq2 = s2.ind_dq
+        self.GP_Rs2 = f2.position
+        
+    def fun(self, t, y, matrices):
+        # Solid 1
+        q1 = y[self.ind_q1]
+        dq1 = y[self.ind_dq1]
+        # Solid 2
+        q2 = y[self.ind_q2]
+        dq2 = y[self.ind_dq2]
+        
+        GP_Rs1 = self.GP_Rs1  
+        GP_Rs2 =self.GP_Rs2
+        
+        # Velocity term d_AB
+        d_AB = velocity(q2[:7], dq2[:7], GP_Rs2) - velocity(q1[:7], dq1[:7], GP_Rs1)       
+        # Position term AB
+        AB = position(q2[:7], GP_Rs2) - position(q1[:7], GP_Rs1) 
+        # Directing coefficients
+
+        # Bushing force
+        F_bushing = self.k*AB + self.c*d_AB
+        # Virtual power
+        P1 = virtual_power(F_bushing,zer3,q1[:7],GP_Rs1)
+        P2 = virtual_power(-F_bushing,zer3,q2[:7],GP_Rs2)   
+        # Matrix assembly
+        matrices.B[self.ind_q1[:7]] += P1                 
+        matrices.B[self.ind_q2[:7]] += P2
+        return matrices
+        
+    def fun_post(self):
+        pass
+
+    def jac(self):
+        pass
+
+    def draw(self):
+        pass
+
+    def copy(self):
+        i = Bushing_F_2s()  
+        i._copy(self)
+        i.tag_S  = self.tag_S
+        i.tag_F  = self.tag_F
+        i.ind_c  = self.ind_c
+        i.OP_R0  = self.OP_R0
+        i.GP_Rs1 = self.GP_Rs1
+        i.GP_Rs2 = self.GP_Rs2
+        i.k      = self.k
+        i.c      = self.c
+        return i
+
+    def __repr__(self):          
+        s = super().__repr__()
+        s += ".ind_c \t = {}\n".format(self.ind_c)
+        s += ".OP_R0 \t = {}\n".format(self.OP_R0)
+        s += ".GP_Rs1  = {}\n".format(self.GP_Rs1)
+        s += ".GP_Rs2  = {}\n".format(self.GP_Rs2)
+        s += ".k  = {}\n".format(self.k)
+        s += ".c  = {}\n".format(self.c)
+        return s
+
+
+class Bushing_M_2s(Interaction):
+    def __init__(self, tag_S=["tag_S1","tag_S2"], tag_F=["tag_F1","tag_F2"], OP_R0=zer3, k=1, c=1):     
+        super().__init__()
+        # Number of contraints equations
+        self.n_c = 0                    
+        self.tag_S = tag_S
+        self.tag_F = tag_F
+        # Position of ball center in the galilean frame      
+        self.OP_R0 = OP_R0                                 
+        # Parameters set by the ._build() method
+        self.ind_c = []        
+        self.GP_Rs1 = []        
+        self.GP_Rs2 = []   
+        
+        self.k = k
+        self.c = c
+        
+    def _build(self, solids, param):
+        # Solid 1
+        s1 = solids[self.tag_S[0]]      
+        f1 = s1.frames[self.tag_F[0]]
+        self.qs1l1 = f1.p
+        self.ind_q1 = s1.ind_q
+        self.ind_dq1 = s1.ind_dq
+        self.GP_Rs1 = f1.position
+        # Solid 2
+        s2 = solids[self.tag_S[1]] 
+        f2 = s2.frames[self.tag_F[1]]
+        self.qs2l2 = f2.p
+        self.ind_q2 = s2.ind_q
+        self.ind_dq2 = s2.ind_dq
+        self.GP_Rs2 = f2.position
+        
+    def fun(self, t, y, matrices):
+        # Solid 1
+        q1 = y[self.ind_q1]
+        dq1 = y[self.ind_dq1]
+        # Solid 2
+        q2 = y[self.ind_q2]
+        dq2 = y[self.ind_dq2]
+        
+        GP_Rs1 = self.GP_Rs1  
+        GP_Rs2 = self.GP_Rs2
+        
+        q01 = q1[3:7]                         
+        q02 = q2[3:7]
+
+
+        q0l2 = quat_product(q02, self.qs2l2)
+        q0l1 = quat_product(q01, self.qs1l1)
+    
+        ql1l2 = quat_product(quat_conjugate(q0l1), q0l2)
+        
+
+        # angular speed
+        omega_12R0 = 2 * (E_quat_plus(q02) @ dq2[3:7] - E_quat_plus(q01) @ dq1[3:7])
+
+        # Bushing force
+        M_bushing = rotation(q0l1) @ (self.c * omega_12R0 + self.k * ql1l2[1:] )
+
+        # Virtual power
+        P1 = virtual_power(zer3,M_bushing,q1[:7],GP_Rs1)
+        P2 = virtual_power(zer3,-M_bushing,q2[:7],GP_Rs2)  
+        # Matrix assembly
+        matrices.B[self.ind_q1[:7]] += P1                   
+        matrices.B[self.ind_q2[:7]] += P2
+        return matrices
+        
+    def fun_post(self):
+        pass
+
+    def jac(self):
+        pass
+
+    def draw(self):
+        pass
+
+    def copy(self):
+        i = Bushing_M_2s()   
+        i._copy(self)
+        i.tag_S  = self.tag_S
+        i.tag_F  = self.tag_F
+        i.ind_c  = self.ind_c
+        i.OP_R0  = self.OP_R0
+        i.GP_Rs1 = self.GP_Rs1
+        i.GP_Rs2 = self.GP_Rs2
+        i.k      = self.k
+        i.c      = self.c
+        return i
+
+    def __repr__(self):         
+        s = super().__repr__()
+        s += ".ind_c \t = {}\n".format(self.ind_c)
+        s += ".OP_R0 \t = {}\n".format(self.OP_R0)
+        s += ".GP_Rs1  = {}\n".format(self.GP_Rs1)
+        s += ".GP_Rs2  = {}\n".format(self.GP_Rs2)
+        s += ".k_mom  = {}\n".format(self.k)
+        s += ".c_mom  = {}\n".format(self.c)
+        return s
+    
+    
+class Bushing_F_1sFix(Interaction):
+    def __init__(self, tag_S="tag_S1", tag_F="tag_F1", OP_R0=zer3, k=1, c=1):   
+        super().__init__()
+        # Number of contraints equations
+        self.n_c = 0                  
+        self.tag_S = tag_S
+        self.tag_F = tag_F
+        # Position of ball center in the galilean frame      
+        self.OP_R0 = OP_R0                         
+        # Parameters set by the ._build() method
+        self.ind_c = []      
+        self.GP_Rs = []        
+        
+        self.k = k
+        self.c = c
+            
+    def _build(self, solids, param):
+        # Solid 
+        s = solids[self.tag_S]   
+        f = s.frames[self.tag_F]
+        self.ind_q = s.ind_q
+        self.ind_dq = s.ind_dq
+        self.GP_Rs = f.position
+     
+    def fun(self, t, y, matrices):
+        # Solid 
+        q = y[self.ind_q]
+        dq = y[self.ind_dq]
+
+        GP_Rs = self.GP_Rs  
+
+        # Velocity term d_AB
+        d_AB = - velocity(q[:7], dq[:7], GP_Rs)       
+        # Position term AB
+        AB = self.OP_R0 - position(q[:7], GP_Rs) 
+        # Directing coefficients
+
+        # Bushing force
+        F_bushing = self.k*AB + self.c*d_AB
+        # Virtual power
+        P = virtual_power(F_bushing,zer3,q[:7],GP_Rs) 
+        # Matrix assembly
+        matrices.B[self.ind_q[:7]] += P  
+        return matrices
+        
+    def fun_post(self):
+        pass
+
+    def jac(self):
+        pass
+
+    def draw(self):
+        pass
+
+    def copy(self):
+        i = Bushing_F_1sFix()   
+        i._copy(self)
+        i.tag_S  = self.tag_S
+        i.tag_F  = self.tag_F
+        i.ind_c  = self.ind_c
+        i.GP_Rs  = self.GP_Rs
+        i.OP_R0  = self.OP_R0
+        i.k      = self.k
+        i.c      = self.c
+        return i
+
+    def __repr__(self):           
+        s = super().__repr__()
+        s += ".ind_c \t = {}\n".format(self.ind_c)
+        s += ".OP_R0 \t = {}\n".format(self.OP_R0)
+        s += ".GP_Rs  = {}\n".format(self.GP_Rs)
+        s += ".k  = {}\n".format(self.k)
+        s += ".c  = {}\n".format(self.c)
+        return s
+
+
+class Bushing_M_1sFix(Interaction):
+    def __init__(self, tag_S="tag_S1", tag_F="tag_F1", OP_R0=zer3, k=1, c=1):     
+        super().__init__()
+        # Number of contraints equations
+        self.n_c = 0                  
+        self.tag_S = tag_S
+        self.tag_F = tag_F
+        # Position of ball center in the galilean frame      
+        self.OP_R0 = OP_R0                                
+        # Parameters set by the ._build() method
+        self.ind_c = []        
+        self.GP_Rs = []        
+        
+        self.k = k
+        self.c = c
+        
+    def _build(self, solids, param):
+        # Solid 
+        s = solids[self.tag_S]      
+        f = s.frames[self.tag_F]
+        self.qs1l1 = f.p
+        self.ind_q = s.ind_q
+        self.ind_dq = s.ind_dq
+        self.GP_Rs = f.position
+
+        
+    def fun(self, t, y, matrices):
+        # Solid 
+        q = y[self.ind_q]
+        dq = y[self.ind_dq]
+        GP_Rs = self.GP_Rs  
+
+        q01 = q[3:7]                            
+
+        q0l1 = quat_product(q01,self.qs1l1)
+        
+        # angular speed
+        
+        omega_12R0 = 2 * E_quat_plus(q01) @ dq[3:7]
+
+        # Bushing force
+
+        M_bushing = - (self.c * omega_12R0 + self.k *  q0l1[1:] )
+
+        # Virtual power
+        P = virtual_power(zer3,M_bushing,q[:7],GP_Rs)  
+        # Matrix assembly
+        matrices.B[self.ind_q[:7]] += P                
+        return matrices
+        
+    def fun_post(self):
+        pass
+
+    def jac(self):
+        pass
+
+    def draw(self):
+        pass
+
+    def copy(self):
+        i = Bushing_M_1sFix()     
+        i._copy(self)
+        i.tag_S  = self.tag_S
+        i.tag_F  = self.tag_F
+        i.ind_c  = self.ind_c
+        i.OP_R0  = self.OP_R0
+        i.GP_Rs  = self.GP_Rs
+        i.k      = self.k
+        i.c      = self.c
+        return i
+
+    def __repr__(self):          
+        s = super().__repr__()
+        s += ".ind_c \t = {}\n".format(self.ind_c)
+        s += ".OP_R0 \t = {}\n".format(self.OP_R0)
+        s += ".GP_Rs  = {}\n".format(self.GP_Rs)
+        s += ".k_mom  = {}\n".format(self.k)
+        s += ".c_mom  = {}\n".format(self.c)
+        return s
