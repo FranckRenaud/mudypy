@@ -1,0 +1,104 @@
+# -*- coding: utf-8 -*-
+"""
+Created on Mon Dec 18 15:29:14 2023
+
+@author: renaudf
+"""
+
+import numpy as np
+
+from ._utils3D import zer3, zer33, zer8, q_id, rotation, quat_product, quat_conjugate
+
+class Frame:
+    def __init__(self, label="frame", P=zer3, p = q_id):  
+        self.label = label
+        self.position = P
+        self.p = p
+
+    def copy(self):
+        label   = self.label
+        P       = np.copy(self.position)
+        p   = self.p
+        f = Frame(label=label, P=P, p=p)
+        return f
+
+    def __repr__(self):
+        s  = "class {} in {}\n".format(self.__class__.__name__, self.__class__.__module__)
+        # s += "at {}\n".format(hex(id(self)))
+        s += ".label \t\t = {}\n".format(self.label)
+        s += ".position \t = [{:.2f}, {:.2f}] m\n".format(*self.position)
+        s += ".p \t\t = {:.2f} rad".format(self.p)
+        return s
+
+
+class Solid:
+    def __init__(self, label="solid", m=1.0, iy = zer33, q_t0=zer8, dq_t0 = np.copy(zer8)):  ## renomer iy? adaptation 3D
+        
+        self.label = label
+        self.m = m
+        self.iy = iy
+        
+        self.q_t0 = q_t0
+        self.dq_t0 = dq_t0
+        self.n_dof = 8                          ## 7 degrés de liberté + la condition de quaternion normé
+        self.frames = {"G": Frame(label="G")}
+        self.ind_q = []
+        self.ind_dq = []
+        
+        
+    def mass_weight(self, g):       #Modifié pour calculé les masses et inerties avec les bonnes dimensions
+        m = float(self.m)
+        M = np.diag((m,m,m,0,0,0,0,0))
+        F = np.array([0,0,-m * g,0,0,0,0,0],float)
+        return M, F
+
+    def add_frame(self, tag_F="frame", label="frame", P_t0 = zer3, p=q_id):     ## Valeur de P_t0 et q
+        R = rotation(self.q_t0[3:7])
+        P_Rs = R.T @ (P_t0 - self.q_t0[0:3])
+       
+        q_SL = quat_product(quat_conjugate(self.q_t0[3:7]),p)
+        self.frames[tag_F] = Frame(label = label, P = P_Rs, p = q_SL)   
+
+    def copy(self):
+        label   = self.label
+        m       = self.m
+        iy      = self.iy
+        q_t0    = np.copy(self.q_t0)
+        s = Solid(label=label, m=m, iy=iy, q_t0=q_t0)
+        for k, v in self.frames.items():
+            s.frames[k] = v.copy()
+        return s
+
+    def __repr__(self):
+        s  = "class {} in {}\n".format(self.__class__.__name__, self.__class__.__module__)
+        # s += "at {}\n".format(hex(id(self)))
+        s += ".label \t = {}\n".format(self.label)
+        s += ".m \t\t = {} kg\n".format(self.m)
+        s += ".iy \t = {} kg.m^2\n".format(self.iy)
+        s += ".n_dof \t = {}\n".format(self.n_dof)
+        s += ".q_t0 \t = [{:.2f}, {:.2f}, {:.2f}]\n".format(*self.q_t0)
+        s += ".dq_t0 \t = [{:.2f}, {:.2f}, {:.2f}]\n".format(*self.dq_t0)
+        s += ".ind_q \t = {}\n".format(self.ind_q)
+        s += ".ind_dq  = {}\n".format(self.ind_dq)
+        # s += ".ind_q \t = [{:3d}, {:3d}, {:3d}]\n".format(*self.ind_q)
+        # s += ".ind_dq  = [{:3d}, {:3d}, {:3d}]\n".format(*self.ind_dq)
+        s += ".frames{}".format( list(self.frames.keys()) )
+        return s
+
+    def _properties(self):
+        s = self.__repr__()
+        for i, f in self.frames.items():
+            s += "\n\n.frames['{}']\n\t".format( i )
+            s += f.__repr__().replace("\n", "\n\t")
+        return s
+
+    def properties(self):
+        print(self._properties())
+
+    def methods(self):
+        s  = "\n.mass_weight(g)\n"
+        s += ".add_frame(tag_F, label, P_t0, Xs)\n"
+        s += ".properties()\n"
+        s += ".methods()\n"
+        print(s)
+
