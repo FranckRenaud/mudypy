@@ -271,6 +271,38 @@ def transformation_a_3D(dq, GA_rs):
     return Tf_a_3D
 
 
+def jac_transformation_f_3D(Fext, Mext, GA_rs):
+    """
+    Jacobian of virtual_power function acording general state q (1 x7).
+
+    Parameters
+    ----------
+    Fext : np.array of dimension 1 x 3
+        The external force  applied on the solid.
+    Mext : np.array dimensions 1 x 3
+        the external momentum  applied on the solid.
+    GA_rs : np.array of dimension 3 x 1 in the reference of the solid.
+        The vector between the point of which we want the position and the mass
+        center of ths solid he is a part of => GA.
+
+    Returns
+    -------
+    Tf_f_3D : np.array of dimension 7 x 7
+         That is uses in the differents interactions to calculate factors in  H
+         matrice.
+    """
+    Mext_comp     = zer4
+    Mext_comp[1:] = Mext
+    
+    Tf_f_3D = np.zeros((7,7))
+    Tf_f_3D[3, 3]    = 4 * GA_rs @ Fext
+    Tf_f_3D[3, 4:]   = 2 * np.cross(GA_rs, Fext)
+    Tf_f_3D[4:, 3]   = 2 * np.cross(GA_rs, Fext)
+    Tf_f_3D[4:, 4:]  = 2 * np.outer(GA_rs, Fext) + 2 * np.outer(Fext, GA_rs)
+    Tf_f_3D[3:, 3:] += quat_plus(Mext_comp)
+    return Tf_f_3D
+
+
 def rotation(p):
     """
     Summary.
@@ -463,6 +495,7 @@ def virtual_power(Fext, Mext, q, GA_rs):
     Pext = zer7
 
     Pext[:3] = Fext
+    return
     Pext[3:] = Fext @ khi_1(q[3:], GA_rs) + 2 * Mext @ E_quat_plus(q[3:])
     return Pext
 
