@@ -7,7 +7,8 @@ Created on Wed Feb  7 15:07:46 2024
 
 import numpy as np
 from .._utils3D import zer3, velocity, position, virtual_power, quat_product, \
-    quat_conjugate, E_quat_plus, rotation
+    quat_conjugate, E_quat_plus, rotation,                                    \
+    transformation_v_3D, transformation_a_3D, jac_transformation_f_3D
 
 from .._interaction3D import Interaction
 
@@ -76,8 +77,63 @@ class Bushing_F_2s(Interaction):
     def fun_post(self):
         pass
 
-    def jac(self):
-        pass
+    def jac(self, t, y, matrices):
+        # Solid 1
+        q1 = y[self.ind_q1]
+        dq1 = y[self.ind_dq1]
+        # Solid 2
+        q2 = y[self.ind_q2]
+        dq2 = y[self.ind_dq2]
+
+        GP_Rs1 = self.GP_Rs
+        GP_Rs2 = self.GP_Rs2
+
+        # Position jacobian AB
+        AB = position(q2[:7], GP_Rs2) - position(q1[:7], GP_Rs1)
+
+        d_AB_q1 = transformation_v_3D(q1, GP_Rs1)
+        d_AB_q2 = transformation_v_3D(q2, GP_Rs2)
+
+        # Velocity jacobian d_AB
+        d_AB = velocity(q2[:7], dq2[:7], GP_Rs2) - velocity(q1[:7],
+                                                            dq1[:7], GP_Rs1)
+
+        d_dAB_q1 = transformation_a_3D(dq1, GP_Rs1)
+        d_dAB_q2 = transformation_a_3D(dq2, GP_Rs2)
+
+        # Bushing force
+        F_bushing = self.k * AB + self.c * d_AB
+
+        d_F_q1 = self.k * d_AB_q1 + self.c * d_dAB_q1
+        d_F_q2 = self.k * d_AB_q2 + self.c * d_dAB_q2
+        d_F_dq1 = self.c * d_AB_q1
+        d_F_dq2 = self.c * d_AB_q2
+
+        # Jacobian virtual power
+        P1_q1  = virtual_power( d_F_q1, zer3, q1[:7], GP_Rs1) \
+            + jac_transformation_f_3D(F_bushing, zer3, GP_Rs1)
+        P1_q2  = virtual_power( d_F_q2, zer3, q1[:7], GP_Rs1)
+        P2_q1  = virtual_power(-d_F_q1, zer3, q2[:7], GP_Rs2)
+        P2_q2  = virtual_power(-d_F_q2, zer3, q2[:7], GP_Rs2) \
+            + jac_transformation_f_3D(F_bushing, zer3, GP_Rs2)
+
+        P1_dq1 = virtual_power( d_F_dq1, zer3, q1[:7], GP_Rs1)
+        P1_dq2 = virtual_power( d_F_dq2, zer3, q1[:7], GP_Rs1)
+        P2_dq1 = virtual_power(-d_F_dq1, zer3, q2[:7], GP_Rs2)
+        P2_dq2 = virtual_power(-d_F_dq2, zer3, q2[:7], GP_Rs2)
+
+        # Matrix assembly
+        matrices.H[self.ind_q1[:7], self.ind_q1[:7]] += P1_q1
+        matrices.H[self.ind_q1[:7], self.ind_q2[:7]] += P1_q2
+        matrices.H[self.ind_q2[:7], self.ind_q1[:7]] += P2_q1
+        matrices.H[self.ind_q2[:7], self.ind_q2[:7]] += P2_q2
+
+        matrices.H[self.ind_q1[:7], self.ind_dq1[:7]] += P1_dq1
+        matrices.H[self.ind_q1[:7], self.ind_dq2[:7]] += P1_dq2
+        matrices.H[self.ind_q2[:7], self.ind_dq1[:7]] += P2_dq1
+        matrices.H[self.ind_q2[:7], self.ind_dq2[:7]] += P2_dq2
+        
+        return matrices
 
     def draw(self):
         pass
