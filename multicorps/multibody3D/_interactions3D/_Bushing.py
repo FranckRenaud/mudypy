@@ -92,15 +92,15 @@ class Bushing_F_2s(Interaction):
         # Position jacobian AB
         AB = position(q2[:7], GP_Rs2) - position(q1[:7], GP_Rs1)
 
-        d_AB_q1 = transformation_v_3D(q1, GP_Rs1)
-        d_AB_q2 = transformation_v_3D(q2, GP_Rs2)
+        d_AB_q1 = -transformation_v_3D(q1, GP_Rs1)
+        d_AB_q2 =  transformation_v_3D(q2, GP_Rs2)
 
         # Velocity jacobian d_AB
         d_AB = velocity(q2[:7], dq2[:7], GP_Rs2) - velocity(q1[:7],
                                                             dq1[:7], GP_Rs1)
 
-        d_dAB_q1 = transformation_a_3D(dq1, GP_Rs1)
-        d_dAB_q2 = transformation_a_3D(dq2, GP_Rs2)
+        d_dAB_q1 = -transformation_a_3D(dq1, GP_Rs1)
+        d_dAB_q2 =  transformation_a_3D(dq2, GP_Rs2)
 
         # Bushing force
         F_bushing = self.k * AB + self.c * d_AB
