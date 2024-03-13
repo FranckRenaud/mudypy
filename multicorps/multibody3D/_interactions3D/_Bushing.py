@@ -133,7 +133,7 @@ class Bushing_F_2s(Interaction):
         matrices.H[self.ind_q1[:7], self.ind_dq2[:7]] += P1_dq2
         matrices.H[self.ind_q2[:7], self.ind_dq1[:7]] += P2_dq1
         matrices.H[self.ind_q2[:7], self.ind_dq2[:7]] += P2_dq2
-        
+
         return matrices
 
     def draw(self):
@@ -347,7 +347,7 @@ class Bushing_F_1sFix(Interaction):
         self.c = c
 
     def _build(self, solids, param):
-        # Solid 
+        # Solid
         s = solids[self.tag_S]
         f = s.frames[self.tag_F]
         self.ind_q = s.ind_q
@@ -378,8 +378,35 @@ class Bushing_F_1sFix(Interaction):
     def fun_post(self):
         pass
 
-    def jac(self):
-        pass
+    def jac(self, t, y, matrices):
+        # Solid 1
+        q = y[self.ind_q]
+        dq = y[self.ind_dq]
+
+        GP_Rs = self.GP_Rs
+
+        # Position jacobian AB
+        AB     = self.OP_R0 - position(q[:7], GP_Rs)
+        d_AB_q = -transformation_v_3D(q, GP_Rs)
+
+        # Velocity jacobian d_AB
+        d_AB    = -velocity(q[:7], dq[:7], GP_Rs)
+        d_dAB_q = transformation_a_3D(dq, GP_Rs)
+
+        # Bushing force
+        F_bushing = self.k * AB + self.c * d_AB
+
+        d_F_q  = self.k * d_AB_q + self.c * d_dAB_q
+        d_F_dq = self.c * d_AB_q
+
+        # Jacobian virtual power
+        P_q  = virtual_power( d_F_q, zer3, q[:7], GP_Rs) \
+            + jac_transformation_f_3D(F_bushing, zer3, GP_Rs)
+        P_dq = virtual_power( d_F_dq, zer3, q[:7], GP_Rs)
+
+        # Matrix assembly
+        matrices.H[self.ind_q[:7], self.ind_q[:7]]  += P_q
+        matrices.H[self.ind_q[:7], self.ind_dq[:7]] += P_dq
 
     def draw(self):
         pass
@@ -458,8 +485,39 @@ class Bushing_M_1sFix(Interaction):
     def fun_post(self):
         pass
 
-    def jac(self):
-        pass
+    def jac(self, t, y, matrices):
+        # Solid 1
+        q  = y[self.ind_q]
+        dq = y[self.ind_dq]
+
+        GP_Rs = self.GP_Rs
+
+        q01 = q[3:7]
+
+        q0l1 = quat_product(q01, self.qs1l1)
+
+        d_q0l1_q1 = quat_minus(q0l1)
+
+        # Angular speed
+        omega_12R0 = 2 * E_quat_plus(q01) @ dq[3:7]
+
+        d_omega_12R0_q1  = -2 * E_quat_plus(dq[3:7])
+        d_omega_12R0_dq1 =  2 * E_quat_plus(q01)
+
+        # Bushing force
+        M_bushing = self.k * q0l1[1:] + self.c * omega_12R0
+
+        d_M_q1  = self.k * d_q0l1_q1 + self.c * d_omega_12R0_q1
+        d_M_dq1 = self.c * d_omega_12R0_dq1
+
+        # Jacobian virtual power
+        P1_q1  = virtual_power(zer3,  d_M_q1, q[:7], GP_Rs) \
+            + jac_transformation_f_3D(zer3, M_bushing, GP_Rs)
+        P1_dq1 = virtual_power(zer3,  d_M_dq1, q[:7], GP_Rs)
+
+        # Matrix assembly
+        matrices.H[self.ind_q1[:7], self.ind_q1[:7]]  += P1_q1
+        matrices.H[self.ind_q1[:7], self.ind_dq1[:7]] += P1_dq1
 
     def draw(self):
         pass
