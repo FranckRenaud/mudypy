@@ -22,6 +22,8 @@ zer77 = np.zeros((7, 7))
 zer8 = np.zeros(8)
 zer88 = np.zeros((8, 8))
 q_id = np.array([1, 0, 0, 0])
+MatConj = I_4.copy()
+MatConj[0, 0] = -1
 
 # Functions
 # Matrixes useful for calculations
