@@ -63,8 +63,44 @@ class Spherical_1sFix(Interaction):
     def fun_post(self):
         pass
 
-    def jac(self):
-        pass
+    def jac(self, t, y, matrices):
+        """
+        Jacobian of constrains terms.
+
+        Parameters
+        ----------
+        t : float
+            Time instant.
+        y : np.array of 1 x dimension 8.Nomber_of_bodies
+            State vector of the multibody model.
+        matrices : structure of matrix and vectors
+            Contain the matrix and vectors used to define multibody model.
+
+        Returns
+        -------
+        matrices : structure of matrix and vectors
+            Contain the matrix and vectors used to define multibody model.
+        """
+        ind_q = self.ind_q
+        ind_c  = self.ind_c
+
+        q   = y[ind_q]
+        dq  = y[self.ind_dq]
+        d2q = matrices.Y[ind_q]
+        lamb = matrices.Lambda[ind_c]
+
+        GP_Rs = self.GP_Rs
+
+        # Acceleration terms
+        C = - transformation_v_3D(q[0:7], GP_Rs)
+        TF_a_q = transformation_a_3D(dq[0:7], GP_Rs)
+
+        # Matrix assembly
+        matrices.H[ind_c, ind_q[3:]] = khi_1(d2q, GP_Rs)
+        matrices.G[ind_q, ind_q] += transformation_f_3D(lamb, zer3, GP_Rs)
+        matrices.I[ind_c, ind_q] = self.bmgt_2xiw0 * TF_a_q + self.bmgt_w02 * C
+        matrices.I[ind_c, self.ind_dq1] = TF_a_q + 2 * self.bmgt_2xiw0 * C
+        return matrices
 
     def draw(self):
         pass
