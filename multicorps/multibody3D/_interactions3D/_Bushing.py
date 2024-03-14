@@ -8,7 +8,7 @@ Created on Wed Feb  7 15:07:46 2024
 import numpy as np
 from .._utils3D import zer3, MatConj,                                         \
     velocity, position, virtual_power, quat_product,                          \
-    quat_conjugate, E_quat_plus, rotation,                                    \
+    quat_conjugate, E_quat_plus, rotation, quat_minus, quat_plus,             \
     transformation_v_3D, transformation_a_3D, jac_transformation_f_3D
 
 from .._interaction3D import Interaction
@@ -270,11 +270,11 @@ class Bushing_M_2s(Interaction):
         M_bushing_loc = self.k * ql1l2[1:] + self.c * omega_12R0
         M_bushing = rotation(q0l1) @ (M_bushing_loc)
 
-        d_M_q1  = rotation(q0l1) * (self.k * d_ql1l2_q1 +
-                                    self.c * d_omega_12R0_q1)                 \
+        d_M_q1  = rotation(q0l1) * (self.k * d_ql1l2_q1
+                                    + self.c * d_omega_12R0_q1)               \
             + 2 * E_quat_plus(q01) * quat_minus(M_bushing_loc)
-        d_M_q2  = rotation(q0l1) * (self.k * d_ql1l2_q2 +
-                                    self.c * d_omega_12R0_q2)
+        d_M_q2  = rotation(q0l1) * (self.k * d_ql1l2_q2
+                                    + self.c * d_omega_12R0_q2)
         d_M_dq1 = rotation(q0l1) * (self.c * d_omega_12R0_dq1)
         d_M_dq2 = rotation(q0l1) * (self.c * d_omega_12R0_dq2)
 
