@@ -295,7 +295,7 @@ def jac_transformation_f_3D(Fext, Mext, GA_rs):
     """
     Mext_comp     = zer4
     Mext_comp[1:] = Mext
-    
+
     Tf_f_3D = np.zeros((7,7))
     Tf_f_3D[3, 3]    = 4 * GA_rs @ Fext
     Tf_f_3D[3, 4:]   = 2 * np.cross(GA_rs, Fext)
@@ -497,7 +497,6 @@ def virtual_power(Fext, Mext, q, GA_rs):
     Pext = zer7
 
     Pext[:3] = Fext
-    return
     Pext[3:] = Fext @ khi_1(q[3:], GA_rs) + 2 * Mext @ E_quat_plus(q[3:])
     return Pext
 
