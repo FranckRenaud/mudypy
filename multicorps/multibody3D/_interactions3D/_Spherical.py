@@ -7,7 +7,7 @@ Created on Wed Feb  7 15:04:04 2024
 
 import numpy as np
 from .._utils3D import zer3, transformation_v_3D, transformation_a_3D,  \
-    velocity, position, khi_1, transformation_f_3D
+    velocity, position, khi_1, jac_transformation_f_3D
 from .._interaction3D import Interaction
 
 
@@ -28,7 +28,7 @@ class Spherical_1sFix(Interaction):
         self.bmgt_w02 = 0
 
     def _build(self, solids, param):
-        s = solids[self.tag_S]  
+        s = solids[self.tag_S]
         f = s.frames[self.tag_F]
         self.ind_q = s.ind_q
         self.ind_dq = s.ind_dq
