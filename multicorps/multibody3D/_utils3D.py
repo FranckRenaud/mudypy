@@ -299,9 +299,9 @@ def jac_transformation_f_3D(Fext, Mext, GA_rs):
     Tf_f_3D = np.zeros((7,7))
     Tf_f_3D[3, 3]    = 4 * GA_rs @ Fext
     Tf_f_3D[3, 4:]   = 2 * np.cross(GA_rs, Fext)
-    Tf_f_3D[4:, 3]   = 2 * np.cross(GA_rs, Fext)
+    Tf_f_3D[4:, 3]   = Tf_f_3D[3, 4:]
     Tf_f_3D[4:, 4:]  = 2 * np.outer(GA_rs, Fext) + 2 * np.outer(Fext, GA_rs)
-    Tf_f_3D[3:, 3:] += quat_plus(Mext_comp)
+    Tf_f_3D[3:, 3:] += 2 * quat_plus(Mext_comp)
     return Tf_f_3D
 
 
