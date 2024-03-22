@@ -162,8 +162,8 @@ def khi_0(p, GA_rs):
     -------
     ki_0 : np.array of dimension 3 x 4
     """
-    ki_0           = zer34
-    GA_rs_comp     = zer4
+    ki_0           = zer34.copy()
+    GA_rs_comp     = zer4.copy()
     GA_rs_comp[1:] = GA_rs
 
     ki_0[:, 1:] = 2 * p[1:] @ GA_rs * I_3 - 2 * p[0] * quat_tilde(GA_rs_comp)
@@ -187,12 +187,12 @@ def khi_1(p, GA_rs):
     -------
     ki_1 : np.array of dimension 3 x 4
     """
-    GA_rs_comp     = zer4
+    GA_rs_comp     = zer4.copy()
     GA_rs_comp[1:] = GA_rs
     GA_rs_tilde    = quat_tilde(GA_rs_comp)
     p0, pv         = p[0], p[1:]
 
-    ki_1        = zer34
+    ki_1        = zer34.copy()
     ki_1[:, 0]  = 4 * p0 * GA_rs - 2 * GA_rs_tilde @ pv
     ki_1[:, 1:] = 2 * np.outer(pv, GA_rs)                                   \
         + 2 * pv @ GA_rs * I_3 - 2 * p0 * GA_rs_tilde
@@ -216,11 +216,11 @@ def khi_2(dp, GA_rs):
     -------
     ki_2 : np.array of dimension 3 x 4
     """
-    GA_rs_comp     = zer4
+    GA_rs_comp     = zer4.copy()
     GA_rs_comp[1:] = GA_rs
     dp0, dpv       = dp[0], dp[1:]
 
-    ki_2        = zer34
+    ki_2        = zer34.copy()
     ki_2[:, 0]  = 4 * dp0 * GA_rs
     ki_2[:, 1:] = 4 * dpv @ GA_rs * I_3 - 4 * dp0 * quat_tilde(GA_rs_comp)
     return ki_2
@@ -244,8 +244,8 @@ def transformation_v_3D(q, GA_rs):
          That is uses in the differents interactions to calculate factors in C
          matrice.
     """
-    Tf_v_3D = zer37
-    Tf_v_3D[:, :3] = I_3
+    Tf_v_3D = zer37.copy()
+    Tf_v_3D[:, :3] = I_3.copy()
     Tf_v_3D[:, 3:] = khi_1(q[3:], GA_rs)
     return Tf_v_3D
 
@@ -268,7 +268,7 @@ def transformation_a_3D(dq, GA_rs):
          That is uses in the differents interactions to calculate factors in  D
          matrice.
     """
-    Tf_a_3D        = zer37
+    Tf_a_3D        = zer37.copy()
     Tf_a_3D[:, 3:] = khi_2(dq[3:], GA_rs)
     return Tf_a_3D
 
@@ -293,10 +293,10 @@ def jac_transformation_f_3D(Fext, Mext, GA_rs):
          That is uses in the differents interactions to calculate factors in  H
          matrice.
     """
-    Mext_comp     = zer4
+    Mext_comp     = zer4.copy()
     Mext_comp[1:] = Mext
 
-    Tf_f_3D = np.zeros((7,7))
+    Tf_f_3D = zer77.copy()
     Tf_f_3D[3, 3]    = 4 * GA_rs @ Fext
     Tf_f_3D[3, 4:]   = 2 * np.cross(GA_rs, Fext)
     Tf_f_3D[4:, 3]   = Tf_f_3D[3, 4:]
@@ -494,7 +494,7 @@ def virtual_power(Fext, Mext, q, GA_rs):
     Pext : np.array dimensions 1 x 7
         The virtual power caused by the accelerations.
     """
-    Pext = zer7
+    Pext = zer7.copy()
 
     Pext[:3] = Fext
     Pext[3:] = Fext @ khi_1(q[3:], GA_rs) + 2 * Mext @ E_quat_plus(q[3:])
@@ -573,7 +573,7 @@ def Jacobian(qi, qj, dqi, dqj, GP_rs_i, GP_rs_j, Fi, k, c, f):
     u     = PiPj / np.norm(PiPj)
     du    = dPiPj / np.norm(PiPj)
     # I_tt = block_diag(zer33,np.ones((4,4)))         # Valeur à confirmer
-    I_tt = block_diag(zer33, I_4)                     # Valeur à confirmer
+    I_tt = block_diag(zer33.copy(), I_4.copy())                     # Valeur à confirmer
     # ii terms
     Zeta_ii  = Tvi.T @ u @ u.T @ Tvi
     Nu_ii    = Tvi.T @ u @ u.T @ Tai
