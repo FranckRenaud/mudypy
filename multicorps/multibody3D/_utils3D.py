@@ -514,13 +514,13 @@ def virtual_power(Fext, Mext, q, GA_rs):
 
     Returns
     -------
-    Pext : np.array dimensions 1 x 7
+    Pext : np.array dimensions 7 x 1
         The virtual power caused by the accelerations.
     """
-    Pext = zer7.copy()
+    Pext = np.zeros((7, ) + np.shape(Fext)[1:])
 
     Pext[:3] = Fext
-    Pext[3:] = Fext @ khi_1(q[3:], GA_rs) + 2 * Mext @ E_quat_plus(q[3:])
+    Pext[3:] = khi_1(q[3:], GA_rs).T @ Fext + 2 * E_quat_plus(q[3:]).T @ Mext
     return Pext
 
 
