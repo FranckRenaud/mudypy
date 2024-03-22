@@ -6,14 +6,13 @@ Created on Wed Feb  7 15:04:04 2024
 """
 
 import numpy as np
-from .._utils3D import transformation_v_3D, transformation_a_3D,  \
+from .._utils3D import zer3, transformation_v_3D, transformation_a_3D,  \
     velocity, position, khi_1, jac_transformation_f_3D
 from .._interaction3D import Interaction
-zer3 = np.zeros(3)
 
 
 class Spherical_1sFix(Interaction):
-    def __init__(self, tag_S="tag_S", tag_F="tag_F", OP_R0=zer3):
+    def __init__(self, tag_S="tag_S", tag_F="tag_F", OP_R0=zer3.copy()):
         super().__init__()
         # Number of contraints equations
         self.n_c = 3
@@ -89,21 +88,23 @@ class Spherical_1sFix(Interaction):
 
         q   = y[ind_q]
         dq  = y[ind_dq]
-        d2q = matrices.Y[ind_q]
+        d2p = matrices.Y[ind_q[3:]]
         lamb = matrices.Lambda[ind_c]
 
         GP_Rs = self.GP_Rs
 
         # Acceleration terms
         C      = - transformation_v_3D(q, GP_Rs)
+        TF_v_q =   transformation_v_3D(dq, GP_Rs)
+        TF_v_q[:,:3] = 0
         TF_a_q =   transformation_a_3D(dq, GP_Rs)
 
         # Matrix assembly
-        matrices.H[ind_c, ind_q[3:]] = - khi_1(d2q, GP_Rs)
-        matrices.G[ind_q, ind_q]    += jac_transformation_f_3D(lamb, zer3, GP_Rs)
-        matrices.I[ind_c, ind_q]     = \
-            self.bmgt_2xiw0 * TF_a_q - self.bmgt_w02 * C
-        matrices.I[ind_c, ind_dq]    = TF_a_q - 2 * self.bmgt_2xiw0 * C
+        matrices.H[np.ix_(ind_q, ind_q)]    += jac_transformation_f_3D(lamb, zer3.copy(), GP_Rs)
+        matrices.G[np.ix_(ind_c, ind_q[3:])] = - khi_1(d2p, GP_Rs)
+        matrices.I[np.ix_(ind_c, ind_q)]     = \
+            self.bmgt_2xiw0 * TF_v_q - self.bmgt_w02 * C
+        matrices.I[np.ix_(ind_c, ind_dq)]    = TF_a_q - self.bmgt_2xiw0 * C
         return matrices
 
     def draw(self):
@@ -131,7 +132,7 @@ class Spherical_1sFix(Interaction):
 
 class Spherical_2s(Interaction):
     def __init__(self, tag_S=["tag_S1", "tag_S2"],
-                 tag_F=["tag_F1", "tag_F2"], OP_R0=zer3):
+                 tag_F=["tag_F1", "tag_F2"], OP_R0=zer3.copy()):
         super().__init__()
         # Number of contraints equations
         self.n_c = 3
@@ -251,8 +252,8 @@ class Spherical_2s(Interaction):
         # Matrix assembly
         matrices.H[ind_c, ind_q1[3:]] = - khi_1(d2q1, GP_Rs1)
         matrices.H[ind_c, ind_q2[3:]] =   khi_1(d2q2, GP_Rs2)
-        matrices.G[ind_q1, ind_q1]   += - jac_transformation_f_3D(lamb, zer3, GP_Rs1)
-        matrices.G[ind_q2, ind_q2]   +=   jac_transformation_f_3D(lamb, zer3, GP_Rs2)
+        matrices.G[ind_q1, ind_q1]   += - jac_transformation_f_3D(lamb, zer3.copy(), GP_Rs1)
+        matrices.G[ind_q2, ind_q2]   +=   jac_transformation_f_3D(lamb, zer3.copy(), GP_Rs2)
         matrices.I[ind_c, ind_q1]     = self.bmgt_2xiw0 * TF_a_q1 - self.bmgt_w02 * Ca
         matrices.I[ind_c, ind_q2]     = self.bmgt_2xiw0 * TF_a_q2 - self.bmgt_w02 * Cb
         matrices.I[ind_c, ind_dq1]    = 2 * TF_a_q1 - 2 * self.bmgt_2xiw0 * Ca
