@@ -6,7 +6,7 @@ Created on Wed Feb  7 15:07:46 2024
 """
 
 import numpy as np
-from .._utils3D import zer3, MatConj,                                         \
+from .._utils3D import zer3, zer37, MatConj,                                  \
     velocity, position, virtual_power, quat_product,                          \
     quat_conjugate, E_quat_plus, rotation, quat_minus, quat_plus,             \
     transformation_v_3D, transformation_a_3D, jac_transformation_f_3D
@@ -99,8 +99,10 @@ class Bushing_F_2s(Interaction):
         d_AB = velocity(q2[:7], dq2[:7], GP_Rs2) - velocity(q1[:7],
                                                             dq1[:7], GP_Rs1)
 
-        d_dAB_q1 = -transformation_a_3D(dq1, GP_Rs1)
-        d_dAB_q2 =  transformation_a_3D(dq2, GP_Rs2)
+        d_dAB_q1 = -transformation_v_3D(dq1, GP_Rs1)
+        d_dAB_q2 =  transformation_v_3D(dq2, GP_Rs2)
+        d_dAB_q1[:, :3] = 0
+        d_dAB_q2[:, :3] = 0
 
         # Bushing force
         F_bushing = self.k * AB + self.c * d_AB
@@ -124,16 +126,15 @@ class Bushing_F_2s(Interaction):
         P2_dq2 = virtual_power(-d_F_dq2, zer3, q2[:7], GP_Rs2)
 
         # Matrix assembly
-        matrices.H[self.ind_q1[:7], self.ind_q1[:7]] += P1_q1
-        matrices.H[self.ind_q1[:7], self.ind_q2[:7]] += P1_q2
-        matrices.H[self.ind_q2[:7], self.ind_q1[:7]] += P2_q1
-        matrices.H[self.ind_q2[:7], self.ind_q2[:7]] += P2_q2
+        matrices.H[np.ix_(self.ind_q1[:7], self.ind_q1[:7])] += P1_q1
+        matrices.H[np.ix_(self.ind_q1[:7], self.ind_q2[:7])] += P1_q2
+        matrices.H[np.ix_(self.ind_q2[:7], self.ind_q1[:7])] += P2_q1
+        matrices.H[np.ix_(self.ind_q2[:7], self.ind_q2[:7])] += P2_q2
 
-        matrices.H[self.ind_q1[:7], self.ind_dq1[:7]] += P1_dq1
-        matrices.H[self.ind_q1[:7], self.ind_dq2[:7]] += P1_dq2
-        matrices.H[self.ind_q2[:7], self.ind_dq1[:7]] += P2_dq1
-        matrices.H[self.ind_q2[:7], self.ind_dq2[:7]] += P2_dq2
-
+        matrices.H[np.ix_(self.ind_q1[:7], self.ind_dq1[:7])] += P1_dq1
+        matrices.H[np.ix_(self.ind_q1[:7], self.ind_dq2[:7])] += P1_dq2
+        matrices.H[np.ix_(self.ind_q2[:7], self.ind_dq1[:7])] += P2_dq1
+        matrices.H[np.ix_(self.ind_q2[:7], self.ind_dq2[:7])] += P2_dq2
         return matrices
 
     def draw(self):
@@ -292,15 +293,15 @@ class Bushing_M_2s(Interaction):
         P2_dq2 = virtual_power(zer3, -d_M_dq2, q2[:7], GP_Rs2)
 
         # Matrix assembly
-        matrices.H[self.ind_q1[:7], self.ind_q1[:7]] += P1_q1
-        matrices.H[self.ind_q1[:7], self.ind_q2[:7]] += P1_q2
-        matrices.H[self.ind_q2[:7], self.ind_q1[:7]] += P2_q1
-        matrices.H[self.ind_q2[:7], self.ind_q2[:7]] += P2_q2
+        matrices.H[np.ix_(self.ind_q1[:7], self.ind_q1[:7])] += P1_q1
+        matrices.H[np.ix_(self.ind_q1[:7], self.ind_q2[:7])] += P1_q2
+        matrices.H[np.ix_(self.ind_q2[:7], self.ind_q1[:7])] += P2_q1
+        matrices.H[np.ix_(self.ind_q2[:7], self.ind_q2[:7])] += P2_q2
 
-        matrices.H[self.ind_q1[:7], self.ind_dq1[:7]] += P1_dq1
-        matrices.H[self.ind_q1[:7], self.ind_dq2[:7]] += P1_dq2
-        matrices.H[self.ind_q2[:7], self.ind_dq1[:7]] += P2_dq1
-        matrices.H[self.ind_q2[:7], self.ind_dq2[:7]] += P2_dq2
+        matrices.H[np.ix_(self.ind_q1[:7], self.ind_dq1[:7])] += P1_dq1
+        matrices.H[np.ix_(self.ind_q1[:7], self.ind_dq2[:7])] += P1_dq2
+        matrices.H[np.ix_(self.ind_q2[:7], self.ind_dq1[:7])] += P2_dq1
+        matrices.H[np.ix_(self.ind_q2[:7], self.ind_dq2[:7])] += P2_dq2
         return matrices
 
     def draw(self):
@@ -387,11 +388,12 @@ class Bushing_F_1sFix(Interaction):
 
         # Position jacobian AB
         AB     = self.OP_R0 - position(q[:7], GP_Rs)
-        d_AB_q = -transformation_v_3D(q, GP_Rs)
+        d_AB_q = -transformation_v_3D(q[:7], GP_Rs)
 
         # Velocity jacobian d_AB
         d_AB    = -velocity(q[:7], dq[:7], GP_Rs)
-        d_dAB_q = transformation_a_3D(dq, GP_Rs)
+        d_dAB_q = -transformation_v_3D(dq[:7], GP_Rs)
+        d_dAB_q[:, :3] = 0
 
         # Bushing force
         F_bushing = self.k * AB + self.c * d_AB
@@ -400,13 +402,14 @@ class Bushing_F_1sFix(Interaction):
         d_F_dq = self.c * d_AB_q
 
         # Jacobian virtual power
-        P_q  = virtual_power( d_F_q, zer3, q[:7], GP_Rs) \
+        P_q  = virtual_power( d_F_q, zer37, q[:7], GP_Rs) \
             + jac_transformation_f_3D(F_bushing, zer3, GP_Rs)
-        P_dq = virtual_power( d_F_dq, zer3, q[:7], GP_Rs)
+        P_dq = virtual_power( d_F_dq, zer37, q[:7], GP_Rs)
 
         # Matrix assembly
-        matrices.H[self.ind_q[:7], self.ind_q[:7]]  += P_q
-        matrices.H[self.ind_q[:7], self.ind_dq[:7]] += P_dq
+        matrices.H[np.ix_(self.ind_q[:7], self.ind_q[:7])]  += P_q
+        matrices.H[np.ix_(self.ind_q[:7], self.ind_dq[:7])] += P_dq
+        return matrices
 
     def draw(self):
         pass
@@ -516,8 +519,9 @@ class Bushing_M_1sFix(Interaction):
         P1_dq1 = virtual_power(zer3,  d_M_dq1, q[:7], GP_Rs)
 
         # Matrix assembly
-        matrices.H[self.ind_q1[:7], self.ind_q1[:7]]  += P1_q1
-        matrices.H[self.ind_q1[:7], self.ind_dq1[:7]] += P1_dq1
+        matrices.H[np.ix_(self.ind_q1[:7], self.ind_q1[:7])]  += P1_q1
+        matrices.H[np.ix_(self.ind_q1[:7], self.ind_dq1[:7])] += P1_dq1
+        return matrices
 
     def draw(self):
         pass
