@@ -272,6 +272,29 @@ def transformation_a_3D(dq, GA_rs):
     Tf_a_3D[:, 3:] = khi_2(dq[3:], GA_rs)
     return Tf_a_3D
 
+def jac_transformation_a_3D(dq, GA_rs):
+    """
+    Summary.
+
+    Parameters
+    ----------
+    dq : np.array of dimension 1 x 7
+        The vector who contain d(OG_R0)/dt and the derivate of the quaternion.
+    GA_rs : np.array of dimension 3 x 1 in the reference of the solid.
+        The vector between the point of which we want the position and the mass
+        center of ths solid he is a part of => GA.
+
+    Returns
+    -------
+    Tf_a_3D : np.array of dimension 3 x 7
+         That is uses in the differents interactions to calculate factors in  D
+         matrice.
+    """
+    dqv = dq[1:]
+    Tf_a_3D        = zer37.copy()
+    Tf_a_3D[:, 3]  = 4 * dq[0] * GA_rs - 4 * quat_tilde(GA_rs) @ dqv
+    Tf_a_3D[:, 4:] = 4 * np.outer(dqv, GA_rs)
+    return Tf_a_3D
 
 def jac_transformation_f_3D(Fext, Mext, GA_rs):
     """
