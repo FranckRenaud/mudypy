@@ -7,7 +7,7 @@ Created on Wed Feb  7 15:04:04 2024
 
 import numpy as np
 from .._utils3D import zer3, transformation_v_3D, transformation_a_3D,  \
-    velocity, position, khi_1, jac_transformation_f_3D
+    velocity, position, khi_1, jac_transformation_f_3D, jac_transformation_a_3D
 from .._interaction3D import Interaction
 
 
@@ -97,10 +97,10 @@ class Spherical_1sFix(Interaction):
         C      = - transformation_v_3D(q, GP_Rs)
         TF_v_q =   transformation_v_3D(dq, GP_Rs)
         TF_v_q[:,:3] = 0
-        TF_a_q =   transformation_a_3D(dq, GP_Rs)
+        TF_a_q =   transformation_a_3D(dq, GP_Rs) + jac_transformation_a_3D(dq, GP_Rs)
 
         # Matrix assembly
-        matrices.H[np.ix_(ind_q, ind_q)]    += jac_transformation_f_3D(lamb, zer3.copy(), GP_Rs)
+        matrices.H[np.ix_(ind_q, ind_q)]    -= jac_transformation_f_3D(lamb, zer3.copy(), GP_Rs)
         matrices.G[np.ix_(ind_c, ind_q[3:])] = - khi_1(d2p, GP_Rs)
         matrices.I[np.ix_(ind_c, ind_q)]     = \
             self.bmgt_2xiw0 * TF_v_q - self.bmgt_w02 * C
