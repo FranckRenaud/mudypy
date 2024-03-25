@@ -290,9 +290,12 @@ def jac_transformation_a_3D(dq, GA_rs):
          That is uses in the differents interactions to calculate factors in  D
          matrice.
     """
-    dqv = dq[1:]
+    dqv = dq[4:]
+    GA_rs_comp = zer4.copy()
+    GA_rs_comp[1:] = GA_rs
+
     Tf_a_3D        = zer37.copy()
-    Tf_a_3D[:, 3]  = 4 * dq[0] * GA_rs - 4 * quat_tilde(GA_rs) @ dqv
+    Tf_a_3D[:, 3]  = 4 * dq[3] * GA_rs - 4 * quat_tilde(GA_rs_comp) @ dqv
     Tf_a_3D[:, 4:] = 4 * np.outer(dqv, GA_rs)
     return Tf_a_3D
 
