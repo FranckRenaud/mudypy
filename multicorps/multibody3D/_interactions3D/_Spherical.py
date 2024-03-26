@@ -100,8 +100,8 @@ class Spherical_1sFix(Interaction):
         TF_a_q =   transformation_a_3D(dq, GP_Rs) + jac_transformation_a_3D(dq, GP_Rs)
 
         # Matrix assembly
-        matrices.H[np.ix_(ind_q, ind_q)]    -= jac_transformation_f_3D(lamb, zer3.copy(), GP_Rs)
-        matrices.G[np.ix_(ind_c, ind_q[3:])] = - khi_1(d2p, GP_Rs)
+        matrices.G[np.ix_(ind_q, ind_q)]    -= jac_transformation_f_3D(lamb, zer3.copy(), GP_Rs)
+        matrices.H[np.ix_(ind_c, ind_q[3:])] = - khi_1(d2p, GP_Rs)
         matrices.I[np.ix_(ind_c, ind_q)]     = \
             self.bmgt_2xiw0 * TF_v_q - self.bmgt_w02 * C
         matrices.I[np.ix_(ind_c, ind_dq)]    = TF_a_q - self.bmgt_2xiw0 * C
@@ -234,10 +234,10 @@ class Spherical_2s(Interaction):
 
         q1   = y[ind_q1]
         dq1  = y[ind_dq1]
-        d2q1 = matrices.Y[ind_q1]
+        d2q1 = matrices.Y[ind_q1[3:]]
         q2   = y[ind_q2]
         dq2  = y[ind_dq2]
-        d2q2 = matrices.Y[ind_q2]
+        d2q2 = matrices.Y[ind_q2[3:]]
         lamb = matrices.Lambda[ind_c]
 
         GP_Rs1 = self.GP_Rs1
@@ -245,19 +245,24 @@ class Spherical_2s(Interaction):
 
         # Acceleration terms
         Ca      = - transformation_v_3D(q1, GP_Rs1)
-        TF_a_q1 =   transformation_a_3D(dq1, GP_Rs1)
+        TF_v_q1 =   transformation_v_3D(dq1, GP_Rs1)
+        TF_v_q1[:,:3] = 0
+        TF_a_q1 =   transformation_a_3D(dq1, GP_Rs1) + jac_transformation_a_3D(dq1, GP_Rs1)
+
         Cb      =   transformation_v_3D(q2, GP_Rs2)
-        TF_a_q2 = - transformation_a_3D(dq2, GP_Rs2)
+        TF_v_q2 = - transformation_v_3D(dq2, GP_Rs2)
+        TF_v_q2[:,:3] = 0
+        TF_a_q2 = - transformation_a_3D(dq2, GP_Rs2) - jac_transformation_a_3D(dq2, GP_Rs2)
 
         # Matrix assembly
-        matrices.H[ind_c, ind_q1[3:]] = - khi_1(d2q1, GP_Rs1)
-        matrices.H[ind_c, ind_q2[3:]] =   khi_1(d2q2, GP_Rs2)
-        matrices.G[ind_q1, ind_q1]   += - jac_transformation_f_3D(lamb, zer3.copy(), GP_Rs1)
-        matrices.G[ind_q2, ind_q2]   +=   jac_transformation_f_3D(lamb, zer3.copy(), GP_Rs2)
-        matrices.I[ind_c, ind_q1]     = self.bmgt_2xiw0 * TF_a_q1 - self.bmgt_w02 * Ca
-        matrices.I[ind_c, ind_q2]     = self.bmgt_2xiw0 * TF_a_q2 - self.bmgt_w02 * Cb
-        matrices.I[ind_c, ind_dq1]    = 2 * TF_a_q1 - 2 * self.bmgt_2xiw0 * Ca
-        matrices.I[ind_c, ind_dq2]    = 2 * TF_a_q2 - 2 * self.bmgt_2xiw0 * Cb
+        matrices.G[np.ix_(ind_q1, ind_q1)]   += - jac_transformation_f_3D(lamb, zer3.copy(), GP_Rs1)
+        matrices.G[np.ix_(ind_q2, ind_q2)]   +=   jac_transformation_f_3D(lamb, zer3.copy(), GP_Rs2)
+        matrices.H[np.ix_(ind_c, ind_q1[3:])] = - khi_1(d2q1, GP_Rs1)
+        matrices.H[np.ix_(ind_c, ind_q2[3:])] =   khi_1(d2q2, GP_Rs2)
+        matrices.I[np.ix_(ind_c, ind_q1)]     = self.bmgt_2xiw0 * TF_v_q1 - self.bmgt_w02 * Ca
+        matrices.I[np.ix_(ind_c, ind_q2)]     = self.bmgt_2xiw0 * TF_v_q2 - self.bmgt_w02 * Cb
+        matrices.I[np.ix_(ind_c, ind_dq1)]    = TF_a_q1 - self.bmgt_2xiw0 * Ca
+        matrices.I[np.ix_(ind_c, ind_dq2)]    = TF_a_q2 - self.bmgt_2xiw0 * Cb
         return matrices
 
     def draw(self):
