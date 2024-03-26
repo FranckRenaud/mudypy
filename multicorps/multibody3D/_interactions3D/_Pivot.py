@@ -1,0 +1,271 @@
+# -*- coding: utf-8 -*-
+"""
+Created on Tue Mar  26 19:44:00 2024
+
+@author: debarbouillea
+"""
+
+import numpy as np
+from .._utils3D import zer3, transformation_v_3D, transformation_a_3D,  \
+    velocity, position, khi_1, jac_transformation_f_3D, jac_transformation_a_3D
+from .._interaction3D import Interaction
+
+
+class Pivot_1sFix(Interaction):
+    """
+    DocString.
+
+    to complete
+    """
+
+    def __init__(self, tag_S="tag_S", tag_F="tag_F", OP_R0=zer3.copy()):
+        super().__init__()
+        # Number of contraints equations
+        self.n_c = 6
+        # Un encastrement n'a aucun ddl
+        self.tag_S = tag_S
+        self.tag_F = tag_F
+        # Position of ball center in the galilean frame
+        self.OP_R0 = OP_R0
+        # Parameters set by the ._build() method
+        self.ind_c = []
+        self.GP_Rs = []
+        self.bmgt_2xiw0 = 0
+        self.bmgt_w02 = 0
+
+    def _build(self, solids, param):
+        s = solids[self.tag_S]
+        f = s.frames[self.tag_F]
+        self.ind_q = s.ind_q
+        self.ind_dq = s.ind_dq
+        self.GP_Rs = f.position
+        self.bmgt_2xiw0 = 2 * param.bmgt_xi * param.bmgt_w0
+        self.bmgt_w02 = param.bmgt_w0 ** 2
+
+    def fun(self, t, y, matrices):
+        """
+        Complete the term B,C and D of matrices to the multibody model.
+
+        B for the dynamic term and C, D for kinematic.
+        [A  C.T].[d2y   ] = [B]
+        [C  0  ] [Lambda]   [D]
+        Lambda : Lagrange multiplier
+        d2y    : second derivation of state vector
+        Parameters
+        ----------
+        t : float
+            Time instant.
+        y : np.array of 1 x dimension 8.Nomber_of_bodies
+            State vector of the multibody model.
+        matrices : structure of matrix and vectors
+            Contain the matrix and vectors used to define multibody model.
+
+        Returns
+        -------
+        matrices : structure of matrix and vectors
+            Contain the matrix and vectors used to define multibody model.
+
+        """
+        return matrices
+
+    def fun_post(self):
+        pass
+
+    def jac(self, t, y, matrices):
+        """
+        Jacobian of terms B, C and D to the multibody model.
+
+        F for dynamic temr B and G, H, I for kinematic term C and D.
+        F = [d(B           )/d(y) | d(B)/d(dy) ]
+        G = [d(C.T * Lambda)/d(y) | 0          ]
+        H = [d(C * d2y     )/d(y) | 0          ]
+        I = [d(D           )/d(y) | d(D)/d(dy) ]
+
+        Parameters
+        ----------
+        t : float
+            Time instant.
+        y : np.array of 1 x dimension 8.Nomber_of_bodies
+            State vector of the multibody model.
+        matrices : structure of matrix and vectors
+            Contain the matrix and vectors used to define multibody model.
+
+        Returns
+        -------
+        matrices : structure of matrix and vectors
+            Contain the matrix and vectors used to define multibody model.
+        """
+        return matrices
+
+    def draw(self):
+        pass
+
+    def copy(self):
+        """
+        Create a copy of the instance of this interaction.
+
+        Returns
+        -------
+        i : _interraction object
+            Description of relation (kinematic or dynamic pair) between solids
+            or solid and ground.
+
+        """
+        i = Pivot_1sFix()
+        i._copy(self)
+        i.tag_S  = self.tag_S
+        i.tag_F  = self.tag_F
+        return i
+
+    def __repr__(self):
+        """
+        Expression returned after print(self).
+
+        Returns
+        -------
+        s : string
+
+        """
+        s = super().__repr__()
+        s += ".ind_c \t = {}\n".format(self.ind_c)
+        s += ".OP_R0 \t = {}\n".format(self.OP_R0)
+        s += ".GP_Rs  = {}\n".format(self.GP_Rs)
+        s += ".bmgt_2xiw0 \t = {}\n".format(self.bmgt_2xiw0)
+        s += ".bmgt_w02  = {}\n".format(self.bmgt_w02)
+        return s
+
+
+class Pivot_2s(Interaction):
+    """
+    DocString.
+
+    to complete
+    """
+    def __init__(self, tag_S=["tag_S1", "tag_S2"],
+                 tag_F=["tag_F1", "tag_F2"], OP_R0=zer3.copy()):
+        super().__init__()
+        # Number of contraints equations
+        self.n_c = 6
+        # Un encastrement n'a aucun ddl
+        self.tag_S1 = tag_S[0]
+        self.tag_S2 = tag_S[1]
+        self.tag_F = tag_F
+        # Position of ball center in the galilean frame
+        self.OP_R0 = OP_R0
+        # Parameters set by the ._build() method
+        self.ind_c = []
+        self.GP_Rs = []
+        self.bmgt_2xiw0 = 0
+        self.bmgt_w02 = 0
+
+    def _build(self, solids, param):
+        # solide 1
+        s1 = solids[self.tag_S1]
+        f1 = s1.frames[self.tag_F[0]]
+        self.ind_q1 = s1.ind_q
+        self.ind_dq1 = s1.ind_dq
+        self.GP_Rs1 = f1.position
+        # solide 2
+        s2 = solids[self.tag_S2]
+        f2 = s2.frames[self.tag_F[1]]
+        self.ind_q2 = s2.ind_q
+        self.ind_dq2 = s2.ind_dq
+        self.GP_Rs2 = f2.position
+
+        self.bmgt_2xiw0 = 2 * param.bmgt_xi * param.bmgt_w0
+        self.bmgt_w02 = param.bmgt_w0 ** 2
+
+    def fun(self, t, y, matrices):
+        """
+        Complete the term B,C and D of matrices to the multibody model.
+
+        B for the dynamic term and C, D for kinematic.
+        [A  C.T].[d2y   ] = [B]
+        [C  0  ] [Lambda]   [D]
+        Lambda : Lagrange multiplier
+        d2y    : second derivation of state vector
+        Parameters
+        ----------
+        t : float
+            Time instant.
+        y : np.array of 1 x dimension 8.Nomber_of_bodies
+            State vector of the multibody model.
+        matrices : structure of matrix and vectors
+            Contain the matrix and vectors used to define multibody model.
+
+        Returns
+        -------
+        matrices : TYPE
+            DESCRIPTION.
+
+        """
+        return matrices
+
+    def fun_post(self):
+        pass
+
+    def jac(self, t, y, matrices):
+        """
+        Jacobian of terms B, C and D to the multibody model.
+
+        F for dynamic temr B and G, H, I for kinematic term C and D.
+        F = [d(B           )/d(y) | d(B)/d(dy) ]
+        G = [d(C.T * Lambda)/d(y) | 0          ]
+        H = [d(C * d2y     )/d(y) | 0          ]
+        I = [d(D           )/d(y) | d(D)/d(dy) ]
+
+        Parameters
+        ----------
+        t : float
+            Time instant.
+        y : np.array of 1 x dimension 8.Nomber_of_bodies
+            State vector of the multibody model.
+        matrices : structure of matrix and vectors
+            Contain the matrix and vectors used to define multibody model.
+
+        Returns
+        -------
+        matrices : structure of matrix and vectors
+            Contain the matrix and vectors used to define multibody model.
+        """
+        return matrices
+
+    def draw(self):
+        pass
+
+    def copy(self):
+        """
+        Create a copy of the instance of this interaction.
+
+        Returns
+        -------
+        i : _interraction object
+            Description of relation (kinematic or dynamic pair) between solids
+            or solid and ground.
+
+        """
+        i = Pivot_2s()
+        i._copy(self)
+        i.tag_S  = self.tag_S
+        i.tag_F  = self.tag_F
+        return i
+
+    def __repr__(self):
+        """
+        Expression returned after print(self).
+
+        Returns
+        -------
+        s : string
+
+        """
+        s = super().__repr__()
+        s += ".ind_c \t = {}\n".format(self.ind_c)
+        s += ".OP_R0 \t = {}\n".format(self.OP_R0)
+        s += ".GP_Rs1  = {}\n".format(self.GP_Rs1)
+        s += ".GP_Rs2  = {}\n".format(self.GP_Rs2)
+        s += ".bmgt_2xiw0 \t = {}\n".format(self.bmgt_2xiw0)
+        s += ".bmgt_w02  = {}\n".format(self.bmgt_w02)
+        return s
+
+
