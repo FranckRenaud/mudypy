@@ -18,7 +18,7 @@ class Equidistance_1sFix(Interaction):
     to complete
     """
 
-    def __init__(self, tag_S="tag_S", tag_F="tag_F", OP_R0=zer3.copy()):
+    def __init__(self, tag_S="tag_S", tag_F="tag_F", OP_R0=zer3.copy(), dist=0):
         super().__init__()
         # Number of contraints equations
         self.n_c = 1
@@ -27,6 +27,7 @@ class Equidistance_1sFix(Interaction):
         self.tag_F = tag_F
         # Position of ball center in the galilean frame
         self.OP_R0 = OP_R0
+        self.dist2 = dist**2
         # Parameters set by the ._build() method
         self.ind_c = []
         self.GP_Rs = []
@@ -36,11 +37,11 @@ class Equidistance_1sFix(Interaction):
     def _build(self, solids, param):
         s = solids[self.tag_S]
         f = s.frames[self.tag_F]
-        self.ind_q = s.ind_q
+        self.ind_q  = s.ind_q
         self.ind_dq = s.ind_dq
-        self.GP_Rs = f.position
+        self.GP_Rs  = f.position
         self.bmgt_2xiw0 = 2 * param.bmgt_xi * param.bmgt_w0
-        self.bmgt_w02 = param.bmgt_w0 ** 2
+        self.bmgt_w02   = param.bmgt_w0 ** 2
 
     def fun(self, t, y, matrices):
         """
@@ -70,22 +71,24 @@ class Equidistance_1sFix(Interaction):
         # with A the point defined by tag_F in Solid tag_S
         # with B the fixed point in the galilean frame
         ind_q = self.ind_q[:7]
-        q = y[ind_q]
-        dq = y[self.ind_dq[:7]]
+        q     = y[ind_q]
+        dq    = y[self.ind_dq[:7]]
 
         GP_Rs = self.GP_Rs
         ind_c = self.ind_c
 
         # Position and Velocity term d_AB
-        AB = self.OP_R0 - position(q, GP_Rs)
-        d_AB = - velocity(q, dq, GP_Rs)
+        AB   = self.OP_R0 - position(q, GP_Rs)
+        d_AB =            - velocity(q, dq, GP_Rs)
         # Acceleration terms
         Ca = -2 * AB @ transformation_v_3D(q, GP_Rs)
-        Da =  2 * AB @ transformation_a_3D(dq, GP_Rs) @ dq + 2 * d_AB @ d_AB
+        Da =  2 * AB @ transformation_a_3D(dq, GP_Rs) @ dq - 2 * d_AB @ d_AB
 
         # Matrix assembly
         matrices.C[np.ix_(ind_c, ind_q)] = Ca
-        matrices.D[ind_c] = Da - self.bmgt_2xiw0 * 2 * AB @ d_AB - self.bmgt_w02 * AB @ AB
+        matrices.D[ind_c]                = Da                                 \
+            - self.bmgt_2xiw0 * 2 * AB @ d_AB                                 \
+            - self.bmgt_w02 * (AB @ AB - self.dist2)
         return matrices
 
     def fun_post(self):
@@ -119,33 +122,41 @@ class Equidistance_1sFix(Interaction):
         # with A the point defined by tag_F in Solid tag_S
         # with B the fixed point in the galilean frame
         ind_q  = self.ind_q[:7]
-        ind_dq = self.ind_dq
+        ind_dq = self.ind_dq[:7]
         ind_c  = self.ind_c
         q      = y[ind_q]
         dq     = y[ind_dq]
+
         d2q    = matrices.Y[ind_q]
         lamb   = matrices.Lambda[ind_c]
-
-        GP_Rs = self.GP_Rs
+        GP_Rs  = self.GP_Rs
 
         # Position and Velocity term d_AB
-        AB = self.OP_R0 - position(q, GP_Rs)
-        d_AB = - velocity(q, dq, GP_Rs)
+        AB   = self.OP_R0 - position(q, GP_Rs)
+        d_AB =            - velocity(q, dq, GP_Rs)
         # Acceleration terms
         Tf_v_3D_q          = transformation_v_3D(q, GP_Rs)
         Tf_v_3D_dq         = transformation_v_3D(dq, GP_Rs)
         Tf_v_3D_dq[:, :3]  = 0
         Tf_v_3D_d2q        = transformation_v_3D(d2q, GP_Rs)
         Tf_v_3D_d2q[:, :3] = 0
+
         Ca    = -2 * AB @ Tf_v_3D_q
-        Da_q  =  2 * (transformation_a_3D(dq, GP_Rs) @ dq).T @ Tf_v_3D_q + 4 * d_AB @ Tf_v_3D_dq
-        Da_dq =  2 * AB @ (transformation_a_3D(dq, GP_Rs) + jac_transformation_a_3D(dq, GP_Rs)) + 4 * d_AB @ Tf_v_3D_q
+        Da_q  = 4 * d_AB @ Tf_v_3D_dq                                         \
+            - 2 * (transformation_a_3D(dq, GP_Rs) @ dq).T @ Tf_v_3D_q
+        Da_dq = 4 * d_AB @ Tf_v_3D_q \
+            + 2 * AB @ (transformation_a_3D(dq, GP_Rs)
+                        + jac_transformation_a_3D(dq, GP_Rs))
 
         # Matrix assembly
-        matrices.G[np.ix_(ind_q, ind_q)]  = - 2 * lamb * ( Tf_v_3D_q.T @ Tf_v_3D_q + jac_transformation_f_3D(AB, zer3.copy(), GP_Rs))
-        matrices.H[np.ix_(ind_c, ind_q)]  = - 2 * (Tf_v_3D_q @ d2q).T @ Tf_v_3D_q - 2 * AB.T @ Tf_v_3D_d2q
-        matrices.i[np.ix_(ind_c, ind_q)]  = Da_q + self.bmgt_2xiw0 * 2 * (AB @ Tf_v_3D_dq + d_AB @ Tf_v_3D_q) - self.bmgt_w02 * Ca
-        matrices.i[np.ix_(ind_c, ind_dq)] = Da_dq - self.bmgt_2xiw0 * Ca
+        matrices.G[np.ix_(ind_q, ind_q)] +=                                   \
+            2 * lamb * ( Tf_v_3D_q.T @ Tf_v_3D_q
+                        - jac_transformation_f_3D(AB, zer3.copy(), GP_Rs))
+        matrices.H[np.ix_(ind_c, ind_q)]  =                                   \
+            2 * (Tf_v_3D_q @ d2q).T @ Tf_v_3D_q - 2 * AB.T @ Tf_v_3D_d2q
+        matrices.I[np.ix_(ind_c, ind_q)]  = Da_q - self.bmgt_w02 * Ca         \
+            + self.bmgt_2xiw0 * 2 * (AB @ Tf_v_3D_dq + d_AB @ Tf_v_3D_q)
+        matrices.I[np.ix_(ind_c, ind_dq)] = Da_dq - self.bmgt_2xiw0 * Ca
         return matrices
 
     def draw(self):
@@ -193,7 +204,7 @@ class Equidistance_2s(Interaction):
     to complete
     """
     def __init__(self, tag_S=["tag_S1", "tag_S2"],
-                 tag_F=["tag_F1", "tag_F2"], OP_R0=zer3.copy()):
+                 tag_F=["tag_F1", "tag_F2"], OP_R0=zer3.copy(), dist=0):
         super().__init__()
         # Number of contraints equations
         self.n_c = 1
@@ -203,6 +214,7 @@ class Equidistance_2s(Interaction):
         self.tag_F = tag_F
         # Position of ball center in the galilean frame
         self.OP_R0 = OP_R0
+        self.dist2 = dist**2
         # Parameters set by the ._build() method
         self.ind_c = []
         self.GP_Rs = []
@@ -250,6 +262,34 @@ class Equidistance_2s(Interaction):
             DESCRIPTION.
 
         """
+        # Vector AB = 0
+        # with A the point defined by tag_F in Solid tag_S
+        # with B the fixed point in the galilean frame
+        ind_q1 = self.ind_q1[:7]
+        ind_q2 = self.ind_q2[:7]
+        q1 = y[ind_q1]
+        q2 = y[ind_q2]
+        dq1 = y[self.ind_dq1[:7]]
+        dq2 = y[self.ind_dq2[:7]]
+
+        GP_Rs1 = self.GP_Rs1
+        GP_Rs2 = self.GP_Rs2
+        ind_c = self.ind_c
+
+        # Position and Velocity term d_AB
+        AB = position(q2, GP_Rs2) - position(q1, GP_Rs1)
+        d_AB = velocity(q2, dq2, GP_Rs2) - velocity(q1, dq1, GP_Rs1)
+        # Acceleration terms
+        Ca = -2 * AB @ transformation_v_3D(q1, GP_Rs1)
+        Cb =  2 * AB @ transformation_v_3D(q2, GP_Rs2)
+        Da = -2 * AB @ (transformation_a_3D(dq2, GP_Rs2) @ dq2
+                        - transformation_a_3D(dq1, GP_Rs1) @ dq1) - 2 * d_AB @ d_AB
+
+        # Matrix assembly
+        matrices.C[np.ix_(ind_c, ind_q1)] = Ca
+        matrices.C[np.ix_(ind_c, ind_q2)] = Cb
+        matrices.D[ind_c] = Da - self.bmgt_2xiw0 * 2 * AB @ d_AB              \
+            - self.bmgt_w02 * (AB @ AB - self.dist2)
         return matrices
 
     def fun_post(self):
@@ -279,6 +319,69 @@ class Equidistance_2s(Interaction):
         matrices : structure of matrix and vectors
             Contain the matrix and vectors used to define multibody model.
         """
+        # Vector AB = 0
+        # with A the point defined by tag_F in Solid tag_S
+        # with B the fixed point in the galilean frame
+        ind_q1  = self.ind_q1[:7]
+        ind_q2  = self.ind_q2[:7]
+        ind_dq1 = self.ind_dq1[:7]
+        ind_dq2 = self.ind_dq2[:7]
+
+        q1  = y[ind_q1]
+        q2  = y[ind_q2]
+        dq1 = y[ind_dq1]
+        dq2 = y[ind_dq2]
+
+        ind_c  = self.ind_c
+        d2q1   = matrices.Y[ind_q1]
+        d2q2   = matrices.Y[ind_q2]
+        lamb   = matrices.Lambda[ind_c]
+
+        GP_Rs1 = self.GP_Rs1
+        GP_Rs2 = self.GP_Rs2
+
+        # Position and Velocity term d_AB
+        AB   = position(q2, GP_Rs2)      - position(q1, GP_Rs1)
+        d_AB = velocity(q2, dq2, GP_Rs2) - velocity(q1, dq1, GP_Rs1)
+        # Acceleration terms
+        Tf_v_3D_q1          = transformation_v_3D(q1, GP_Rs1)
+        Tf_v_3D_dq1         = transformation_v_3D(dq1, GP_Rs1)
+        Tf_v_3D_dq1[:, :3]  = 0
+        Tf_v_3D_d2q1        = transformation_v_3D(d2q1, GP_Rs1)
+        Tf_v_3D_d2q1[:, :3] = 0
+
+        Tf_v_3D_q2          = transformation_v_3D(q2, GP_Rs2)
+        Tf_v_3D_dq2         = transformation_v_3D(dq2, GP_Rs2)
+        Tf_v_3D_dq2[:, :3]  = 0
+        Tf_v_3D_d2q2        = transformation_v_3D(d2q2, GP_Rs2)
+        Tf_v_3D_d2q2[:, :3] = 0
+
+        Ca     = -2 * AB @ Tf_v_3D_q1
+        Cb     =  2 * AB @ Tf_v_3D_q2
+        Da     = transformation_a_3D(dq2, GP_Rs2) @ dq2 - transformation_a_3D(dq1, GP_Rs1) @ dq1
+        jDa1    = transformation_a_3D(dq1, GP_Rs1) + jac_transformation_a_3D(dq1, GP_Rs1)
+        jDa2    = transformation_a_3D(dq2, GP_Rs2) + jac_transformation_a_3D(dq2, GP_Rs2)
+        jDa3   = Tf_v_3D_q2 @ d2q2 - Tf_v_3D_q1 @ d2q1
+        Da_q1  =  2 * Da.T @ Tf_v_3D_q1 + 4 * d_AB @ Tf_v_3D_dq1
+        Da_q2  = -2 * Da.T @ Tf_v_3D_q2 - 4 * d_AB @ Tf_v_3D_dq2
+        Da_dq1 =  2 * AB @ jDa1         + 4 * d_AB @ Tf_v_3D_q1
+        Da_dq2 = -2 * AB @ jDa2         - 4 * d_AB @ Tf_v_3D_q2
+
+        # Matrix assembly
+        matrices.G[np.ix_(ind_q1, ind_q1)] +=  2 * lamb * ( Tf_v_3D_q1.T @ Tf_v_3D_q1 - jac_transformation_f_3D(AB, zer3.copy(), GP_Rs1))
+        matrices.G[np.ix_(ind_q1, ind_q2)] += -2 * lamb * Tf_v_3D_q1.T @ Tf_v_3D_q2
+        matrices.G[np.ix_(ind_q2, ind_q1)] += -2 * lamb * Tf_v_3D_q2.T @ Tf_v_3D_q1
+        matrices.G[np.ix_(ind_q2, ind_q2)] +=  2 * lamb * ( Tf_v_3D_q2.T @ Tf_v_3D_q2 + jac_transformation_f_3D(AB, zer3.copy(), GP_Rs2))
+
+        matrices.H[np.ix_(ind_c, ind_q1)]  = -2 * jDa3.T @ Tf_v_3D_q1 - 2 * AB.T @ Tf_v_3D_d2q1
+        matrices.H[np.ix_(ind_c, ind_q2)]  =  2 * jDa3.T @ Tf_v_3D_q2 + 2 * AB.T @ Tf_v_3D_d2q2
+
+        matrices.I[np.ix_(ind_c, ind_q1)]  = Da_q1 - self.bmgt_w02 * Ca       \
+            + self.bmgt_2xiw0 * 2 * (AB @ Tf_v_3D_dq1 + d_AB @ Tf_v_3D_q1)
+        matrices.I[np.ix_(ind_c, ind_q2)]  = Da_q2 - self.bmgt_w02 * Cb       \
+            - self.bmgt_2xiw0 * 2 * (AB @ Tf_v_3D_dq2 + d_AB @ Tf_v_3D_q2)
+        matrices.I[np.ix_(ind_c, ind_dq1)] = Da_dq1 - self.bmgt_2xiw0 * Ca
+        matrices.I[np.ix_(ind_c, ind_dq2)] = Da_dq2 - self.bmgt_2xiw0 * Cb
         return matrices
 
     def draw(self):
