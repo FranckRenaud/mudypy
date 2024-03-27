@@ -7,7 +7,7 @@ Created on Tue Mar  26 19:44:00 2024
 
 import numpy as np
 from .._utils3D import zer3, transformation_v_3D, transformation_a_3D,  \
-    velocity, position, khi_1, jac_transformation_f_3D, jac_transformation_a_3D
+    velocity, position, jac_transformation_f_3D, jac_transformation_a_3D
 from .._interaction3D import Interaction
 
 
@@ -21,7 +21,7 @@ class Equidistance_1sFix(Interaction):
     def __init__(self, tag_S="tag_S", tag_F="tag_F", OP_R0=zer3.copy()):
         super().__init__()
         # Number of contraints equations
-        self.n_c = 6
+        self.n_c = 1
         # Un encastrement n'a aucun ddl
         self.tag_S = tag_S
         self.tag_F = tag_F
@@ -66,6 +66,26 @@ class Equidistance_1sFix(Interaction):
             Contain the matrix and vectors used to define multibody model.
 
         """
+        # Vector AB = 0
+        # with A the point defined by tag_F in Solid tag_S
+        # with B the fixed point in the galilean frame
+        ind_q = self.ind_q[:7]
+        q = y[ind_q]
+        dq = y[self.ind_dq[:7]]
+
+        GP_Rs = self.GP_Rs
+        ind_c = self.ind_c
+
+        # Position and Velocity term d_AB
+        AB = self.OP_R0 - position(q, GP_Rs)
+        d_AB = - velocity(q, dq, GP_Rs)
+        # Acceleration terms
+        Ca = -2 * AB @ transformation_v_3D(q, GP_Rs)
+        Da =  2 * AB @ transformation_a_3D(dq, GP_Rs) @ dq + 2 * d_AB @ d_AB
+
+        # Matrix assembly
+        matrices.C[np.ix_(ind_c, ind_q)] = Ca
+        matrices.D[ind_c] = Da - self.bmgt_2xiw0 * 2 * AB @ d_AB - self.bmgt_w02 * AB @ AB
         return matrices
 
     def fun_post(self):
@@ -95,6 +115,37 @@ class Equidistance_1sFix(Interaction):
         matrices : structure of matrix and vectors
             Contain the matrix and vectors used to define multibody model.
         """
+        # Vector AB = 0
+        # with A the point defined by tag_F in Solid tag_S
+        # with B the fixed point in the galilean frame
+        ind_q  = self.ind_q[:7]
+        ind_dq = self.ind_dq
+        ind_c  = self.ind_c
+        q      = y[ind_q]
+        dq     = y[ind_dq]
+        d2q    = matrices.Y[ind_q]
+        lamb   = matrices.Lambda[ind_c]
+
+        GP_Rs = self.GP_Rs
+
+        # Position and Velocity term d_AB
+        AB = self.OP_R0 - position(q, GP_Rs)
+        d_AB = - velocity(q, dq, GP_Rs)
+        # Acceleration terms
+        Tf_v_3D_q          = transformation_v_3D(q, GP_Rs)
+        Tf_v_3D_dq         = transformation_v_3D(dq, GP_Rs)
+        Tf_v_3D_dq[:, :3]  = 0
+        Tf_v_3D_d2q        = transformation_v_3D(d2q, GP_Rs)
+        Tf_v_3D_d2q[:, :3] = 0
+        Ca    = -2 * AB @ Tf_v_3D_q
+        Da_q  =  2 * (transformation_a_3D(dq, GP_Rs) @ dq).T @ Tf_v_3D_q + 4 * d_AB @ Tf_v_3D_dq
+        Da_dq =  2 * AB @ (transformation_a_3D(dq, GP_Rs) + jac_transformation_a_3D(dq, GP_Rs)) + 4 * d_AB @ Tf_v_3D_q
+
+        # Matrix assembly
+        matrices.G[np.ix_(ind_q, ind_q)]  = - 2 * lamb * ( Tf_v_3D_q.T @ Tf_v_3D_q + jac_transformation_f_3D(AB, zer3.copy(), GP_Rs))
+        matrices.H[np.ix_(ind_c, ind_q)]  = - 2 * (Tf_v_3D_q @ d2q).T @ Tf_v_3D_q - 2 * AB.T @ Tf_v_3D_d2q
+        matrices.i[np.ix_(ind_c, ind_q)]  = Da_q + self.bmgt_2xiw0 * 2 * (AB @ Tf_v_3D_dq + d_AB @ Tf_v_3D_q) - self.bmgt_w02 * Ca
+        matrices.i[np.ix_(ind_c, ind_dq)] = Da_dq - self.bmgt_2xiw0 * Ca
         return matrices
 
     def draw(self):
@@ -145,7 +196,7 @@ class Equidistance_2s(Interaction):
                  tag_F=["tag_F1", "tag_F2"], OP_R0=zer3.copy()):
         super().__init__()
         # Number of contraints equations
-        self.n_c = 6
+        self.n_c = 1
         # Un encastrement n'a aucun ddl
         self.tag_S1 = tag_S[0]
         self.tag_S2 = tag_S[1]
