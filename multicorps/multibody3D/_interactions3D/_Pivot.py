@@ -37,6 +37,7 @@ class Pivot_1sFix(Interaction):
     def _build(self, solids, param):
         s = solids[self.tag_S]
         f = s.frames[self.tag_F]
+        self.qs1l1 = f.p
         self.ind_q = s.ind_q
         self.ind_dq = s.ind_dq
         self.GP_Rs = f.position
@@ -224,12 +225,14 @@ class Pivot_2s(Interaction):
         # solide 1
         s1 = solids[self.tag_S1]
         f1 = s1.frames[self.tag_F[0]]
+        self.qs1l1 = f1.p
         self.ind_q1 = s1.ind_q
         self.ind_dq1 = s1.ind_dq
         self.GP_Rs1 = f1.position
         # solide 2
         s2 = solids[self.tag_S2]
         f2 = s2.frames[self.tag_F[1]]
+        self.qs2l2 = f2.p
         self.ind_q2 = s2.ind_q
         self.ind_dq2 = s2.ind_dq
         self.GP_Rs2 = f2.position
