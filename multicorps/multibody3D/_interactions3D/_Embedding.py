@@ -140,7 +140,7 @@ class Embedding_1sFix(Interaction):
 
         # Translations :
         # Acceleration terms
-        Ca      = - transformation_v_3D(q, GP_Rs)
+        Cat      = - transformation_v_3D(q, GP_Rs)
         TF_v_q =   transformation_v_3D(dq, GP_Rs)
         TF_v_q[:,:3] = 0
         TF_a_q =   transformation_a_3D(dq, GP_Rs) + jac_transformation_a_3D(dq, GP_Rs)
@@ -148,17 +148,16 @@ class Embedding_1sFix(Interaction):
         # Matrix assembly
         matrices.G[np.ix_(ind_q, ind_q)]    -= jac_transformation_f_3D(lamb, zer3.copy(), GP_Rs)
         matrices.H[np.ix_(ind_c, ind_q[3:])] = - khi_1(d2p, GP_Rs)
-        matrices.I[np.ix_(ind_c, ind_q)]     = \
-            self.bmgt_2xiw0 * TF_v_q - self.bmgt_w02 * Ca
-        matrices.I[np.ix_(ind_c, ind_dq)]    = TF_a_q - self.bmgt_2xiw0 * Ca
+        matrices.I[np.ix_(ind_c, ind_q)]     = self.bmgt_2xiw0 * TF_v_q - self.bmgt_w02 * Cat
+        matrices.I[np.ix_(ind_c, ind_dq)]    = TF_a_q - self.bmgt_2xiw0 * Cat
 
         # Rotations :
         ind_c = self.ind_c[3:]
         lamb  = matrices.Lambda[ind_c]
-        Ca    = quat_minus(self.qs1l1)
+        Car    = quat_minus(self.qs1l1)
 
-        matrices.I[np.ix_(ind_c, ind_q[3:])]  = self.bmgt_w02 * Ca
-        matrices.I[np.ix_(ind_c, ind_dq[3:])] = self.bmgt_2xiw0 * Ca
+        matrices.I[np.ix_(ind_c, ind_q[3:])]  = -self.bmgt_w02 * Car[1:]
+        matrices.I[np.ix_(ind_c, ind_dq[3:])] = -self.bmgt_2xiw0 * Car[1:]
         return matrices
 
     def draw(self):
@@ -226,12 +225,14 @@ class Embedding_2s(Interaction):
         # solide 1
         s1 = solids[self.tag_S1]
         f1 = s1.frames[self.tag_F[0]]
+        self.qs1l1 = f1.p
         self.ind_q1 = s1.ind_q
         self.ind_dq1 = s1.ind_dq
         self.GP_Rs1 = f1.position
         # solide 2
         s2 = solids[self.tag_S2]
         f2 = s2.frames[self.tag_F[1]]
+        self.qs2l2 = f2.p
         self.ind_q2 = s2.ind_q
         self.ind_dq2 = s2.ind_dq
         self.GP_Rs2 = f2.position
@@ -295,12 +296,12 @@ class Embedding_2s(Interaction):
         AB2 = OP_R0 - position(q2, GP_Rs2)
 
         # Matrix assembly
-        matrices.C[np.ix_(ind_c, ind_q1)] = Ca
-        matrices.C[np.ix_(ind_c, ind_q2)] = Cb
-        matrices.D[ind_c] = Da + Db + self.bmgt_2xiw0 * (d_AB2 - d_AB1) + self.bmgt_w02 * (AB2 - AB1)
+        matrices.C[np.ix_(ind_c, ind_q1)] = Ca.copy()
+        matrices.C[np.ix_(ind_c, ind_q2)] = Cb.copy()
+        matrices.D[ind_c] = Da.copy() + Db + self.bmgt_2xiw0 * (d_AB2 - d_AB1) + self.bmgt_w02 * (AB2 - AB1)
 
         # Rotations :
-        ind_c = self.ind_c[:3]
+        ind_c = self.ind_c[3:]
         p1    = q1[3:]
         p2    = q2[3:]
         dp1   = dq1[3:]
@@ -361,12 +362,12 @@ class Embedding_2s(Interaction):
         GP_Rs2 = self.GP_Rs2
 
         # Acceleration terms
-        Ca      = - transformation_v_3D(q1, GP_Rs1)
+        Cat     = - transformation_v_3D(q1, GP_Rs1)
         TF_v_q1 =   transformation_v_3D(dq1, GP_Rs1)
         TF_v_q1[:,:3] = 0
         TF_a_q1 =   transformation_a_3D(dq1, GP_Rs1) + jac_transformation_a_3D(dq1, GP_Rs1)
 
-        Cb      =   transformation_v_3D(q2, GP_Rs2)
+        Cbt     =   transformation_v_3D(q2, GP_Rs2)
         TF_v_q2 = - transformation_v_3D(dq2, GP_Rs2)
         TF_v_q2[:,:3] = 0
         TF_a_q2 = - transformation_a_3D(dq2, GP_Rs2) - jac_transformation_a_3D(dq2, GP_Rs2)
@@ -376,13 +377,13 @@ class Embedding_2s(Interaction):
         matrices.G[np.ix_(ind_q2, ind_q2)]   +=   jac_transformation_f_3D(lamb, zer3.copy(), GP_Rs2)
         matrices.H[np.ix_(ind_c, ind_q1[3:])] = - khi_1(d2q1, GP_Rs1)
         matrices.H[np.ix_(ind_c, ind_q2[3:])] =   khi_1(d2q2, GP_Rs2)
-        matrices.I[np.ix_(ind_c, ind_q1)]     = self.bmgt_2xiw0 * TF_v_q1 - self.bmgt_w02 * Ca
-        matrices.I[np.ix_(ind_c, ind_q2)]     = self.bmgt_2xiw0 * TF_v_q2 - self.bmgt_w02 * Cb
-        matrices.I[np.ix_(ind_c, ind_dq1)]    = TF_a_q1 - self.bmgt_2xiw0 * Ca
-        matrices.I[np.ix_(ind_c, ind_dq2)]    = TF_a_q2 - self.bmgt_2xiw0 * Cb
+        matrices.I[np.ix_(ind_c, ind_q1)]     = self.bmgt_2xiw0 * TF_v_q1 - self.bmgt_w02 * Cat
+        matrices.I[np.ix_(ind_c, ind_q2)]     = self.bmgt_2xiw0 * TF_v_q2 - self.bmgt_w02 * Cbt
+        matrices.I[np.ix_(ind_c, ind_dq1)]    = TF_a_q1 - self.bmgt_2xiw0 * Cat
+        matrices.I[np.ix_(ind_c, ind_dq2)]    = TF_a_q2 - self.bmgt_2xiw0 * Cbt
 
         # Rotations :
-        ind_c  = self.ind_c[:3]
+        ind_c  = self.ind_c[3:]
         ind_p1 = ind_q1[3:]
         ind_p2 = ind_q2[3:]
         p1   = q1[3:]
@@ -390,22 +391,24 @@ class Embedding_2s(Interaction):
         dp1  = dq1[3:]
         dp2  = dq2[3:]
         lamb = matrices.Lambda[ind_c]
-        lamb_plus = quat_plus(lamb)
+        lamb_comp     = np.zeros(4)
+        lamb_comp[1:] = lamb
+        lamb_plus     = quat_plus(lamb_comp)
 
         RL1L2 = quat_minus(self.qs1l1).T @ quat_minus(self.qs2l2)
-        Ca    = - E_quat_plus( p2) @ RL1L2.T
-        Cb    =   E_quat_plus( p1) @ RL1L2
-        Da    =   E_quat_plus(dp2) @ RL1L2.T
-        Db    = - E_quat_plus(dp1) @ RL1L2
+        Car   = - E_quat_plus( p2) @ RL1L2.T
+        Cbr   =   E_quat_plus( p1) @ RL1L2
+        Dar   =   E_quat_plus(dp2) @ RL1L2.T
+        Dbr   = - E_quat_plus(dp1) @ RL1L2
 
         matrices.G[np.ix_(ind_p1, ind_p2)] += -RL1L2 @ lamb_plus
         matrices.G[np.ix_(ind_p2, ind_p1)] +=  RL1L2.T @ lamb_plus
-        matrices.H[np.ix_(ind_c,  ind_p1)]  = -E_quat_plus(d2q2[3:]) @ RL1L2.T
-        matrices.H[np.ix_(ind_c,  ind_p2)]  =  E_quat_plus(d2q1[3:]) @ RL1L2.T
-        matrices.I[np.ix_(ind_c,  ind_p1)]  = self.bmgt_2xiw0 * Da - self.bmgt_w02 * Ca
-        matrices.I[np.ix_(ind_c,  ind_p2)]  = self.bmgt_2xiw0 * Db - self.bmgt_w02 * Cb
-        matrices.I[np.ix_(ind_c,  ind_dq1)] = 2 * Da - self.bmgt_2xiw0 * Ca
-        matrices.I[np.ix_(ind_c,  ind_dq2)] = 2 * Db - self.bmgt_2xiw0 * Cb
+        matrices.H[np.ix_(ind_c,  ind_p1)]  = -E_quat_plus(d2q2) @ RL1L2.T
+        matrices.H[np.ix_(ind_c,  ind_p2)]  =  E_quat_plus(d2q1) @ RL1L2
+        matrices.I[np.ix_(ind_c,  ind_p1)]  = self.bmgt_2xiw0 * Dar - self.bmgt_w02 * Car
+        matrices.I[np.ix_(ind_c,  ind_p2)]  = self.bmgt_2xiw0 * Dbr - self.bmgt_w02 * Cbr
+        matrices.I[np.ix_(ind_c,  ind_dq1[3:])] = 2 * Dar - self.bmgt_2xiw0 * Car
+        matrices.I[np.ix_(ind_c,  ind_dq2[3:])] = 2 * Dbr - self.bmgt_2xiw0 * Cbr
         return matrices
 
     def draw(self):

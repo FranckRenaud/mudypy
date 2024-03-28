@@ -80,7 +80,7 @@ class Interaction(ABC):
         
 #### List of available interactions
 from ._interactions3D._Spherical import Spherical_1sFix, Spherical_2s
-from ._interaction3D._Embedding import Embedding_1sFix, Embedding_2s
+from ._interactions3D._Embedding import Embedding_1sFix, Embedding_2s
 from ._interactions3D._Bushing import Bushing_F_2s, Bushing_M_2s, Bushing_F_1sFix, Bushing_M_1sFix
 
 
