@@ -26,8 +26,8 @@ class Frame:
         s  = "class {} in {}\n".format(self.__class__.__name__, self.__class__.__module__)
         # s += "at {}\n".format(hex(id(self)))
         s += ".label \t\t = {}\n".format(self.label)
-        s += ".position \t = [{:.2f}, {:.2f}] m\n".format(*self.position)
-        s += ".p \t\t = {:.2f} rad".format(self.p)
+        s += ".position \t = [{:.2f}, {:.2f}, {:.2f}] m\n".format(*self.position)
+        s += ".p \t\t\t = [{:.2f}, {:.2f}, {:.2f}, {:.2f}]".format(*self.p)
         return s
 
 
