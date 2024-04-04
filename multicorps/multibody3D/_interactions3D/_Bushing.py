@@ -123,15 +123,15 @@ class Bushing_F_2s(Interaction):
         P2_dq1 = virtual_power(-d_F_dq1, zer37, q2, GP_Rs2)
         P2_dq2 = virtual_power(-d_F_dq2, zer37, q2, GP_Rs2)
         # Matrix assembly
-        matrices.H[np.ix_(ind_q1, ind_q1)]  += P1_q1
-        matrices.H[np.ix_(ind_q1, ind_q2)]  += P1_q2
-        matrices.H[np.ix_(ind_q2, ind_q1)]  += P2_q1
-        matrices.H[np.ix_(ind_q2, ind_q2)]  += P2_q2
+        matrices.F[np.ix_(ind_q1, ind_q1)]  += P1_q1
+        matrices.F[np.ix_(ind_q1, ind_q2)]  += P1_q2
+        matrices.F[np.ix_(ind_q2, ind_q1)]  += P2_q1
+        matrices.F[np.ix_(ind_q2, ind_q2)]  += P2_q2
 
-        matrices.H[np.ix_(ind_q1, ind_dq1)] += P1_dq1
-        matrices.H[np.ix_(ind_q1, ind_dq2)] += P1_dq2
-        matrices.H[np.ix_(ind_q2, ind_dq1)] += P2_dq1
-        matrices.H[np.ix_(ind_q2, ind_dq2)] += P2_dq2
+        matrices.F[np.ix_(ind_q1, ind_dq1)] += P1_dq1
+        matrices.F[np.ix_(ind_q1, ind_dq2)] += P1_dq2
+        matrices.F[np.ix_(ind_q2, ind_dq1)] += P2_dq1
+        matrices.F[np.ix_(ind_q2, ind_dq2)] += P2_dq2
         return matrices
 
     def draw(self):
@@ -295,15 +295,15 @@ class Bushing_M_2s(Interaction):
         P2_dq1 = virtual_power(zer34, -d_M_dq1, q2, GP_Rs2)
         P2_dq2 = virtual_power(zer34, -d_M_dq2, q2, GP_Rs2)
         # Matrix assembly
-        matrices.H[np.ix_(ind_q1, ind_q1)]  += P1_q1
-        matrices.H[np.ix_(ind_q1, ind_q2[3:])]  += P1_q2
-        matrices.H[np.ix_(ind_q2, ind_q1[3:])]  += P2_q1
-        matrices.H[np.ix_(ind_q2, ind_q2)]  += P2_q2
+        matrices.F[np.ix_(ind_q1, ind_q1)]  += P1_q1
+        matrices.F[np.ix_(ind_q1, ind_q2[3:])]  += P1_q2
+        matrices.F[np.ix_(ind_q2, ind_q1[3:])]  += P2_q1
+        matrices.F[np.ix_(ind_q2, ind_q2)]  += P2_q2
 
-        matrices.H[np.ix_(ind_q1, ind_dq1[3:])] += P1_dq1
-        matrices.H[np.ix_(ind_q1, ind_dq2[3:])] += P1_dq2
-        matrices.H[np.ix_(ind_q2, ind_dq1[3:])] += P2_dq1
-        matrices.H[np.ix_(ind_q2, ind_dq2[3:])] += P2_dq2
+        matrices.F[np.ix_(ind_q1, ind_dq1[3:])] += P1_dq1
+        matrices.F[np.ix_(ind_q1, ind_dq2[3:])] += P1_dq2
+        matrices.F[np.ix_(ind_q2, ind_dq1[3:])] += P2_dq1
+        matrices.F[np.ix_(ind_q2, ind_dq2[3:])] += P2_dq2
         return matrices
 
     def draw(self):
@@ -409,8 +409,8 @@ class Bushing_F_1sFix(Interaction):
             + jac_transformation_f_3D(F_bushing, zer3, GP_Rs)
         P_dq = virtual_power( d_F_dq, zer37, q, GP_Rs)
         # Matrix assembly
-        matrices.H[np.ix_(ind_q, ind_q)]  += P_q
-        matrices.H[np.ix_(ind_q, ind_dq)] += P_dq
+        matrices.F[np.ix_(ind_q, ind_q)]  += P_q
+        matrices.F[np.ix_(ind_q, ind_dq)] += P_dq
         return matrices
 
     def draw(self):
@@ -523,8 +523,8 @@ class Bushing_M_1sFix(Interaction):
         P1_dq1 = virtual_power(zer34,  d_M_dq1, q, GP_Rs)
 
         # Matrix assembly
-        matrices.H[np.ix_(ind_q, ind_q)]  += P1_q1
-        matrices.H[np.ix_(ind_q, ind_dq[3:])] += P1_dq1
+        matrices.F[np.ix_(ind_q, ind_q)]  += P1_q1
+        matrices.F[np.ix_(ind_q, ind_dq[3:])] += P1_dq1
         return matrices
 
     def draw(self):
