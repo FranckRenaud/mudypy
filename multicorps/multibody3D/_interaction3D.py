@@ -80,7 +80,6 @@ class Interaction(ABC):
         
 #### List of available interactions
 from ._interactions3D._Spherical import Spherical_1sFix, Spherical_2s
-from ._interactions3D._Embedding import Embedding_1sFix, Embedding_2s
 from ._interactions3D._Bushing import Bushing_F_2s, Bushing_M_2s, Bushing_F_1sFix, Bushing_M_1sFix
 
 
@@ -97,7 +96,3 @@ def interaction_factory(kind, **kwargs):
         return Bushing_F_1sFix(**kwargs)
     elif kind == "Bushing_M_1sFix":
         return Bushing_M_1sFix(**kwargs)
-    elif kind == "Embedding_1sFix":
-        return Embedding_1sFix(**kwargs)
-    elif kind == "Embedding_2s":
-        return Embedding_2s(**kwargs)
