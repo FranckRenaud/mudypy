@@ -6,8 +6,9 @@ Created on Tue Mar  26 19:44:00 2024
 """
 
 import numpy as np
-from .._utils3D import zer3, transformation_v_3D, transformation_a_3D,  \
-    velocity, position, khi_1, jac_transformation_f_3D, jac_transformation_a_3D
+from .._utils3D import zer3, transformation_v_3D, transformation_a_3D, \
+    velocity, position, quat_product, quat_minus, E_quat_plus, khi_1, \
+    jac_transformation_a_3D, jac_transformation_f_3D, quat_plus
 from .._interaction3D import Interaction
 
 
@@ -36,6 +37,7 @@ class Embedding_1sFix(Interaction):
     def _build(self, solids, param):
         s = solids[self.tag_S]
         f = s.frames[self.tag_F]
+        self.qs1l1 = f.p
         self.ind_q = s.ind_q
         self.ind_dq = s.ind_dq
         self.GP_Rs = f.position
@@ -66,6 +68,36 @@ class Embedding_1sFix(Interaction):
             Contain the matrix and vectors used to define multibody model.
 
         """
+        # Vector AB = 0
+        # with A the point defined by tag_F in Solid tag_S
+        # with B the fixed point in the galilean frame
+        ind_q = self.ind_q[:7]
+        q     = y[ind_q]
+        dq    = y[self.ind_dq[:7]]
+
+        GP_Rs = self.GP_Rs
+        ind_c = self.ind_c[:3]
+
+        # Translations :
+        # Acceleration terms
+        Ca = - transformation_v_3D(q, GP_Rs)
+        Da =   transformation_a_3D(dq, GP_Rs) @ dq
+        # Position and Velocity term d_AB
+        AB   = self.OP_R0 - position(q, GP_Rs)
+        d_AB =            - velocity(q, dq, GP_Rs)
+
+        # Matrix assembly
+        matrices.C[np.ix_(ind_c, ind_q)] = Ca
+        matrices.D[ind_c] = Da - self.bmgt_2xiw0 * d_AB - self.bmgt_w02 * AB
+
+        # Rotations :
+        ind_c = self.ind_c[3:]
+        p0l1  = quat_product( q[3:], self.qs1l1)
+        dp0l1 = quat_product(dq[3:], self.qs1l1)
+        Ca    = quat_minus(self.qs1l1)
+
+        matrices.C[np.ix_(ind_c, ind_q[3:])] = Ca[1:]
+        matrices.D[ind_c] = - self.bmgt_2xiw0 * dp0l1[1:] - self.bmgt_w02 * p0l1[1:]
         return matrices
 
     def fun_post(self):
@@ -95,6 +127,37 @@ class Embedding_1sFix(Interaction):
         matrices : structure of matrix and vectors
             Contain the matrix and vectors used to define multibody model.
         """
+        ind_q  = self.ind_q[:7]
+        ind_dq = self.ind_dq[:7]
+        ind_c  = self.ind_c[:3]
+
+        q   = y[ind_q]
+        dq  = y[ind_dq]
+        d2p = matrices.Y[ind_q[3:]]
+        lamb = matrices.Lambda[ind_c]
+
+        GP_Rs = self.GP_Rs
+
+        # Translations :
+        # Acceleration terms
+        Cat      = - transformation_v_3D(q, GP_Rs)
+        TF_v_q =   transformation_v_3D(dq, GP_Rs)
+        TF_v_q[:,:3] = 0
+        TF_a_q =   transformation_a_3D(dq, GP_Rs) + jac_transformation_a_3D(dq, GP_Rs)
+
+        # Matrix assembly
+        matrices.G[np.ix_(ind_q, ind_q)]    -= jac_transformation_f_3D(lamb, zer3.copy(), GP_Rs)
+        matrices.H[np.ix_(ind_c, ind_q[3:])] = - khi_1(d2p, GP_Rs)
+        matrices.I[np.ix_(ind_c, ind_q)]     = self.bmgt_2xiw0 * TF_v_q - self.bmgt_w02 * Cat
+        matrices.I[np.ix_(ind_c, ind_dq)]    = TF_a_q - self.bmgt_2xiw0 * Cat
+
+        # Rotations :
+        ind_c = self.ind_c[3:]
+        lamb  = matrices.Lambda[ind_c]
+        Car    = quat_minus(self.qs1l1)
+
+        matrices.I[np.ix_(ind_c, ind_q[3:])]  = -self.bmgt_w02 * Car[1:]
+        matrices.I[np.ix_(ind_c, ind_dq[3:])] = -self.bmgt_2xiw0 * Car[1:]
         return matrices
 
     def draw(self):
@@ -162,12 +225,14 @@ class Embedding_2s(Interaction):
         # solide 1
         s1 = solids[self.tag_S1]
         f1 = s1.frames[self.tag_F[0]]
+        self.qs1l1 = f1.p
         self.ind_q1 = s1.ind_q
         self.ind_dq1 = s1.ind_dq
         self.GP_Rs1 = f1.position
         # solide 2
         s2 = solids[self.tag_S2]
         f2 = s2.frames[self.tag_F[1]]
+        self.qs2l2 = f2.p
         self.ind_q2 = s2.ind_q
         self.ind_dq2 = s2.ind_dq
         self.GP_Rs2 = f2.position
@@ -199,6 +264,57 @@ class Embedding_2s(Interaction):
             DESCRIPTION.
 
         """
+        # Vector AB = 0
+        # with A the point defined by tag_F in Solid tag_S1
+        # with B the point defined by tag_F in Solid tag_S2
+        ind_q1 = self.ind_q1[:7]
+        ind_q2 = self.ind_q2[:7]
+        ind_c  = self.ind_c[:3]
+
+        q1  = y[ind_q1]
+        dq1 = y[self.ind_dq1[:7]]
+        q2  = y[ind_q2]
+        dq2 = y[self.ind_dq2[:7]]
+
+        GP_Rs1 = self.GP_Rs1
+        GP_Rs2 = self.GP_Rs2
+        OP_R0  = self.OP_R0
+
+        # Translations :
+        # Acceleration terms
+        Ca = - transformation_v_3D(q1, GP_Rs1)
+        Da =   transformation_a_3D(dq1, GP_Rs1) @ dq1
+        Cb =   transformation_v_3D(q2, GP_Rs2)
+        Db = - transformation_a_3D(dq2, GP_Rs2) @ dq2
+
+        # Velocity term d_AB
+        d_AB1 = - velocity(q1, dq1, GP_Rs1)
+        d_AB2 = - velocity(q2, dq2, GP_Rs2)
+
+        # Position term AB
+        AB1 = OP_R0 - position(q1, GP_Rs1)
+        AB2 = OP_R0 - position(q2, GP_Rs2)
+
+        # Matrix assembly
+        matrices.C[np.ix_(ind_c, ind_q1)] = Ca.copy()
+        matrices.C[np.ix_(ind_c, ind_q2)] = Cb.copy()
+        matrices.D[ind_c] = Da.copy() + Db + self.bmgt_2xiw0 * (d_AB2 - d_AB1) + self.bmgt_w02 * (AB2 - AB1)
+
+        # Rotations :
+        ind_c = self.ind_c[3:]
+        p1    = q1[3:]
+        p2    = q2[3:]
+        dp1   = dq1[3:]
+        dp2   = dq2[3:]
+
+        RL1L2 = quat_minus(self.qs1l1).T @ quat_minus(self.qs2l2)
+        Ca    =     - E_quat_plus( p2) @ RL1L2.T
+        Cb    =       E_quat_plus( p1) @ RL1L2
+        Da    = - 2 * E_quat_plus(dp1) @ RL1L2 @ dp2
+
+        matrices.C[np.ix_(ind_c, ind_q1[3:])] = Ca
+        matrices.C[np.ix_(ind_c, ind_q2[3:])] = Cb
+        matrices.D[ind_c] = Da - self.bmgt_2xiw0 * (E_quat_plus(p1) @ RL1L2 @ dp2 + E_quat_plus(dp1) @ RL1L2 @ p2) - self.bmgt_w02 * E_quat_plus(p1) @ RL1L2 @ p2
         return matrices
 
     def fun_post(self):
@@ -228,6 +344,71 @@ class Embedding_2s(Interaction):
         matrices : structure of matrix and vectors
             Contain the matrix and vectors used to define multibody model.
         """
+        ind_q1  = self.ind_q1[:7]
+        ind_q2  = self.ind_q2[:7]
+        ind_dq1 = self.ind_dq1[:7]
+        ind_dq2 = self.ind_dq2[:7]
+        ind_c   = self.ind_c[:3]
+
+        q1   = y[ind_q1]
+        dq1  = y[ind_dq1]
+        d2q1 = matrices.Y[ind_q1[3:]]
+        q2   = y[ind_q2]
+        dq2  = y[ind_dq2]
+        d2q2 = matrices.Y[ind_q2[3:]]
+        lamb = matrices.Lambda[ind_c]
+
+        GP_Rs1 = self.GP_Rs1
+        GP_Rs2 = self.GP_Rs2
+
+        # Acceleration terms
+        Cat     = - transformation_v_3D(q1, GP_Rs1)
+        TF_v_q1 =   transformation_v_3D(dq1, GP_Rs1)
+        TF_v_q1[:,:3] = 0
+        TF_a_q1 =   transformation_a_3D(dq1, GP_Rs1) + jac_transformation_a_3D(dq1, GP_Rs1)
+
+        Cbt     =   transformation_v_3D(q2, GP_Rs2)
+        TF_v_q2 = - transformation_v_3D(dq2, GP_Rs2)
+        TF_v_q2[:,:3] = 0
+        TF_a_q2 = - transformation_a_3D(dq2, GP_Rs2) - jac_transformation_a_3D(dq2, GP_Rs2)
+
+        # Matrix assembly
+        matrices.G[np.ix_(ind_q1, ind_q1)]   += - jac_transformation_f_3D(lamb, zer3.copy(), GP_Rs1)
+        matrices.G[np.ix_(ind_q2, ind_q2)]   +=   jac_transformation_f_3D(lamb, zer3.copy(), GP_Rs2)
+        matrices.H[np.ix_(ind_c, ind_q1[3:])] = - khi_1(d2q1, GP_Rs1)
+        matrices.H[np.ix_(ind_c, ind_q2[3:])] =   khi_1(d2q2, GP_Rs2)
+        matrices.I[np.ix_(ind_c, ind_q1)]     = self.bmgt_2xiw0 * TF_v_q1 - self.bmgt_w02 * Cat
+        matrices.I[np.ix_(ind_c, ind_q2)]     = self.bmgt_2xiw0 * TF_v_q2 - self.bmgt_w02 * Cbt
+        matrices.I[np.ix_(ind_c, ind_dq1)]    = TF_a_q1 - self.bmgt_2xiw0 * Cat
+        matrices.I[np.ix_(ind_c, ind_dq2)]    = TF_a_q2 - self.bmgt_2xiw0 * Cbt
+
+        # Rotations :
+        ind_c  = self.ind_c[3:]
+        ind_p1 = ind_q1[3:]
+        ind_p2 = ind_q2[3:]
+        p1   = q1[3:]
+        p2   = q2[3:]
+        dp1  = dq1[3:]
+        dp2  = dq2[3:]
+        lamb = matrices.Lambda[ind_c]
+        lamb_comp     = np.zeros(4)
+        lamb_comp[1:] = lamb
+        lamb_plus     = quat_plus(lamb_comp)
+
+        RL1L2 = quat_minus(self.qs1l1).T @ quat_minus(self.qs2l2)
+        Car   = - E_quat_plus( p2) @ RL1L2.T
+        Cbr   =   E_quat_plus( p1) @ RL1L2
+        Dar   =   E_quat_plus(dp2) @ RL1L2.T
+        Dbr   = - E_quat_plus(dp1) @ RL1L2
+
+        matrices.G[np.ix_(ind_p1, ind_p2)] += -RL1L2 @ lamb_plus
+        matrices.G[np.ix_(ind_p2, ind_p1)] +=  RL1L2.T @ lamb_plus
+        matrices.H[np.ix_(ind_c,  ind_p1)]  = -E_quat_plus(d2q2) @ RL1L2.T
+        matrices.H[np.ix_(ind_c,  ind_p2)]  =  E_quat_plus(d2q1) @ RL1L2
+        matrices.I[np.ix_(ind_c,  ind_p1)]  = self.bmgt_2xiw0 * Dar - self.bmgt_w02 * Car
+        matrices.I[np.ix_(ind_c,  ind_p2)]  = self.bmgt_2xiw0 * Dbr - self.bmgt_w02 * Cbr
+        matrices.I[np.ix_(ind_c,  ind_dq1[3:])] = 2 * Dar - self.bmgt_2xiw0 * Car
+        matrices.I[np.ix_(ind_c,  ind_dq2[3:])] = 2 * Dbr - self.bmgt_2xiw0 * Cbr
         return matrices
 
     def draw(self):
