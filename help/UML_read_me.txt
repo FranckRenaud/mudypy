@@ -1,6 +1,6 @@
 # Dans le anaconda power prompt
 
-# installation de pyreverse dans le'environnement camera
+# installation de pyreverse dans l'environnement camera
 conda activate camera
 conda install pylint
 conda install graphviz
