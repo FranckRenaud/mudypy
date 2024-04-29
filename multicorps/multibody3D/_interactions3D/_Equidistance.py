@@ -22,24 +22,23 @@ class Equidistance_1sFix(Interaction):
         super().__init__()
         # Number of contraints equations
         self.n_c = 1
-        # Un encastrement n'a aucun ddl
+        self.ind_c = []
         self.tag_S = tag_S
         self.tag_F = tag_F
         # Position of ball center in the galilean frame
         self.OP_R0 = OP_R0
         self.dist2 = dist**2
         # Parameters set by the ._build() method
-        self.ind_c = []
-        self.GP_Rs = []
+        self.GP_Rs1 = []
         self.bmgt_2xiw0 = 0
         self.bmgt_w02 = 0
 
     def _build(self, solids, param):
         s = solids[self.tag_S]
         f = s.frames[self.tag_F]
-        self.ind_q  = s.ind_q
-        self.ind_dq = s.ind_dq
-        self.GP_Rs  = f.position
+        self.ind_q1  = s.ind_q
+        self.ind_dq1 = s.ind_dq
+        self.GP_Rs1  = f.position
         self.bmgt_2xiw0 = 2 * param.bmgt_xi * param.bmgt_w0
         self.bmgt_w02   = param.bmgt_w0 ** 2
 
@@ -70,22 +69,22 @@ class Equidistance_1sFix(Interaction):
         # Vector AB = 0
         # with A the point defined by tag_F in Solid tag_S
         # with B the fixed point in the galilean frame
-        ind_q = self.ind_q[:7]
-        q     = y[ind_q]
-        dq    = y[self.ind_dq[:7]]
+        ind_q1 = self.ind_q1[:7]
+        q     = y[ind_q1]
+        dq    = y[self.ind_dq1[:7]]
 
-        GP_Rs = self.GP_Rs
+        GP_Rs1 = self.GP_Rs1
         ind_c = self.ind_c
 
         # Position and Velocity term d_AB
-        AB   = self.OP_R0 - position(q, GP_Rs)
-        d_AB =            - velocity(q, dq, GP_Rs)
+        AB   = self.OP_R0 - position(q, GP_Rs1)
+        d_AB =            - velocity(q, dq, GP_Rs1)
         # Acceleration terms
-        Ca = -2 * AB @ transformation_v_3D(q, GP_Rs)
-        Da =  2 * AB @ transformation_a_3D(dq, GP_Rs) @ dq - 2 * d_AB @ d_AB
+        Ca = -2 * AB @ transformation_v_3D(q, GP_Rs1)
+        Da =  2 * AB @ transformation_a_3D(dq, GP_Rs1) @ dq - 2 * d_AB @ d_AB
 
         # Matrix assembly
-        matrices.C[np.ix_(ind_c, ind_q)] = Ca
+        matrices.C[np.ix_(ind_c, ind_q1)] = Ca
         matrices.D[ind_c]                = Da                                 \
             - self.bmgt_2xiw0 * 2 * AB @ d_AB                                 \
             - self.bmgt_w02 * (AB @ AB - self.dist2)
@@ -121,42 +120,42 @@ class Equidistance_1sFix(Interaction):
         # Vector AB = 0
         # with A the point defined by tag_F in Solid tag_S
         # with B the fixed point in the galilean frame
-        ind_q  = self.ind_q[:7]
-        ind_dq = self.ind_dq[:7]
+        ind_q1  = self.ind_q1[:7]
+        ind_dq1 = self.ind_dq1[:7]
         ind_c  = self.ind_c
-        q      = y[ind_q]
-        dq     = y[ind_dq]
+        q      = y[ind_q1]
+        dq     = y[ind_dq1]
 
-        d2q    = matrices.Y[ind_q]
+        d2q    = matrices.Y[ind_q1]
         lamb   = matrices.Lambda[ind_c]
-        GP_Rs  = self.GP_Rs
+        GP_Rs1  = self.GP_Rs1
 
         # Position and Velocity term d_AB
-        AB   = self.OP_R0 - position(q, GP_Rs)
-        d_AB =            - velocity(q, dq, GP_Rs)
+        AB   = self.OP_R0 - position(q, GP_Rs1)
+        d_AB =            - velocity(q, dq, GP_Rs1)
         # Acceleration terms
-        Tf_v_3D_q          = transformation_v_3D(q, GP_Rs)
-        Tf_v_3D_dq         = transformation_v_3D(dq, GP_Rs)
+        Tf_v_3D_q          = transformation_v_3D(q, GP_Rs1)
+        Tf_v_3D_dq         = transformation_v_3D(dq, GP_Rs1)
         Tf_v_3D_dq[:, :3]  = 0
-        Tf_v_3D_d2q        = transformation_v_3D(d2q, GP_Rs)
+        Tf_v_3D_d2q        = transformation_v_3D(d2q, GP_Rs1)
         Tf_v_3D_d2q[:, :3] = 0
 
         Ca    = -2 * AB @ Tf_v_3D_q
         Da_q  = 4 * d_AB @ Tf_v_3D_dq                                         \
-            - 2 * (transformation_a_3D(dq, GP_Rs) @ dq).T @ Tf_v_3D_q
+            - 2 * (transformation_a_3D(dq, GP_Rs1) @ dq).T @ Tf_v_3D_q
         Da_dq = 4 * d_AB @ Tf_v_3D_q \
-            + 2 * AB @ (transformation_a_3D(dq, GP_Rs)
-                        + jac_transformation_a_3D(dq, GP_Rs))
+            + 2 * AB @ (transformation_a_3D(dq, GP_Rs1)
+                        + jac_transformation_a_3D(dq, GP_Rs1))
 
         # Matrix assembly
-        matrices.G[np.ix_(ind_q, ind_q)] +=                                   \
+        matrices.G[np.ix_(ind_q1, ind_q1)] +=                                   \
             2 * lamb * ( Tf_v_3D_q.T @ Tf_v_3D_q
-                        - jac_transformation_f_3D(AB, zer3.copy(), GP_Rs))
-        matrices.H[np.ix_(ind_c, ind_q)]  =                                   \
+                        - jac_transformation_f_3D(AB, zer3.copy(), GP_Rs1))
+        matrices.H[np.ix_(ind_c, ind_q1)]  =                                   \
             2 * (Tf_v_3D_q @ d2q).T @ Tf_v_3D_q - 2 * AB.T @ Tf_v_3D_d2q
-        matrices.I[np.ix_(ind_c, ind_q)]  = Da_q - self.bmgt_w02 * Ca         \
+        matrices.I[np.ix_(ind_c, ind_q1)]  = Da_q - self.bmgt_w02 * Ca         \
             + self.bmgt_2xiw0 * 2 * (AB @ Tf_v_3D_dq + d_AB @ Tf_v_3D_q)
-        matrices.I[np.ix_(ind_c, ind_dq)] = Da_dq - self.bmgt_2xiw0 * Ca
+        matrices.I[np.ix_(ind_c, ind_dq1)] = Da_dq - self.bmgt_2xiw0 * Ca
         return matrices
 
     def draw(self):
@@ -175,8 +174,13 @@ class Equidistance_1sFix(Interaction):
         """
         i = Equidistance_1sFix()
         i._copy(self)
-        i.tag_S  = self.tag_S
-        i.tag_F  = self.tag_F
+        i.ind_c      = self.ind_c
+        i.OP_R0      = self.OP_R0
+        i.dist2      = self.dist2
+        i.bmgt_2xiw0 = self.bmgt_2xiw0
+        i.bmgt_w02   = self.bmgt_w02
+
+        i.GP_Rs1  = self.GP_Rs1
         return i
 
     def __repr__(self):
@@ -191,7 +195,12 @@ class Equidistance_1sFix(Interaction):
         s = super().__repr__()
         s += ".ind_c \t = {}\n".format(self.ind_c)
         s += ".OP_R0 \t = {}\n".format(self.OP_R0)
-        s += ".GP_Rs  = {}\n".format(self.GP_Rs)
+        s += ".dist2 \t = {}\n".format(self.dist2)
+
+        s += ".ind_q1 \t = {}\n".format(self.ind_q1)
+        s += ".ind_dq1  = {}\n".format(self.ind_dq1)
+        s += ".GP_Rs1  = {}\n".format(self.GP_Rs1)
+
         s += ".bmgt_2xiw0 \t = {}\n".format(self.bmgt_2xiw0)
         s += ".bmgt_w02  = {}\n".format(self.bmgt_w02)
         return s
@@ -208,28 +217,29 @@ class Equidistance_2s(Interaction):
         super().__init__()
         # Number of contraints equations
         self.n_c = 1
-        # Un encastrement n'a aucun ddl
-        self.tag_S1 = tag_S[0]
-        self.tag_S2 = tag_S[1]
+        self.ind_c = []
+        self.tag_S = tag_S
         self.tag_F = tag_F
-        # Position of ball center in the galilean frame
-        self.OP_R0 = OP_R0
         self.dist2 = dist**2
         # Parameters set by the ._build() method
-        self.ind_c = []
-        self.GP_Rs = []
+        self.GP_Rs1 = []
+        
+        self.ind_q2  = []
+        self.ind_dq2 = []
+        self.GP_Rs2  = []
+        
         self.bmgt_2xiw0 = 0
-        self.bmgt_w02 = 0
+        self.bmgt_w02   = 0
 
     def _build(self, solids, param):
         # solide 1
-        s1 = solids[self.tag_S1]
+        s1 = solids[self.tag_S[0]]
         f1 = s1.frames[self.tag_F[0]]
         self.ind_q1 = s1.ind_q
         self.ind_dq1 = s1.ind_dq
         self.GP_Rs1 = f1.position
         # solide 2
-        s2 = solids[self.tag_S2]
+        s2 = solids[self.tag_S[1]]
         f2 = s2.frames[self.tag_F[1]]
         self.ind_q2 = s2.ind_q
         self.ind_dq2 = s2.ind_dq
@@ -400,8 +410,16 @@ class Equidistance_2s(Interaction):
         """
         i = Equidistance_2s()
         i._copy(self)
-        i.tag_S  = self.tag_S
-        i.tag_F  = self.tag_F
+        i.ind_c      = self.ind_c
+        i.bmgt_2xiw0 = self.bmgt_2xiw0
+        i.bmgt_w02   = self.bmgt_w02
+        i.dist2      = self.dist2
+
+        i.GP_Rs1  = self.GP_Rs1
+
+        i.ind_q2  = self.ind_q2
+        i.ind_dq2 = self.ind_dq2
+        i.GP_Rs2  = self.GP_Rs2
         return i
 
     def __repr__(self):
@@ -415,11 +433,17 @@ class Equidistance_2s(Interaction):
         """
         s = super().__repr__()
         s += ".ind_c \t = {}\n".format(self.ind_c)
-        s += ".OP_R0 \t = {}\n".format(self.OP_R0)
-        s += ".GP_Rs1  = {}\n".format(self.GP_Rs1)
-        s += ".GP_Rs2  = {}\n".format(self.GP_Rs2)
         s += ".bmgt_2xiw0 \t = {}\n".format(self.bmgt_2xiw0)
         s += ".bmgt_w02  = {}\n".format(self.bmgt_w02)
+        s += ".dist2 \t = {}\n".format(self.dist2)
+
+        s += ".ind_q1 \t = {}\n".format(self.ind_q1)
+        s += ".ind_dq1  = {}\n".format(self.ind_dq1)
+        s += ".GP_Rs1  = {}\n".format(self.GP_Rs1)
+
+        s += ".ind_q2 \t = {}\n".format(self.ind_q2)
+        s += ".ind_dq2  = {}\n".format(self.ind_dq2)
+        s += ".GP_Rs2  = {}\n".format(self.GP_Rs2)
         return s
 
 

@@ -6,9 +6,9 @@ Created on Tue Mar  26 19:44:00 2024
 """
 
 import numpy as np
-from .._utils3D import zer3, transformation_v_3D, transformation_a_3D,  \
+from .._utils3D import zer3, zer33, transformation_v_3D, transformation_a_3D, \
     velocity, position, khi_1, jac_transformation_f_3D, jac_transformation_a_3D,\
-    quat_product, quat_minus, E_quat_plus, quat_plus
+    quat_minus, E_quat_minus, quat_plus, rotation_inv, MatConj
 from .._interaction3D import Interaction
 
 
@@ -19,18 +19,20 @@ class Pivot_1sFix(Interaction):
     to complete
     """
 
-    def __init__(self, tag_S="tag_S", tag_F="tag_F", OP_R0=zer3.copy()):
+    def __init__(self, tag_S="tag_S", tag_F="tag_F", OP_R0=zer3.copy(), R_R0L=zer33.copy()):
         super().__init__()
         # Number of contraints equations
         self.n_c = 5
-        # Un encastrement n'a aucun ddl
+        self.ind_c = []
         self.tag_S = tag_S
         self.tag_F = tag_F
-        # Position of ball center in the galilean frame
+
         self.OP_R0 = OP_R0
+        self.qs0l0 = rotation_inv(R_R0L)
         # Parameters set by the ._build() method
-        self.ind_c = []
-        self.GP_Rs = []
+        self.GP_Rs1 = []
+        self.qs1l1  = []
+
         self.bmgt_2xiw0 = 0
         self.bmgt_w02 = 0
 
@@ -38,9 +40,9 @@ class Pivot_1sFix(Interaction):
         s = solids[self.tag_S]
         f = s.frames[self.tag_F]
         self.qs1l1 = f.p
-        self.ind_q = s.ind_q
-        self.ind_dq = s.ind_dq
-        self.GP_Rs = f.position
+        self.ind_q1 = s.ind_q
+        self.ind_dq1 = s.ind_dq
+        self.GP_Rs1 = f.position
         self.bmgt_2xiw0 = 2 * param.bmgt_xi * param.bmgt_w0
         self.bmgt_w02 = param.bmgt_w0 ** 2
 
@@ -71,33 +73,37 @@ class Pivot_1sFix(Interaction):
         # Vector AB = 0
         # with A the point defined by tag_F in Solid tag_S
         # with B the fixed point in the galilean frame
-        ind_q = self.ind_q[:7]
-        q     = y[ind_q]
-        dq    = y[self.ind_dq[:7]]
+        ind_q1 = self.ind_q1[:7]
+        q     = y[ind_q1]
+        dq    = y[self.ind_dq1[:7]]
 
-        GP_Rs = self.GP_Rs
+        GP_Rs1 = self.GP_Rs1
         ind_c = self.ind_c[:3]
 
         # Translations :
         # Acceleration terms
-        Ca = - transformation_v_3D(q, GP_Rs)
-        Da =   transformation_a_3D(dq, GP_Rs) @ dq
+        Ca = - transformation_v_3D(q, GP_Rs1)
+        Da =   transformation_a_3D(dq, GP_Rs1) @ dq
         # Position and Velocity term d_AB
-        AB   = self.OP_R0 - position(q, GP_Rs)
-        d_AB =            - velocity(q, dq, GP_Rs)
+        AB   = self.OP_R0 - position(q, GP_Rs1)
+        d_AB =            - velocity(q, dq, GP_Rs1)
 
         # Matrix assembly
-        matrices.C[np.ix_(ind_c, ind_q)] = Ca
+        matrices.C[np.ix_(ind_c, ind_q1)] = Ca
         matrices.D[ind_c] = Da - self.bmgt_2xiw0 * d_AB - self.bmgt_w02 * AB
 
         # Rotations :
         ind_c = self.ind_c[3:]
-        p0l1  = quat_product( q[3:], self.qs1l1)
-        dp0l1 = quat_product(dq[3:], self.qs1l1)
-        Ca    = quat_minus(self.qs1l1)
 
-        matrices.C[np.ix_(ind_c, ind_q[3:])] = Ca[1:3]
-        matrices.D[ind_c] = - self.bmgt_2xiw0 * dp0l1[1:3] - self.bmgt_w02 * p0l1[1:3]
+        E_minus_p_ROL = E_quat_minus(self.qs0l0)
+        minus_p_1l1   =  quat_minus(self.qs1l1)
+
+        Ca    = E_minus_p_ROL @ minus_p_1l1
+        p0l1  = Ca @ q[3:]
+        dp0l1 = Ca @ dq[3:]
+
+        matrices.C[np.ix_(ind_c, ind_q1[3:])] = Ca[:2, :]
+        matrices.D[ind_c] = - self.bmgt_2xiw0 * dp0l1[:2] - self.bmgt_w02 * p0l1[:2]
         return matrices
 
     def fun_post(self):
@@ -127,37 +133,37 @@ class Pivot_1sFix(Interaction):
         matrices : structure of matrix and vectors
             Contain the matrix and vectors used to define multibody model.
         """
-        ind_q  = self.ind_q[:7]
-        ind_dq = self.ind_dq[:7]
+        ind_q1  = self.ind_q1[:7]
+        ind_dq1 = self.ind_dq1[:7]
         ind_c  = self.ind_c[:3]
 
-        q   = y[ind_q]
-        dq  = y[ind_dq]
-        d2p = matrices.Y[ind_q[3:]]
+        q   = y[ind_q1]
+        dq  = y[ind_dq1]
+        d2p = matrices.Y[ind_q1[3:]]
         lamb = matrices.Lambda[ind_c]
 
-        GP_Rs = self.GP_Rs
+        GP_Rs1 = self.GP_Rs1
 
         # Translations :
         # Acceleration terms
-        Cat      = - transformation_v_3D(q, GP_Rs)
-        TF_v_q =   transformation_v_3D(dq, GP_Rs)
-        TF_v_q[:,:3] = 0
-        TF_a_q =   transformation_a_3D(dq, GP_Rs) + jac_transformation_a_3D(dq, GP_Rs)
+        Cat    = - transformation_v_3D(q, GP_Rs1)
+        TF_v_q =   transformation_v_3D(dq, GP_Rs1)
+        TF_v_q[:, :3] = 0
+        TF_a_q =   transformation_a_3D(dq, GP_Rs1) + jac_transformation_a_3D(dq, GP_Rs1)
 
         # Matrix assembly
-        matrices.G[np.ix_(ind_q, ind_q)]    -= jac_transformation_f_3D(lamb, zer3.copy(), GP_Rs)
-        matrices.H[np.ix_(ind_c, ind_q[3:])] = - khi_1(d2p, GP_Rs)
-        matrices.I[np.ix_(ind_c, ind_q)]     = self.bmgt_2xiw0 * TF_v_q - self.bmgt_w02 * Cat
-        matrices.I[np.ix_(ind_c, ind_dq)]    = TF_a_q - self.bmgt_2xiw0 * Cat
+        matrices.G[np.ix_(ind_q1, ind_q1)]    -= jac_transformation_f_3D(lamb, zer3.copy(), GP_Rs1)
+        matrices.H[np.ix_(ind_c, ind_q1[3:])] = - khi_1(d2p, GP_Rs1)
+        matrices.I[np.ix_(ind_c, ind_q1)]     = self.bmgt_2xiw0 * TF_v_q - self.bmgt_w02 * Cat
+        matrices.I[np.ix_(ind_c, ind_dq1)]    = TF_a_q - self.bmgt_2xiw0 * Cat
 
         # Rotations :
         ind_c = self.ind_c[3:]
         lamb  = matrices.Lambda[ind_c]
-        Car    = quat_minus(self.qs1l1)
+        Car    = E_quat_minus(self.qs0l0) @ quat_minus(self.qs1l1)
 
-        matrices.I[np.ix_(ind_c, ind_q[3:])]  = -self.bmgt_w02 * Car[1:3]
-        matrices.I[np.ix_(ind_c, ind_dq[3:])] = -self.bmgt_2xiw0 * Car[1:3]
+        matrices.I[np.ix_(ind_c, ind_q1[3:])]  = -self.bmgt_w02 * Car[:2]
+        matrices.I[np.ix_(ind_c, ind_dq1[3:])] = -self.bmgt_2xiw0 * Car[:2]
         return matrices
 
     def draw(self):
@@ -176,8 +182,14 @@ class Pivot_1sFix(Interaction):
         """
         i = Pivot_1sFix()
         i._copy(self)
-        i.tag_S  = self.tag_S
-        i.tag_F  = self.tag_F
+        i.ind_c      = self.ind_c
+        i.OP_R0      = self.OP_R0
+        i.qs0l0      = self.qs0l0
+        i.bmgt_2xiw0 = self.bmgt_2xiw0
+        i.bmgt_w02   = self.bmgt_w02
+
+        i.GP_Rs1  = self.GP_Rs1
+        i.qs1l1      = self.qs1l1
         return i
 
     def __repr__(self):
@@ -192,7 +204,13 @@ class Pivot_1sFix(Interaction):
         s = super().__repr__()
         s += ".ind_c \t = {}\n".format(self.ind_c)
         s += ".OP_R0 \t = {}\n".format(self.OP_R0)
-        s += ".GP_Rs  = {}\n".format(self.GP_Rs)
+        s += ".qs0l0 \t = {}\n".format(self.qs0l0)
+
+        s += ".ind_q1 \t = {}\n".format(self.ind_q1)
+        s += ".ind_dq1  = {}\n".format(self.ind_dq1)
+        s += ".GP_Rs1  = {}\n".format(self.GP_Rs1)
+        s += ".qs1l1 \t = {}\n".format(self.qs1l1)
+
         s += ".bmgt_2xiw0 \t = {}\n".format(self.bmgt_2xiw0)
         s += ".bmgt_w02  = {}\n".format(self.bmgt_w02)
         return s
@@ -204,33 +222,37 @@ class Pivot_2s(Interaction):
 
     to complete
     """
+
     def __init__(self, tag_S=["tag_S1", "tag_S2"],
                  tag_F=["tag_F1", "tag_F2"], OP_R0=zer3.copy()):
         super().__init__()
         # Number of contraints equations
         self.n_c = 5
-        # Un encastrement n'a aucun ddl
-        self.tag_S1 = tag_S[0]
-        self.tag_S2 = tag_S[1]
-        self.tag_F = tag_F
-        # Position of ball center in the galilean frame
-        self.OP_R0 = OP_R0
-        # Parameters set by the ._build() method
         self.ind_c = []
-        self.GP_Rs = []
+        self.tag_S = tag_S
+        self.tag_F = tag_F
+        # Parameters set by the ._build() method
+        self.GP_Rs1 = []
+        self.qs1l1  = []
+
+        self.ind_q2  = []
+        self.ind_dq2 = []
+        self.GP_Rs2  = []
+        self.qs2l2   = []
+
         self.bmgt_2xiw0 = 0
         self.bmgt_w02 = 0
 
     def _build(self, solids, param):
         # solide 1
-        s1 = solids[self.tag_S1]
+        s1 = solids[self.tag_S[0]]
         f1 = s1.frames[self.tag_F[0]]
         self.qs1l1 = f1.p
         self.ind_q1 = s1.ind_q
         self.ind_dq1 = s1.ind_dq
         self.GP_Rs1 = f1.position
         # solide 2
-        s2 = solids[self.tag_S2]
+        s2 = solids[self.tag_S[1]]
         f2 = s2.frames[self.tag_F[1]]
         self.qs2l2 = f2.p
         self.ind_q2 = s2.ind_q
@@ -278,7 +300,6 @@ class Pivot_2s(Interaction):
 
         GP_Rs1 = self.GP_Rs1
         GP_Rs2 = self.GP_Rs2
-        OP_R0  = self.OP_R0
 
         # Translations :
         # Acceleration terms
@@ -292,8 +313,8 @@ class Pivot_2s(Interaction):
         d_AB2 = - velocity(q2, dq2, GP_Rs2)
 
         # Position term AB
-        AB1 = OP_R0 - position(q1, GP_Rs1)
-        AB2 = OP_R0 - position(q2, GP_Rs2)
+        AB1 = - position(q1, GP_Rs1)
+        AB2 = - position(q2, GP_Rs2)
 
         # Matrix assembly
         matrices.C[np.ix_(ind_c, ind_q1)] = Ca.copy()
@@ -307,16 +328,13 @@ class Pivot_2s(Interaction):
         dp1   = dq1[3:]
         dp2   = dq2[3:]
 
-        RL1L2 = quat_minus(self.qs1l1).T @ quat_minus(self.qs2l2)
-        E_p_p1  = E_quat_plus(p1)
-        E_p_dp1 = E_quat_plus(dp1)
-        Ca =     - E_quat_plus( p2) @ RL1L2.T
-        Cb =       E_p_p1 @ RL1L2
-        Da = - 2 * E_p_dp1 @ RL1L2 @ dp2
+        Ca = - E_quat_minus(self.qs2l2) @ quat_plus(p2).T @ quat_minus(self.qs1l1)
+        Cb =   E_quat_minus(self.qs1l1) @ quat_plus(p1).T @ quat_minus(self.qs2l2)
+        Da = 2 * E_quat_minus(self.qs2l2) @ quat_plus(dp2).T @ quat_minus(self.qs1l1) @ dp1
 
         matrices.C[np.ix_(ind_c, ind_q1[3:])] = Ca[:2]
         matrices.C[np.ix_(ind_c, ind_q2[3:])] = Cb[:2]
-        matrices.D[ind_c] = Da[:2] - self.bmgt_2xiw0 * (E_p_p1[:2] @ RL1L2 @ dp2 + E_p_dp1[:2] @ RL1L2 @ p2) - self.bmgt_w02 * E_p_p1[:2] @ RL1L2 @ p2
+        matrices.D[ind_c] = Da[:2] - self.bmgt_2xiw0 * (Ca[:2] @ dp1 + Cb[:2] @ dp2) - self.bmgt_w02 * (Ca[:2] @ p1)
         return matrices
 
     def fun_post(self):
@@ -366,12 +384,12 @@ class Pivot_2s(Interaction):
         # Acceleration terms
         Cat     = - transformation_v_3D(q1, GP_Rs1)
         TF_v_q1 =   transformation_v_3D(dq1, GP_Rs1)
-        TF_v_q1[:,:3] = 0
+        TF_v_q1[:, :3] = 0
         TF_a_q1 =   transformation_a_3D(dq1, GP_Rs1) + jac_transformation_a_3D(dq1, GP_Rs1)
 
         Cbt     =   transformation_v_3D(q2, GP_Rs2)
         TF_v_q2 = - transformation_v_3D(dq2, GP_Rs2)
-        TF_v_q2[:,:3] = 0
+        TF_v_q2[:, :3] = 0
         TF_a_q2 = - transformation_a_3D(dq2, GP_Rs2) - jac_transformation_a_3D(dq2, GP_Rs2)
 
         # Matrix assembly
@@ -393,22 +411,23 @@ class Pivot_2s(Interaction):
         dp1  = dq1[3:]
         dp2  = dq2[3:]
         lamb = matrices.Lambda[ind_c]
-        lamb_comp     = np.zeros(4)
-        lamb_comp[1:3] = lamb
-        lamb_plus     = quat_plus(lamb_comp)
 
-        RL1L2 = quat_minus(self.qs1l1).T @ quat_minus(self.qs2l2)
-        E_p_d2p1 = E_quat_plus(d2q1)
-        E_p_d2p2 = E_quat_plus(d2q2)
-        Car   = - E_quat_plus( p2) @ RL1L2.T
-        Cbr   =   E_quat_plus( p1) @ RL1L2
-        Dar   =   E_quat_plus(dp2) @ RL1L2.T
-        Dbr   = - E_quat_plus(dp1) @ RL1L2
+        m_d2p1 = quat_minus(d2q1)
+        m_d2p2 = quat_minus(d2q2)
+        E_m_qs1l1 = E_quat_minus(self.qs1l1)
+        E_m_qs2l2 = E_quat_minus(self.qs2l2)
+        m_qs1l1   = quat_minus(self.qs1l1)
+        m_qs2l2   = quat_minus(self.qs2l2)
 
-        matrices.G[np.ix_(ind_p1, ind_p2)] += -RL1L2 @ lamb_plus
-        matrices.G[np.ix_(ind_p2, ind_p1)] +=  RL1L2.T @ lamb_plus
-        matrices.H[np.ix_(ind_c,  ind_p1)]  = -E_p_d2p2[:2] @ RL1L2.T
-        matrices.H[np.ix_(ind_c,  ind_p2)]  =  E_p_d2p1[:2] @ RL1L2
+        Car   = - E_m_qs2l2 @ quat_plus(p2).T @ m_qs1l1
+        Cbr   =   E_m_qs1l1 @ quat_plus(p1).T @ m_qs2l2
+        Dar   =   E_m_qs2l2 @ quat_plus(dp2).T @ m_qs1l1
+        Dbr   = - E_m_qs1l1 @ quat_plus(dp1).T @ m_qs2l2
+
+        matrices.G[np.ix_(ind_p1, ind_p2)] += - m_qs1l1.T @ quat_minus(E_m_qs2l2[:2, :].T @ lamb)
+        matrices.G[np.ix_(ind_p2, ind_p1)] +=   m_qs2l2.T @ quat_minus(E_m_qs1l1[:2, :].T @ lamb)
+        matrices.H[np.ix_(ind_c,  ind_p1)]  =   E_m_qs1l1[:2, :] @ m_qs2l2 @ m_d2p2 @ MatConj
+        matrices.H[np.ix_(ind_c,  ind_p2)]  = - E_m_qs2l2[:2, :] @ m_qs1l1 @ m_d2p1 @ MatConj
         matrices.I[np.ix_(ind_c,  ind_p1)]  = self.bmgt_2xiw0 * Dar[:2] - self.bmgt_w02 * Car[:2]
         matrices.I[np.ix_(ind_c,  ind_p2)]  = self.bmgt_2xiw0 * Dbr[:2] - self.bmgt_w02 * Cbr[:2]
         matrices.I[np.ix_(ind_c,  ind_dq1[3:])] = 2 * Dar[:2] - self.bmgt_2xiw0 * Car[:2]
@@ -431,8 +450,17 @@ class Pivot_2s(Interaction):
         """
         i = Pivot_2s()
         i._copy(self)
-        i.tag_S  = self.tag_S
-        i.tag_F  = self.tag_F
+        i.ind_c      = self.ind_c
+        i.bmgt_2xiw0 = self.bmgt_2xiw0
+        i.bmgt_w02   = self.bmgt_w02
+
+        i.GP_Rs1  = self.GP_Rs1
+        i.qs1l1      = self.qs1l1
+
+        i.ind_q2  = self.ind_q2
+        i.ind_dq2 = self.ind_dq2
+        i.GP_Rs2  = self.GP_Rs2
+        i.qs2l2      = self.qs2l2
         return i
 
     def __repr__(self):
@@ -446,11 +474,16 @@ class Pivot_2s(Interaction):
         """
         s = super().__repr__()
         s += ".ind_c \t = {}\n".format(self.ind_c)
-        s += ".OP_R0 \t = {}\n".format(self.OP_R0)
-        s += ".GP_Rs1  = {}\n".format(self.GP_Rs1)
-        s += ".GP_Rs2  = {}\n".format(self.GP_Rs2)
         s += ".bmgt_2xiw0 \t = {}\n".format(self.bmgt_2xiw0)
         s += ".bmgt_w02  = {}\n".format(self.bmgt_w02)
+
+        s += ".ind_q1 \t = {}\n".format(self.ind_q1)
+        s += ".ind_dq1  = {}\n".format(self.ind_dq1)
+        s += ".GP_Rs1  = {}\n".format(self.GP_Rs1)
+        s += ".qs1l1 \t = {}\n".format(self.qs1l1)
+
+        s += ".ind_q2 \t = {}\n".format(self.ind_q2)
+        s += ".ind_dq2  = {}\n".format(self.ind_dq2)
+        s += ".GP_Rs2  = {}\n".format(self.GP_Rs2)
+        s += ".qs2l2 \t = {}\n".format(self.qs2l2)
         return s
-
-
