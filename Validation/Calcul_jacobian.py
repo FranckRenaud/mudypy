@@ -30,21 +30,25 @@ Bool = dict()
 
 
 for x in Results_py:
+    Bool[x] = dict()
+    model = Results_py[x]
+
+    N_sol = len(model.q)
+    N_etat = np.size(model.q[list(model.q.keys())[0]], 0)
+    y = np.random.randn(2 * N_sol * N_etat)
+    z = y.copy()
+    z = z.astype(np.complex_)
+    t = 0
+    epsi = 10**(-100)
+
     if Tags[x][0] != "Bush":
-        Bool[x] = dict()
         Bool[x]['G'] = dict()
         Bool[x]['H'] = dict()
         Bool[x]['I'] = dict()
-        model = Results_py[x]
         ddl_locked = Tags[x][1]
-        N_sol = len(model.q)
-        N_etat = np.size(model.q[list(model.q.keys())[0]], 0)
 
-        y = np.random.randn(2 * N_sol * N_etat)
         Y = np.random.randn(N_sol * N_etat)
         lamb = np.random.randn(ddl_locked)
-        t = 0
-        epsi = 10**(-100)
 
         model._matrices = Matrices()
         model._matrices.C = np.zeros((ddl_locked, N_sol * N_etat))
@@ -61,8 +65,6 @@ for x in Results_py:
         xh1 = mat1.H.copy()
         xi1 = mat1.I.copy()
 
-        z = y.copy()
-        z = z.astype(np.complex_)
         mat2 = model._matrices.copy()
         mat2.C = mat2.C.astype(np.complex_)
         mat2.D = mat2.D.astype(np.complex_)
@@ -89,3 +91,28 @@ for x in Results_py:
         Bool[x]['G']["Num"] = xg2
         Bool[x]['H']["Num"] = xh2
         Bool[x]['I']["Num"] = xi2
+    else:
+        Bool[x]['F'] = dict()
+
+        model._matrices = Matrices()
+        model._matrices.B = np.zeros( N_sol * N_etat)
+        model._matrices.F = np.zeros((N_sol * N_etat, 2 * N_sol * N_etat))
+
+        mat1 = model._matrices.copy()
+        mat1 = model.interactions[Tags[x][0] + x[0] + "1"].jac(t, y, mat1)
+        xf1 = mat1.F.copy()
+
+        mat2 = model._matrices.copy()
+        mat2.B = mat2.B.astype(np.complex_)
+
+        for ind in range(z.size):
+            zi = z.copy()
+            zi[ind] = zi[ind] + epsi * 1j
+            mat2.B = mat2.B * 0
+            val = model.interactions[Tags[x][0] + x[0]  + "1"].fun(t, zi, mat2)
+            mat2.F[:, ind] = (val.B.T @ lamb).imag / epsi
+
+        xf2 = mat2.F
+        Bool[x]['F']["Diff"] = np.abs(xf1 - xf2) < 10**(-10)
+        Bool[x]['F']["Jac"] = xf1
+        Bool[x]['F']["Num"] = xf2
