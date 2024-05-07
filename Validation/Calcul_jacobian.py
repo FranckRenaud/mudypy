@@ -45,7 +45,7 @@ for x in Results_py:
         Bool[x]['G'] = dict()
         Bool[x]['H'] = dict()
         Bool[x]['I'] = dict()
-        ddl_locked = Tags[x][1]
+        ddl_locked = Tags[x][1] + (int(x[0])-1)*6
 
         Y = np.random.randn(N_sol * N_etat)
         lamb = np.random.randn(ddl_locked)
@@ -110,7 +110,7 @@ for x in Results_py:
             zi[ind] = zi[ind] + epsi * 1j
             mat2.B = mat2.B * 0
             val = model.interactions[Tags[x][0] + x[0]  + "1"].fun(t, zi, mat2)
-            mat2.F[:, ind] = (val.B.T @ lamb).imag / epsi
+            mat2.F[:, ind] = (val.B).imag / epsi
 
         xf2 = mat2.F
         Bool[x]['F']["Diff"] = np.abs(xf1 - xf2) < 10**(-10)
