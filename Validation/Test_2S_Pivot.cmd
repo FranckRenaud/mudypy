@@ -154,7 +154,7 @@ marker attributes  &
    visibility = on
 !
 marker create  &
-   marker_name = .MODEL_1.SOL1.MARKER_15  &
+   marker_name = .MODEL_1.SOL1.RP2  &
    adams_id = 15  &
    location = 0.1, 0.2, 0.5  &
    orientation = 6.108652382, 0.7853981634, 5.7421332391
@@ -237,7 +237,7 @@ marker create  &
    orientation = 0.1745329252, 0.4886921906, 5.9515727493
 !
 marker create  &
-   marker_name = .MODEL_1.SOL_2.MARKER_16  &
+   marker_name = .MODEL_1.SOL_2.RP2_  &
    adams_id = 16  &
    location = 0.1, 0.2, 0.5  &
    orientation = 6.108652382, 0.7853981634, 5.7421332391
@@ -295,7 +295,6 @@ constraint create joint fixed  &
 !
 constraint attributes  &
    constraint_name = .MODEL_1.Encastrement_Inter_2  &
-   active = off  &
    name_visibility = off
 !
 constraint create joint spherical  &
@@ -367,17 +366,25 @@ force create element_like bushing  &
    tstiffness = 0.0, 0.0, 0.0  &
    torque_preload = 0.0, 0.0, 0.0
 !
+force attributes  &
+   force_name = .MODEL_1.BUSHING_Inter_1  &
+   active = off
+!
 force create element_like bushing  &
    bushing_name = .MODEL_1.BUSHING_Inter_2  &
    adams_id = 2  &
-   i_marker_name = .MODEL_1.SOL1.MARKER_15  &
-   j_marker_name = .MODEL_1.SOL_2.MARKER_16  &
+   i_marker_name = .MODEL_1.SOL1.RP2  &
+   j_marker_name = .MODEL_1.SOL_2.RP2_  &
    damping = 10.0, 10.0, 10.0  &
    stiffness = 200.0, 200.0, 200.0  &
    force_preload = 0.0, 0.0, 0.0  &
    tdamping = 0.5, 0.5, 0.5  &
    tstiffness = 0.0, 0.0, 0.0  &
    torque_preload = 0.0, 0.0, 0.0
+!
+force attributes  &
+   force_name = .MODEL_1.BUSHING_Inter_2  &
+   active = off
 !
 !----------------------------------- Gcons ------------------------------------!
 !
@@ -423,11 +430,19 @@ geometry create shape force  &
    force_element_name = .MODEL_1.BUSHING_Inter_1  &
    applied_at_marker_name = .MODEL_1.ground.R1
 !
+geometry attributes  &
+   geometry_name = .MODEL_1.BUSHING_1_force_graphic_1  &
+   active = off
+!
 geometry create shape force  &
    force_name = .MODEL_1.BUSHING_2_force_graphic_1  &
    adams_id = 4  &
    force_element_name = .MODEL_1.BUSHING_Inter_2  &
-   applied_at_marker_name = .MODEL_1.SOL1.MARKER_15
+   applied_at_marker_name = .MODEL_1.SOL1.RP2
+!
+geometry attributes  &
+   geometry_name = .MODEL_1.BUSHING_2_force_graphic_1  &
+   active = off
 !
 !---------------------------------- Accgrav -----------------------------------!
 !
@@ -454,6 +469,7 @@ measure create object  &
 !
 data_element attributes  &
    data_element_name = .MODEL_1.BUSHING_Inter_1_FX01  &
+   active = off  &
    color = WHITE
 !
 measure create object  &
@@ -466,6 +482,7 @@ measure create object  &
 !
 data_element attributes  &
    data_element_name = .MODEL_1.BUSHING_Inter_1_FY01  &
+   active = off  &
    color = WHITE
 !
 measure create object  &
@@ -478,6 +495,7 @@ measure create object  &
 !
 data_element attributes  &
    data_element_name = .MODEL_1.BUSHING_Inter_1_FZ01  &
+   active = off  &
    color = WHITE
 !
 measure create object  &
@@ -490,6 +508,7 @@ measure create object  &
 !
 data_element attributes  &
    data_element_name = .MODEL_1.BUSHING_Inter_1_MX01  &
+   active = off  &
    color = WHITE
 !
 measure create object  &
@@ -502,6 +521,7 @@ measure create object  &
 !
 data_element attributes  &
    data_element_name = .MODEL_1.BUSHING_Inter_1_MY01  &
+   active = off  &
    color = WHITE
 !
 measure create object  &
@@ -514,6 +534,7 @@ measure create object  &
 !
 data_element attributes  &
    data_element_name = .MODEL_1.BUSHING_Inter_1_MZ01  &
+   active = off  &
    color = WHITE
 !
 measure create object  &
@@ -565,7 +586,6 @@ measure create object  &
 !
 data_element attributes  &
    data_element_name = .MODEL_1.Encastrement_Inter_2_FX010  &
-   active = off  &
    color = WHITE
 !
 measure create object  &
@@ -578,7 +598,6 @@ measure create object  &
 !
 data_element attributes  &
    data_element_name = .MODEL_1.Encastrement_Inter_2_FY010  &
-   active = off  &
    color = WHITE
 !
 measure create object  &
@@ -591,7 +610,6 @@ measure create object  &
 !
 data_element attributes  &
    data_element_name = .MODEL_1.Encastrement_Inter_2_FZ010  &
-   active = off  &
    color = WHITE
 !
 measure create object  &
@@ -604,7 +622,6 @@ measure create object  &
 !
 data_element attributes  &
    data_element_name = .MODEL_1.Encastrement_Inter_2_MX010  &
-   active = off  &
    color = WHITE
 !
 measure create object  &
@@ -617,7 +634,6 @@ measure create object  &
 !
 data_element attributes  &
    data_element_name = .MODEL_1.Encastrement_Inter_2_MY010  &
-   active = off  &
    color = WHITE
 !
 measure create object  &
@@ -630,7 +646,6 @@ measure create object  &
 !
 data_element attributes  &
    data_element_name = .MODEL_1.Encastrement_Inter_2_MZ010  &
-   active = off  &
    color = WHITE
 !
 measure create object  &
@@ -722,6 +737,7 @@ measure create object  &
 !
 data_element attributes  &
    data_element_name = .MODEL_1.BUSHING_Inter_2_FX12  &
+   active = off  &
    color = WHITE
 !
 measure create object  &
@@ -735,6 +751,7 @@ measure create object  &
 !
 data_element attributes  &
    data_element_name = .MODEL_1.BUSHING_Inter_2_FY12  &
+   active = off  &
    color = WHITE
 !
 measure create object  &
@@ -748,6 +765,7 @@ measure create object  &
 !
 data_element attributes  &
    data_element_name = .MODEL_1.BUSHING_Inter_2_FZ12  &
+   active = off  &
    color = WHITE
 !
 measure create object  &
@@ -761,6 +779,7 @@ measure create object  &
 !
 data_element attributes  &
    data_element_name = .MODEL_1.BUSHING_Inter_2_MX12  &
+   active = off  &
    color = WHITE
 !
 measure create object  &
@@ -774,6 +793,7 @@ measure create object  &
 !
 data_element attributes  &
    data_element_name = .MODEL_1.BUSHING_Inter_2_MY12  &
+   active = off  &
    color = WHITE
 !
 measure create object  &
@@ -787,6 +807,7 @@ measure create object  &
 !
 data_element attributes  &
    data_element_name = .MODEL_1.BUSHING_Inter_2_MZ12  &
+   active = off  &
    color = WHITE
 !
 measure create object  &
@@ -1117,7 +1138,7 @@ data_element attributes  &
 !
 constraint modify general_constraint  &
    general_constraint_name = .MODEL_1.GCON_1  &
-   function = "DM( .MODEL_1.SOL1.R_P123, .MODEL_1.ground.R20)-200"
+   function = "DM( .MODEL_1.SOL1.R_P123, .MODEL_1.ground.R20)-0.2"
 !
 constraint modify general_constraint  &
    general_constraint_name = .MODEL_1.GCON_2  &
