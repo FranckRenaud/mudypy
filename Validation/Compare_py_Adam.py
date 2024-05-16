@@ -15,7 +15,7 @@ importlib.reload(mc)
 
 #file_path    = os.path.abspath("Result_sim_py.bin")
 dir_path = "C:\\Users\\debarbouillea\\OneDrive - Supmeca\\Post-Doc\\02 - Code\\Multicorps\\Validation\\"
-file_path = dir_path + "Result_sim_py.bin"
+file_path = dir_path + "Cas_test_py_Adams.bin"
 f = open(file_path, "rb")
 Results_py = pickle.load(f)
 Tags = pickle.load(f)

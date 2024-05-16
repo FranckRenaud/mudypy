@@ -219,7 +219,7 @@ Bool[Names_test[9]] = compare_repr_i(model, Results[Names_test[9]])
 
 f_path    = os.path.abspath("model_complet_test_Adams")
 dir_path  = os.path.dirname(f_path)
-file_path = os.path.join(dir_path, "Result_sim_py.bin")
+file_path = os.path.join(dir_path, "Cas_test_py_Adams.bin")
 f = open(file_path, "wb")
 pickle.dump(Results, f)
 pickle.dump(Tags, f)
