@@ -8,7 +8,7 @@ Created on Tue Oct 24 00:48:35 2023
 import numpy as np
 import matplotlib.pyplot as plt
     # 3D
-from ._utils3D import zer3, zer33, zer8, rotation, rotation_inv, E_quat_minus, print_progress, position, velocity, acceleration       ## MODIF
+from ._utils3D import zer3, I_4, zer33, zer8, rotation, rotation_inv, E_quat_minus, print_progress, position, velocity, acceleration       ## MODIF
 from ._solid3D import Solid
 from ._interaction3D import interaction_factory
 from .._model import _Model, _Result # marche pour 2D et 3D a priori
@@ -121,6 +121,35 @@ class Model(_Model):
 
     def _odefun_jac(self, t, y):
         pass
+
+    def Static(self, y):        
+        mat = self._matrices.copy()
+        mat.A *= 0
+        ind_q = mat.ind_q
+        ind_dq = mat.ind_dq
+        mat.N = np.size(mat.ind_q)
+        # update of matrices A and B
+        for sol in self.solids.values():
+            ind_qs = sol.ind_q
+            ind_quat = ind_qs[3:7]
+            ind_L  = ind_qs[7]
+            quat = y[ind_quat]
+            Lamb = y[ind_L]
+
+            mat.B[ind_L] = quat @ quat - 1
+            mat.B[ind_quat] += 2 * quat * Lamb
+            mat.A[ind_L, ind_quat] = 2 * quat
+            mat.A[ind_quat, ind_L] = 2 * quat
+            mat.A[np.ix_(ind_quat, ind_quat)] += 2 * I_4 * Lamb
+
+        # Sub-matrices assembly from interactions
+        for i in self.interactions.values():
+            mat = i.Static(y, mat)
+        # Matrices assembly
+        matrice = np.block([[mat.A, mat.C.T], [mat.C, mat.ZerC]])
+        vecteur = np.concatenate((mat.B, mat.D))
+
+        return vecteur, matrice
 
     def _result_container(self):
         return Result()

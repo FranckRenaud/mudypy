@@ -134,6 +134,46 @@ class Bushing_F_2s(Interaction):
         matrices.F[np.ix_(ind_q2, ind_dq2)] += P2_dq2
         return matrices
 
+    def Static(self, y, matrices):
+        # Indexes
+        ind_q1  = self.ind_q1[:7]
+        ind_q2  = self.ind_q2[:7]
+        # Solid
+        q1  = y[ind_q1]
+        q2  = y[ind_q2]
+
+        GP_Rs1 = self.GP_Rs1
+        GP_Rs2 = self.GP_Rs2
+
+        d_AB_q1  = -transformation_v_3D(q1,  GP_Rs1)
+        d_AB_q2  =  transformation_v_3D(q2,  GP_Rs2)
+
+        # Position term d_AB
+        AB   = position(q2, GP_Rs2) - position(q1, GP_Rs1)
+        # Bushing force
+        F_bushing = self.k * AB
+        d_F_q1  = self.k * d_AB_q1
+        d_F_q2  = self.k * d_AB_q2
+        # Virtual power
+        P1 = virtual_power( F_bushing, zer3, q1, GP_Rs1)
+        P2 = virtual_power(-F_bushing, zer3, q2, GP_Rs2)
+
+        P1_q1  = virtual_power( d_F_q1, zer37, q1, GP_Rs1) \
+            + jac_transformation_f_3D( F_bushing, zer3, GP_Rs1)
+        P1_q2  = virtual_power( d_F_q2, zer37, q1, GP_Rs1)
+        P2_q1  = virtual_power(-d_F_q1, zer37, q2, GP_Rs2)
+        P2_q2  = virtual_power(-d_F_q2, zer37, q2, GP_Rs2) \
+            + jac_transformation_f_3D(-F_bushing, zer3, GP_Rs2)
+
+        # Matrix assembly
+        matrices.B[ind_q1] += P1
+        matrices.B[ind_q2] += P2
+        matrices.A[np.ix_(ind_q1, ind_q1)]  += P1_q1
+        matrices.A[np.ix_(ind_q1, ind_q2)]  += P1_q2
+        matrices.A[np.ix_(ind_q2, ind_q1)]  += P2_q1
+        matrices.A[np.ix_(ind_q2, ind_q2)]  += P2_q2
+        return matrices
+
     def draw(self):
         pass
 
@@ -318,6 +358,56 @@ class Bushing_M_2s(Interaction):
         matrices.F[np.ix_(ind_q2, ind_dq2[3:])] += P2_dq2
         return matrices
 
+    def Static(self, y, matrices):
+        # Indexes
+        ind_q1  = self.ind_q1[:7]
+        ind_q2  = self.ind_q2[:7]
+        # Solid 
+        q1  = y[ind_q1]
+        q2  = y[ind_q2]
+
+        GP_Rs1 = self.GP_Rs1
+        GP_Rs2 = self.GP_Rs2
+
+        # Quaternion
+        q01   = q1[3:]
+        q02   = q2[3:]
+        q0l2  = quat_product(q02, self.qs2l2)
+        q0l1  = quat_product(q01, self.qs1l1)
+        Rot_1 = rotation(q0l1)
+        ql1l2 = quat_product(quat_conjugate(q0l1), q0l2)
+        d_ql1l2_q1 = quat_minus(q0l2) @ quat_plus( self.qs1l1).T @ MatConj
+        d_ql1l2_q2 = quat_plus( q0l1).T @ quat_minus(self.qs2l2)
+
+        # Bushing force
+        M_bushing = rotation(q0l1) @ (self.k * ql1l2[1:])
+        M_bushing_loc = zer4.copy()
+        M_bushing_loc[1:] = M_bushing
+
+        d_M_q1  = Rot_1 @ (self.k * d_ql1l2_q1[1:])\
+            + 2 * E_quat_plus(q0l1) @ quat_minus(M_bushing_loc) @ quat_minus(self.qs1l1) / (q0l1 @ q0l1)  \
+            - 2 * np.outer(M_bushing, q0l1) @ quat_minus(self.qs1l1) / (q0l1 @ q0l1)
+        d_M_q2  = Rot_1 @ (self.k * d_ql1l2_q2[1:])
+        # Virtual power
+        P1 = virtual_power(zer3,  M_bushing, q1, GP_Rs1)
+        P2 = virtual_power(zer3, -M_bushing, q2, GP_Rs2)
+
+        P1_q1  = jac_transformation_f_3D(zer3,  M_bushing, GP_Rs1)
+        P1_q1[:, 3:] += virtual_power(zer34,  d_M_q1, q1, GP_Rs1)
+        P1_q2  = virtual_power(zer34,  d_M_q2, q1, GP_Rs1)
+        P2_q1  = virtual_power(zer34, -d_M_q1, q2, GP_Rs2)
+        P2_q2  = jac_transformation_f_3D(zer3, -M_bushing, GP_Rs2)
+        P2_q2[:, 3:] += virtual_power(zer34, -d_M_q2, q2, GP_Rs2)
+
+        # Matrix assembly
+        matrices.B[ind_q1] += P1
+        matrices.B[ind_q2] += P2
+        matrices.A[np.ix_(ind_q1, ind_q1)]  += P1_q1
+        matrices.A[np.ix_(ind_q1, ind_q2[3:])]  += P1_q2
+        matrices.A[np.ix_(ind_q2, ind_q1[3:])]  += P2_q1
+        matrices.A[np.ix_(ind_q2, ind_q2)]  += P2_q2
+        return matrices
+
     def draw(self):
         pass
 
@@ -440,6 +530,32 @@ class Bushing_F_1sFix(Interaction):
         matrices.F[np.ix_(ind_q1, ind_dq1)] += P_dq
         return matrices
 
+    def Static(self, y, matrices):
+        # Indexes
+        ind_q1  = self.ind_q1[:7]
+        # Solid
+        q  = y[ind_q1]
+
+        GP_Rs1 = self.GP_Rs1
+
+        d_AB_q1  = -transformation_v_3D(q,  GP_Rs1)
+
+        # Position term d_AB
+        AB   = self.OP_R0 - position(q, GP_Rs1)
+        # Bushing force
+        F_bushing = self.k * AB
+        d_F_q1  = self.k * d_AB_q1
+        # Virtual power
+        P1 = virtual_power(F_bushing, zer3, q, GP_Rs1)
+
+        P1_q1  = virtual_power( d_F_q1, zer37, q, GP_Rs1) \
+            + jac_transformation_f_3D( F_bushing, zer3, GP_Rs1)
+
+        # Matrix assembly
+        matrices.B[ind_q1] += P1
+        matrices.A[np.ix_(ind_q1, ind_q1)]  += P1_q1
+        return matrices
+
     def draw(self):
         pass
 
@@ -556,6 +672,36 @@ class Bushing_M_1sFix(Interaction):
         # Matrix assembly
         matrices.F[np.ix_(ind_q, ind_q)]  += P1_q1
         matrices.F[np.ix_(ind_q, ind_dq[3:])] += P1_dq1
+        return matrices
+
+    def Static(self, y, matrices):
+        # Indexes
+        ind_q1  = self.ind_q1[:7]
+        # Solid
+        q1  = y[ind_q1]
+
+        GP_Rs1 = self.GP_Rs1
+
+        # Quaternion
+        q01   = q1[3:]
+        q0l1  = quat_product(q01, self.qs1l1)
+        d_q0l1_q1 = quat_minus(self.qs1l1)
+
+        # Bushing force
+        M_bushing = - (self.k * q0l1[1:])
+        M_bushing_loc = zer4.copy()
+        M_bushing_loc[1:] = M_bushing
+
+        d_M_q1  = - (self.k * d_q0l1_q1[1:])
+        # Virtual power
+        P1 = virtual_power(zer3,  M_bushing, q1, GP_Rs1)
+
+        P1_q1  = jac_transformation_f_3D(zer3, M_bushing, GP_Rs1)
+        P1_q1[:, 3:] += virtual_power(zer34,  d_M_q1, q1, GP_Rs1)
+
+        # Matrix assembly
+        matrices.B[ind_q1] += P1
+        matrices.A[np.ix_(ind_q1, ind_q1)]  += P1_q1
         return matrices
 
     def draw(self):

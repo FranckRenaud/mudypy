@@ -162,6 +162,42 @@ class Embedding_1sFix(Interaction):
         matrices.I[np.ix_(ind_c, ind_dq1[3:])] = -self.bmgt_2xiw0 * Car[1:]
         return matrices
 
+    def Static(self, y, matrices):
+        # Vector AB = 0
+        # with A the point defined by tag_F in Solid tag_S
+        # with B the fixed point in the galilean frame
+        ind_q1  = self.ind_q1[:7]
+        ind_c  = self.ind_c
+
+        q  = y[ind_q1]
+        GP_Rs1 = self.GP_Rs1
+
+        ind_c = self.ind_c[:3]
+        Lamb = y[ind_c + matrices.N]
+
+        # Acceleration terms
+        Ca = - transformation_v_3D(q, GP_Rs1)
+        AB   = self.OP_R0 - position(q, GP_Rs1)
+
+        # Matrix assembly
+        matrices.A[np.ix_(ind_q1, ind_q1)] -= jac_transformation_f_3D(Lamb, zer3.copy(), GP_Rs1)
+        matrices.C[np.ix_(ind_c, ind_q1)]  = Ca
+        matrices.B[ind_q1] += Ca.T @ Lamb
+        matrices.D[ind_c] = AB
+
+        # Rotations :
+        ind_c = self.ind_c[3:]
+        Lamb = y[ind_c]
+
+        p0l1  = quat_product( q[3:], self.qs1l1) - self.qs0l0
+        Ca    = quat_minus(self.qs1l1)
+
+        # Matrix assembly
+        matrices.C[np.ix_(ind_c, ind_q1[3:])]  = Ca[1:]
+        matrices.B[ind_q1[3:]] += Ca[1:].T @ Lamb
+        matrices.D[ind_c] = p0l1[1:]
+        return matrices
+
     def draw(self):
         pass
 
@@ -411,6 +447,56 @@ class Embedding_2s(Interaction):
         matrices.I[np.ix_(ind_c,  ind_p2)]  = - self.bmgt_w02 * Cbr[1:, :]
         matrices.I[np.ix_(ind_c,  ind_dq1[3:])] =  - self.bmgt_2xiw0 * Car[1:, :]
         matrices.I[np.ix_(ind_c,  ind_dq2[3:])] =  - self.bmgt_2xiw0 * Cbr[1:, :]
+        return matrices
+
+
+    def Static(self, y, matrices):
+        # Vector AB = 0
+        # with A the point defined by tag_F in Solid tag_S
+        # with B the fixed point in the galilean frame
+        ind_q1  = self.ind_q1[:7]
+        ind_q2 = self.ind_q2[:7]
+        ind_c  = self.ind_c
+
+        q1  = y[ind_q1]
+        q2  = y[ind_q2]
+        GP_Rs1 = self.GP_Rs1
+        GP_Rs2 = self.GP_Rs2
+
+        ind_c = self.ind_c[:3]
+        Lamb = y[ind_c + matrices.N]
+
+        # Acceleration terms
+        Ca = - transformation_v_3D(q1, GP_Rs1)
+        Cb =   transformation_v_3D(q2, GP_Rs2)
+
+        # Position term AB
+        AB = position(q2, GP_Rs2) - position(q1, GP_Rs1)
+
+        # Matrix assembly
+        matrices.A[np.ix_(ind_q1, ind_q1)] -= jac_transformation_f_3D(Lamb, zer3.copy(), GP_Rs1)
+        matrices.A[np.ix_(ind_q2, ind_q2)] += jac_transformation_f_3D(Lamb, zer3.copy(), GP_Rs2)
+        matrices.C[np.ix_(ind_c, ind_q1)] = Ca
+        matrices.C[np.ix_(ind_c, ind_q2)] = Cb
+        matrices.B[ind_q1] += Ca.T @ Lamb
+        matrices.B[ind_q2] += Cb.T @ Lamb
+        matrices.D[ind_c] = AB
+
+        # Rotations :
+        ind_c = self.ind_c[3:]
+        p1    = q1[3:]
+        p2    = q2[3:]
+        Lamb  = y[ind_c]
+
+        Ca   = - quat_minus(self.qs1l1)
+        Cb   =   quat_minus(self.qs2l2)
+
+        # Matrix assembly
+        matrices.C[np.ix_(ind_c, ind_q1[3:])]  = Ca[1:]
+        matrices.C[np.ix_(ind_c, ind_q2[3:])]  = Cb[1:]
+        matrices.B[ind_q1[3:]] += Ca[1:].T @ Lamb
+        matrices.B[ind_q2[3:]] += Cb[1:].T @ Lamb
+        matrices.D[ind_c] = Cb[1:,:] @ p2 + Ca[1:,:] @ p1
         return matrices
 
     def draw(self):

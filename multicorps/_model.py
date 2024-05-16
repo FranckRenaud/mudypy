@@ -172,18 +172,32 @@ class _Model(ABC):
         # Updating of the model before time integration
         self.build()
 
-        # Parameters for time integration
-        fun = self._odefun
-        t_span = [t0, tf]
-        y0 = self._matrices.y0
-        t_eval = np.arange(t0, tf, dt)
 
         # Time integration itself
-        sol = sci.solve_ivp(fun, t_span, y0, method=method, t_eval=t_eval, #vectorized=False,
-                            max_step=max_step, rtol=rtol, atol=atol)
+        if method == "Static":
+            ind_q = self._matrices.ind_q
+            y0    = self._matrices.y0[ind_q]
 
-        # Results post-processing
-        results = self._ivp_postprocess(sol)
+            results = np.zeros(np.size(self._matrices.B) + np.size(self._matrices.D))
+
+            results[ind_q] = y0
+            residu, S = self.Static(results)
+            iterac = 0
+            while np.linalg.norm(residu) > rtol and iterac < max_step:
+                results  -= 0.8 * np.linalg.pinv(S) @ residu
+                residu, S = self.Static(results)
+                iterac     += 1
+            print(iterac, residu)
+        else:
+            # Parameters for time integration
+            y0 = self._matrices.y0
+            fun = self._odefun
+            t_span = [t0, tf]
+            t_eval = np.arange(t0, tf, dt)
+            sol = sci.solve_ivp(fun, t_span, y0, method=method, t_eval=t_eval, #vectorized=False,
+                                max_step=max_step, rtol=rtol, atol=atol)
+            # Results post-processing
+            results = self._ivp_postprocess(sol)
 
         return results
 

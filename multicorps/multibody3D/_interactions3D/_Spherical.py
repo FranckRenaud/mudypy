@@ -107,6 +107,30 @@ class Spherical_1sFix(Interaction):
         matrices.I[np.ix_(ind_c, ind_dq1)]    = TF_a_q - self.bmgt_2xiw0 * C
         return matrices
 
+    def Static(self, y, matrices):
+        # Vector AB = 0
+        # with A the point defined by tag_F in Solid tag_S
+        # with B the fixed point in the galilean frame
+        ind_q1  = self.ind_q1[:7]
+        ind_c  = self.ind_c
+
+        q  = y[ind_q1]
+        Lamb = y[ind_c + matrices.N]
+
+        GP_Rs1 = self.GP_Rs1
+
+        # Acceleration terms
+        Ca = - transformation_v_3D(q, GP_Rs1)
+        # Position and Velocity term d_AB
+        AB   = self.OP_R0 - position(q, GP_Rs1)
+
+        # Matrix assembly
+        matrices.A[np.ix_(ind_q1, ind_q1)] -= jac_transformation_f_3D(Lamb, zer3.copy(), GP_Rs1)
+        matrices.C[np.ix_(ind_c, ind_q1)]  = Ca
+        matrices.B[ind_q1] += Ca.T @ Lamb
+        matrices.D[ind_c] = AB
+        return matrices
+
     def draw(self):
         pass
 
@@ -272,6 +296,38 @@ class Spherical_2s(Interaction):
         matrices.I[np.ix_(ind_c, ind_q2)]     = self.bmgt_2xiw0 * TF_v_q2 - self.bmgt_w02 * Cb
         matrices.I[np.ix_(ind_c, ind_dq1)]    = TF_a_q1 - self.bmgt_2xiw0 * Ca
         matrices.I[np.ix_(ind_c, ind_dq2)]    = TF_a_q2 - self.bmgt_2xiw0 * Cb
+        return matrices
+
+    def Static(self, y, matrices):
+        # Vector AB = 0
+        # with A the point defined by tag_F in Solid tag_S[1]
+        # with B the point defined by tag_F in Solid tag_S[2]
+        ind_q1 = self.ind_q1[:7]
+        ind_q2 = self.ind_q2[:7]
+        ind_c  = self.ind_c
+
+        q1  = y[ind_q1]
+        q2  = y[ind_q2]
+        Lamb = y[ind_c + matrices.N]
+
+        GP_Rs1 = self.GP_Rs1
+        GP_Rs2 = self.GP_Rs2
+
+        # Acceleration terms
+        Ca = - transformation_v_3D(q1, GP_Rs1)
+        Cb =   transformation_v_3D(q2, GP_Rs2)
+
+        # Position term AB
+        AB = position(q2, GP_Rs2) - position(q1, GP_Rs1)
+
+        # Matrix assembly
+        matrices.A[np.ix_(ind_q1, ind_q1)] -= jac_transformation_f_3D(Lamb, zer3.copy(), GP_Rs1)
+        matrices.A[np.ix_(ind_q2, ind_q2)] += jac_transformation_f_3D(Lamb, zer3.copy(), GP_Rs2)
+        matrices.C[np.ix_(ind_c, ind_q1)] = Ca
+        matrices.C[np.ix_(ind_c, ind_q2)] = Cb
+        matrices.B[ind_q1] += Ca.T @ Lamb
+        matrices.B[ind_q2] += Cb.T @ Lamb
+        matrices.D[ind_c] = AB
         return matrices
 
     def draw(self):
