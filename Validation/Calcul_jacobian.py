@@ -82,15 +82,19 @@ for x in Results_py:
         xg2 = mat2.G
         xh2 = mat2.H
         xi2 = mat2.I
-        Bool[x]['G']["Diff"] = np.abs(xg1 - xg2) < 10**(-10)
-        Bool[x]['H']["Diff"] = np.abs(xh1 - xh2) < 10**(-10)
-        Bool[x]['I']["Diff"] = np.abs(xi1 - xi2) < 10**(-10)
+        Bool[x]['G']["Diff"] = np.abs(np.divide(xg1 - xg2,xg2+(xg2==0))) < 10**(-10)
+        Bool[x]['H']["Diff"] = np.abs(np.divide(xh1 - xh2,xh2+(xh2==0))) < 10**(-10)
+        Bool[x]['I']["Diff"] = np.abs(np.divide(xi1 - xi2,xi2+(xi2==0))) < 10**(-10)
         Bool[x]['G']["Jac"] = xg1
         Bool[x]['H']["Jac"] = xh1
         Bool[x]['I']["Jac"] = xi1
         Bool[x]['G']["Num"] = xg2
         Bool[x]['H']["Num"] = xh2
         Bool[x]['I']["Num"] = xi2
+        Bool[x]['G']['Valide'] = np.sum(Bool[x]['G']["Diff"]==False)==0
+        Bool[x]['H']['Valide'] = np.sum(Bool[x]['H']["Diff"]==False)==0
+        Bool[x]['I']['Valide'] = np.sum(Bool[x]['I']["Diff"]==False)==0
+        Bool[x]['Valide'] = Bool[x]['G']['Valide'] * Bool[x]['G']['Valide'] * Bool[x]['G']['Valide']
     else:
         Bool[x]['F'] = dict()
 
@@ -113,6 +117,12 @@ for x in Results_py:
             mat2.F[:, ind] = (val.B).imag / epsi
 
         xf2 = mat2.F
-        Bool[x]['F']["Diff"] = np.abs(xf1 - xf2) < 10**(-10)
+        Bool[x]['F']["Diff"] = np.abs(np.divide(xf1 - xf2,xf2+(xf2==0))) < 10**(-10)
         Bool[x]['F']["Jac"] = xf1
         Bool[x]['F']["Num"] = xf2
+        Bool[x]['F']['Valide'] = np.sum(Bool[x]['F']["Diff"]==False)==0
+        Bool[x]['Valide'] = Bool[x]['F']['Valide']
+
+s = True
+for x in Bool: s *= Bool[x]['Valide']
+Bool['Valide'] = s
