@@ -163,6 +163,7 @@ def khi_0(p, GA_rs):
     ki_0 : np.array of dimension 3 x 4
     """
     ki_0           = zer34.copy()
+    if type(p[0]) == np.complex_: ki_0 = ki_0.astype(np.complex_)
     GA_rs_comp     = zer4.copy()
     GA_rs_comp[1:] = GA_rs
 
@@ -193,6 +194,7 @@ def khi_1(p, GA_rs):
     p0, pv         = p[0], p[1:]
 
     ki_1        = zer34.copy()
+    if type(p[0]) == np.complex_: ki_1 = ki_1.astype(np.complex_)
     ki_1[:, 0]  = 4 * p0 * GA_rs - 2 * GA_rs_tilde @ pv
     ki_1[:, 1:] = 2 * np.outer(pv, GA_rs)                                   \
         + 2 * pv @ GA_rs * I_3 - 2 * p0 * GA_rs_tilde
@@ -221,6 +223,7 @@ def khi_2(dp, GA_rs):
     dp0, dpv       = dp[0], dp[1:]
 
     ki_2        = zer34.copy()
+    if type(dp[0]) == np.complex_: ki_2 = ki_2.astype(np.complex_)
     ki_2[:, 0]  = 4 * dp0 * GA_rs
     ki_2[:, 1:] = 4 * dpv @ GA_rs * I_3 - 4 * dp0 * quat_tilde(GA_rs_comp)
     return ki_2
@@ -245,6 +248,7 @@ def transformation_v_3D(q, GA_rs):
          matrice.
     """
     Tf_v_3D = zer37.copy()
+    if type(q[0]) == np.complex_: Tf_v_3D = Tf_v_3D.astype(np.complex_)
     Tf_v_3D[:, :3] = I_3.copy()
     Tf_v_3D[:, 3:] = khi_1(q[3:], GA_rs)
     return Tf_v_3D
@@ -269,6 +273,7 @@ def transformation_a_3D(dq, GA_rs):
          matrice.
     """
     Tf_a_3D        = zer37.copy()
+    if type(dq[0]) == np.complex_: Tf_a_3D = Tf_a_3D.astype(np.complex_)
     Tf_a_3D[:, 3:] = khi_2(dq[3:], GA_rs)
     return Tf_a_3D
 
@@ -295,6 +300,7 @@ def jac_transformation_a_3D(dq, GA_rs):
     GA_rs_comp[1:] = GA_rs
 
     Tf_a_3D        = zer37.copy()
+    if type(dq[0]) == np.complex_: Tf_a_3D = Tf_a_3D.astype(np.complex_)
     Tf_a_3D[:, 3]  = 4 * dq[3] * GA_rs - 4 * quat_tilde(GA_rs_comp) @ dqv
     Tf_a_3D[:, 4:] = 4 * np.outer(dqv, GA_rs)
     return Tf_a_3D
@@ -368,7 +374,7 @@ def rotation_inv(mat):
                        [-1,  1, -1],
                        [-1, -1,  1]])
     diag_mat = np.array([mat[0, 0], mat[1, 1], mat[2, 2]])
-    quats = 0.25 * (ones_m @ diag_mat + np.ones((1, 4)))
+    quats = 0.25 * (ones_m @ diag_mat + np.ones((4, 1)))
 
     quat    = np.array([0, 0, 0, 0], float)
     quat[0] = quats[0][0] ** 0.5
@@ -521,6 +527,7 @@ def virtual_power(Fext, Mext, q, GA_rs):
         The virtual power caused by the accelerations.
     """
     Pext = np.zeros((7, ) + np.shape(Fext)[1:])
+    if type(q[0]) == np.complex_: Pext = Pext.astype(np.complex_)
 
     Pext[:3] = Fext
     Pext[3:] = khi_1(q[3:], GA_rs).T @ Fext + 2 * E_quat_plus(q[3:]).T @ Mext

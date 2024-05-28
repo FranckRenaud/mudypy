@@ -395,10 +395,10 @@ class Bushing_F_1sFix(Interaction):
         GP_Rs1 = self.GP_Rs1
 
         # Position and Velocity term d_AB
-        AB   = self.OP_R0 - position(q, GP_Rs1)
-        d_AB =            - velocity(q, dq, GP_Rs1)
+        AB   = position(q, GP_Rs1) - self.OP_R0
+        d_AB = velocity(q, dq, GP_Rs1)
         # Bushing force
-        F_bushing = self.k * AB + self.c * d_AB
+        F_bushing = -self.k * AB - self.c * d_AB
         # Virtual power
         P = virtual_power(F_bushing, zer3, q, GP_Rs1)
         # Matrix assembly
@@ -419,18 +419,18 @@ class Bushing_F_1sFix(Interaction):
         GP_Rs1 = self.GP_Rs1
 
         # Position and Velocity term d_AB
-        AB      = self.OP_R0 - position(q, GP_Rs1)
-        d_AB    =            - velocity(q, dq, GP_Rs1)
+        AB   = position(q, GP_Rs1) - self.OP_R0
+        d_AB = velocity(q, dq, GP_Rs1)
 
-        d_AB_q  = -transformation_v_3D(q, GP_Rs1)
-        d_dAB_q = -transformation_v_3D(dq, GP_Rs1)
+        d_AB_q  = transformation_v_3D(q, GP_Rs1)
+        d_dAB_q = transformation_v_3D(dq, GP_Rs1)
         d_dAB_q[:, :3] = 0
 
         # Bushing force
-        F_bushing = self.k * AB + self.c * d_AB
+        F_bushing = -self.k * AB - self.c * d_AB
 
-        d_F_q  = self.k * d_AB_q + self.c * d_dAB_q
-        d_F_dq = self.c * d_AB_q
+        d_F_q  = -self.k * d_AB_q - self.c * d_dAB_q
+        d_F_dq = -self.c * d_AB_q
         # Jacobian virtual power
         P_q  = virtual_power( d_F_q, zer37, q, GP_Rs1) \
             + jac_transformation_f_3D(F_bushing, zer3, GP_Rs1)
