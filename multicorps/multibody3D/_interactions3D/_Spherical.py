@@ -42,23 +42,24 @@ class Spherical_1sFix(Interaction):
         # with B the fixed point in the galilean frame
         ind_q1  = self.ind_q1[:7]
         ind_dq1 = self.ind_dq1[:7]
-        ind_c  = self.ind_c
+        ind_c   = self.ind_c
 
-        q  = y[ind_q1]
-        dq = y[ind_dq1]
+        q1  = y[ind_q1]
+        dq1 = y[ind_dq1]
 
         GP_Rs1 = self.GP_Rs1
 
         # Acceleration terms
-        Ca = - transformation_v_3D(q, GP_Rs1)
-        Da =   transformation_a_3D(dq, GP_Rs1) @ dq
+        C1 = transformation_v_3D(q1, GP_Rs1)
+        D  = transformation_a_3D(dq1, GP_Rs1) @ dq1
         # Position and Velocity term d_AB
-        AB   = self.OP_R0 - position(q, GP_Rs1)
-        d_AB =            - velocity(q, dq, GP_Rs1)
+        AB   = position(q1, GP_Rs1) - self.OP_R0
+        d_AB = velocity(q1, dq1, GP_Rs1)
+        W    = self.bmgt_2xiw0 * d_AB + self.bmgt_w02 * AB
 
         # Matrix assembly
-        matrices.C[np.ix_(ind_c, ind_q1)] = Ca
-        matrices.D[ind_c] = Da - self.bmgt_2xiw0 * d_AB - self.bmgt_w02 * AB
+        matrices.C[np.ix_(ind_c, ind_q1)] = C1
+        matrices.D[ind_c]                 = - D - W
         return matrices
 
     def fun_post(self):
@@ -83,28 +84,27 @@ class Spherical_1sFix(Interaction):
             Contain the matrix and vectors used to define multibody model.
         """
         ind_q1  = self.ind_q1[:7]
+        ind_p   = ind_q1[3:]
         ind_dq1 = self.ind_dq1[:7]
-        ind_c  = self.ind_c
+        ind_c   = self.ind_c
 
-        q   = y[ind_q1]
-        dq  = y[ind_dq1]
-        d2p = matrices.Y[ind_q1[3:]]
+        q1   = y[ind_q1]
+        dq1  = y[ind_dq1]
+        d2p1 = matrices.Y[ind_p]
         lamb = matrices.Lambda[ind_c]
 
         GP_Rs1 = self.GP_Rs1
 
         # Acceleration terms
-        C      = - transformation_v_3D(q, GP_Rs1)
-        TF_v_q =   transformation_v_3D(dq, GP_Rs1)
-        TF_v_q[:,:3] = 0
-        TF_a_q =   transformation_a_3D(dq, GP_Rs1) + jac_transformation_a_3D(dq, GP_Rs1)
+        C1   = transformation_v_3D(q1, GP_Rs1)
+        dg_q = transformation_v_3D(dq1, GP_Rs1)
+        dg_q[:, :3] = 0
 
         # Matrix assembly
-        matrices.G[np.ix_(ind_q1, ind_q1)]    -= jac_transformation_f_3D(lamb, zer3.copy(), GP_Rs1)
-        matrices.H[np.ix_(ind_c, ind_q1[3:])] = - khi_1(d2p, GP_Rs1)
-        matrices.I[np.ix_(ind_c, ind_q1)]     = \
-            self.bmgt_2xiw0 * TF_v_q - self.bmgt_w02 * C
-        matrices.I[np.ix_(ind_c, ind_dq1)]    = TF_a_q - self.bmgt_2xiw0 * C
+        matrices.G[np.ix_(ind_q1, ind_q1)] = jac_transformation_f_3D(lamb, zer3.copy(), GP_Rs1)
+        matrices.H[np.ix_(ind_c, ind_p)]   = khi_1(d2p1, GP_Rs1)
+        matrices.I[np.ix_(ind_c, ind_q1)]  = - self.bmgt_2xiw0 * dg_q - self.bmgt_w02 * C1
+        matrices.I[np.ix_(ind_c, ind_dq1)] = - self.bmgt_2xiw0 * C1 - 2 * dg_q
         return matrices
 
     def Static(self, y, matrices):
@@ -203,11 +203,11 @@ class Spherical_2s(Interaction):
         # Vector AB = 0
         # with A the point defined by tag_F in Solid tag_S[1]
         # with B the point defined by tag_F in Solid tag_S[2]
-        ind_q1 = self.ind_q1[:7]
-        ind_q2 = self.ind_q2[:7]
+        ind_q1  = self.ind_q1[:7]
+        ind_q2  = self.ind_q2[:7]
         ind_dq1 = self.ind_dq1[:7]
         ind_dq2 = self.ind_dq2[:7]
-        ind_c  = self.ind_c
+        ind_c   = self.ind_c
 
         q1  = y[ind_q1]
         dq1 = y[ind_dq1]
@@ -217,25 +217,20 @@ class Spherical_2s(Interaction):
         GP_Rs1 = self.GP_Rs1
         GP_Rs2 = self.GP_Rs2
 
+        # Position and Velocity terms
+        AB   = position(q2, GP_Rs2) - position(q1, GP_Rs1)
+        d_AB = velocity(q2, dq2, GP_Rs2) - velocity(q1, dq1, GP_Rs1)
+
         # Acceleration terms
-        Ca = - transformation_v_3D(q1, GP_Rs1)
-        Da =   transformation_a_3D(dq1, GP_Rs1) @ dq1
-        Cb =   transformation_v_3D(q2, GP_Rs2)
-        Db = - transformation_a_3D(dq2, GP_Rs2) @ dq2
-
-        # Velocity term d_AB
-        d_AB1 = - velocity(q1, dq1, GP_Rs1)
-        d_AB2 = - velocity(q2, dq2, GP_Rs2)
-
-        # Position term AB
-        AB1 = - position(q1, GP_Rs1)
-        AB2 = - position(q2, GP_Rs2)
+        C1 = - transformation_v_3D(q1, GP_Rs1)
+        C2 =   transformation_v_3D(q2, GP_Rs2)
+        D  = transformation_a_3D(dq2, GP_Rs2) @ dq2 - transformation_a_3D(dq1, GP_Rs1) @ dq1
+        W  = self.bmgt_2xiw0 * d_AB + self.bmgt_w02 * AB
 
         # Matrix assembly
-        matrices.C[np.ix_(ind_c, ind_q1)] = Ca
-        matrices.C[np.ix_(ind_c, ind_q2)] = Cb
-        matrices.D[ind_c] = Da + Db \
-            + self.bmgt_2xiw0 * (d_AB2 - d_AB1) + self.bmgt_w02 * (AB2 - AB1)
+        matrices.C[np.ix_(ind_c, ind_q1)] = C1
+        matrices.C[np.ix_(ind_c, ind_q2)] = C2
+        matrices.D[ind_c]                 = - D - W
         return matrices
 
     def fun_post(self):
@@ -260,42 +255,42 @@ class Spherical_2s(Interaction):
             Contain the matrix and vectors used to define multibody model.
         """
         ind_q1  = self.ind_q1[:7]
+        ind_p1  = ind_q1[3:]
         ind_q2  = self.ind_q2[:7]
+        ind_p2  = ind_q2[3:]
         ind_dq1 = self.ind_dq1[:7]
         ind_dq2 = self.ind_dq2[:7]
         ind_c   = self.ind_c
 
         q1   = y[ind_q1]
         dq1  = y[ind_dq1]
-        d2q1 = matrices.Y[ind_q1[3:]]
+        d2q1 = matrices.Y[ind_p1]
         q2   = y[ind_q2]
         dq2  = y[ind_dq2]
-        d2q2 = matrices.Y[ind_q2[3:]]
+        d2q2 = matrices.Y[ind_p2]
         lamb = matrices.Lambda[ind_c]
 
         GP_Rs1 = self.GP_Rs1
         GP_Rs2 = self.GP_Rs2
 
         # Acceleration terms
-        Ca      = - transformation_v_3D(q1, GP_Rs1)
-        TF_v_q1 =   transformation_v_3D(dq1, GP_Rs1)
-        TF_v_q1[:,:3] = 0
-        TF_a_q1 =   transformation_a_3D(dq1, GP_Rs1) + jac_transformation_a_3D(dq1, GP_Rs1)
+        C1    = - transformation_v_3D(q1, GP_Rs1)
+        dg_q1 = - transformation_v_3D(dq1, GP_Rs1)
+        dg_q1[:, :3] = 0
 
-        Cb      =   transformation_v_3D(q2, GP_Rs2)
-        TF_v_q2 = - transformation_v_3D(dq2, GP_Rs2)
-        TF_v_q2[:,:3] = 0
-        TF_a_q2 = - transformation_a_3D(dq2, GP_Rs2) - jac_transformation_a_3D(dq2, GP_Rs2)
+        C2    = transformation_v_3D(q2, GP_Rs2)
+        dg_q2 = transformation_v_3D(dq2, GP_Rs2)
+        dg_q2[:, :3] = 0
 
         # Matrix assembly
-        matrices.G[np.ix_(ind_q1, ind_q1)]   += - jac_transformation_f_3D(lamb, zer3.copy(), GP_Rs1)
-        matrices.G[np.ix_(ind_q2, ind_q2)]   +=   jac_transformation_f_3D(lamb, zer3.copy(), GP_Rs2)
-        matrices.H[np.ix_(ind_c, ind_q1[3:])] = - khi_1(d2q1, GP_Rs1)
-        matrices.H[np.ix_(ind_c, ind_q2[3:])] =   khi_1(d2q2, GP_Rs2)
-        matrices.I[np.ix_(ind_c, ind_q1)]     = self.bmgt_2xiw0 * TF_v_q1 - self.bmgt_w02 * Ca
-        matrices.I[np.ix_(ind_c, ind_q2)]     = self.bmgt_2xiw0 * TF_v_q2 - self.bmgt_w02 * Cb
-        matrices.I[np.ix_(ind_c, ind_dq1)]    = TF_a_q1 - self.bmgt_2xiw0 * Ca
-        matrices.I[np.ix_(ind_c, ind_dq2)]    = TF_a_q2 - self.bmgt_2xiw0 * Cb
+        matrices.G[np.ix_(ind_q1, ind_q1)] -= jac_transformation_f_3D(lamb, zer3.copy(), GP_Rs1)
+        matrices.G[np.ix_(ind_q2, ind_q2)] += jac_transformation_f_3D(lamb, zer3.copy(), GP_Rs2)
+        matrices.H[np.ix_(ind_c, ind_p1)]   = - khi_1(d2q1, GP_Rs1)
+        matrices.H[np.ix_(ind_c, ind_p2)]   =   khi_1(d2q2, GP_Rs2)
+        matrices.I[np.ix_(ind_c, ind_q1)]   = - self.bmgt_2xiw0 * dg_q1 - self.bmgt_w02 * C1
+        matrices.I[np.ix_(ind_c, ind_q2)]   = - self.bmgt_2xiw0 * dg_q2 - self.bmgt_w02 * C2
+        matrices.I[np.ix_(ind_c, ind_dq1)]  = - 2 * dg_q1 - self.bmgt_2xiw0 * C1
+        matrices.I[np.ix_(ind_c, ind_dq2)]  = - 2 * dg_q2 - self.bmgt_2xiw0 * C2
         return matrices
 
     def Static(self, y, matrices):
