@@ -125,8 +125,6 @@ class Model(_Model):
     def Static(self, y):        
         mat = self._matrices.copy()
         mat.A *= 0
-        ind_q = mat.ind_q
-        ind_dq = mat.ind_dq
         mat.N = np.size(mat.ind_q)
         # update of matrices A and B
         for sol in self.solids.values():
@@ -143,13 +141,14 @@ class Model(_Model):
             mat.A[np.ix_(ind_quat, ind_quat)] += 2 * I_4 * Lamb
 
         # Sub-matrices assembly from interactions
+        R_f = mat.B.copy()
         for i in self.interactions.values():
             mat = i.Static(y, mat)
         # Matrices assembly
         matrice = np.block([[mat.A, mat.C.T], [mat.C, mat.ZerC]])
         vecteur = np.concatenate((mat.B, mat.D))
 
-        return vecteur, matrice
+        return vecteur, R_f, matrice
 
     def _result_container(self):
         return Result()

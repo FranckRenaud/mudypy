@@ -177,17 +177,24 @@ class _Model(ABC):
         if method == "Static":
             ind_q = self._matrices.ind_q
             y0    = self._matrices.y0[ind_q]
+            X = []
+            Y = []
 
             results = np.zeros(np.size(self._matrices.B) + np.size(self._matrices.D))
 
             results[ind_q] = y0
-            residu, S = self.Static(results)
+            residu, R_f, S = self.Static(results)
+            X.append(np.linalg.norm(residu))
+            Y.append(np.linalg.norm(R_f))
             iterac = 0
-            while np.linalg.norm(residu) > rtol and iterac < max_step:
-                results  -= 0.8 * np.linalg.pinv(S) @ residu
-                residu, S = self.Static(results)
+            while X[-1] > rtol * np.linalg.norm(R_f) and iterac < max_step:
+                #print(residu)
+                results  -= np.linalg.pinv(S) @ residu / (np.random.exponential(0.1) + 1)
+                residu, R_f, S = self.Static(results)
+                X.append(np.linalg.norm(residu))
+                Y.append(np.linalg.norm(R_f))
                 iterac     += 1
-            print(iterac, residu)
+            print(iterac, X[-1])
         else:
             # Parameters for time integration
             y0 = self._matrices.y0

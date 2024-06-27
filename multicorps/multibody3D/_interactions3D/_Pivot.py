@@ -168,35 +168,34 @@ class Pivot_1sFix(Interaction):
         # with A the point defined by tag_F in Solid tag_S
         # with B the fixed point in the galilean frame
         ind_q1  = self.ind_q1[:7]
-        ind_c  = self.ind_c
+        ind_c = self.ind_c[:3]
 
         q  = y[ind_q1]
         GP_Rs1 = self.GP_Rs1
 
-        ind_c = self.ind_c[:3]
         Lamb = y[ind_c + matrices.N]
 
         # Acceleration terms
-        Cat = - transformation_v_3D(q, GP_Rs1)
-        AB   = self.OP_R0 - position(q, GP_Rs1)
+        Cat = transformation_v_3D(q, GP_Rs1)
+        AB   = position(q, GP_Rs1) - self.OP_R0
 
         # Matrix assembly
-        matrices.A[np.ix_(ind_q1, ind_q1)] -= jac_transformation_f_3D(Lamb, zer3.copy(), GP_Rs1)
+        matrices.A[np.ix_(ind_q1, ind_q1)] += jac_transformation_f_3D(Lamb, zer3.copy(), GP_Rs1)
         matrices.C[np.ix_(ind_c, ind_q1)]  = Cat
         matrices.B[ind_q1] += Cat.T @ Lamb
         matrices.D[ind_c] = AB
 
         # Rotations :
         ind_c = self.ind_c[3:]
-        Lamb = y[ind_c]
+        Lamb = y[ind_c + matrices.N]
 
-        Car    = E_quat_minus(self.qs0l0) @ quat_minus(self.qs1l1)
+        Car    = E_quat_minus(self.qs0l0)[:2] @ quat_minus(self.qs1l1)
         p0l1  = Car @ q[3:]
 
         # Matrix assembly
-        matrices.C[np.ix_(ind_c, ind_q1[3:])]  = Car[1:, :]
-        matrices.B[ind_q1[3:]] += Car[1:].T @ Lamb
-        matrices.D[ind_c] = p0l1[:2]
+        matrices.C[np.ix_(ind_c, ind_q1[3:])]  = Car
+        matrices.B[ind_q1[3:]] += Car.T @ Lamb
+        matrices.D[ind_c] = p0l1
         return matrices
 
     def draw(self):
@@ -497,7 +496,7 @@ class Pivot_2s(Interaction):
         p1    = q1[3:]
         p2    = q2[3:]
         Lamb  = zer3.copy()
-        Lamb[1:] = y[ind_c]
+        Lamb[1:] = y[ind_c + matrices.N]
 
         E_m_qs1l1 = E_quat_minus(self.qs1l1)
         E_m_qs2l2 = E_quat_minus(self.qs2l2)
