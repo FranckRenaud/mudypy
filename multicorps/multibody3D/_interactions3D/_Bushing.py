@@ -490,14 +490,14 @@ class Bushing_M_1sFix(Interaction):
         s = solids[self.tag_S]
         f = s.frames[self.tag_F]
         self.qs1l1 = f.p
-        self.ind_q = s.ind_q
-        self.ind_dq = s.ind_dq
+        self.ind_q1 = s.ind_q
+        self.ind_dq1 = s.ind_dq
         self.GP_Rs1 = f.position
 
     def fun(self, t, y, matrices):
         # Indexes
-        ind_q  = self.ind_q[:7]
-        ind_dq = self.ind_dq[:7]
+        ind_q  = self.ind_q1[:7]
+        ind_dq = self.ind_dq1[:7]
         # Solid
         q  = y[ind_q]
         dq = y[ind_dq]
@@ -522,8 +522,8 @@ class Bushing_M_1sFix(Interaction):
 
     def jac(self, t, y, matrices):
         # Indexes
-        ind_q  = self.ind_q[:7]
-        ind_dq = self.ind_dq[:7]
+        ind_q  = self.ind_q1[:7]
+        ind_dq = self.ind_dq1[:7]
         # Solid 1
         q  = y[ind_q]
         dq = y[ind_dq]

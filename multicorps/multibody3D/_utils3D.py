@@ -355,6 +355,25 @@ def rotation(p):
     # amélioration temps : np.linalg.norm(p)**2 --> p @ p
 
 
+def d_rotation(p, dp):
+    """
+    Summary.
+
+    Parameters
+    ----------
+    quat : np.array of dimension 1 x 4
+        The quaternion describing the rotation we want to perform.
+
+    Returns
+    -------
+    np.array of dimension 3 x 3
+        The derivation of rotation matrix associated with the quaternion.
+    """
+    return E_quat_plus(p) @ E_quat_minus(dp).T / np.linalg.norm(p)**2 - \
+        E_quat_plus(p) @ E_quat_minus(p).T * (2 * dp @ p / np.linalg.norm(p)**2)
+    # amélioration temps : np.linalg.norm(p)**2 --> p @ p
+
+
 def rotation_inv(mat):
     """
     Summary.
@@ -552,6 +571,17 @@ def p_derivate(p, Omega_r0):
         The quaternion derived.
     """
     return 0.5 * E_quat_plus(p).T @ Omega_r0
+
+
+def interpol_aug(X, Y, x):
+    if x < X[0]:
+        lamb = (x - X[0])/(X[1] - X[0])
+        return Y[1]*lamb + Y[0]*(1-lamb)
+    elif x > X[-1]:
+        lamb = (x - X[-2])/(X[-1] - X[-2])
+        return Y[-1]*lamb + Y[-2]*(1-lamb)
+    else:
+        return np.interp(x, X, Y)
 
 
 def Jacobian(qi, qj, dqi, dqj, GP_rs_i, GP_rs_j, Fi, k, c, f):

@@ -71,13 +71,13 @@ class Equidistance_1sFix(Interaction):
         # with B the fixed point in the galilean frame
         ind_q1  = self.ind_q1[:7]
         ind_dq1 = self.ind_dq1[:7]
+        ind_c = self.ind_c
 
         q1     = y[ind_q1]
         dq1    = y[ind_dq1]
         dp1    = y[ind_dq1[3:]]
 
         GP_Rs1 = self.GP_Rs1
-        ind_c = self.ind_c
 
         # Position and Velocity term d_AB
         AB   = position(q1, GP_Rs1) - self.OP_R0
@@ -292,7 +292,8 @@ class Equidistance_2s(Interaction):
         # Acceleration terms
         C1 = -2 * AB @ transformation_v_3D(q1, GP_Rs1)
         C2 =  2 * AB @ transformation_v_3D(q2, GP_Rs2)
-        D  =  2 * (AB @ (khi_2(dp2, GP_Rs2) @ dp2 - khi_2(dp1, GP_Rs1) @ dp1) + d_AB @ d_AB)
+        D  =  2 * (AB @ (khi_2(dp2, GP_Rs2) @ dp2 
+                       - khi_2(dp1, GP_Rs1) @ dp1) + d_AB @ d_AB)
         W  = self.bmgt_2xiw0 * 2 * AB @ d_AB + self.bmgt_w02 * (AB @ AB - self.dist2)
 
         # Matrix assembly
