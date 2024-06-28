@@ -35,11 +35,10 @@ pts.Ori = np.array([0    ,  0  ,  0   ])
 pts.G   = np.array([0.15 , -0.2,  0.1 ])
 pts.A0  = np.array([0.2  ,  0.25, 0.15])
 pts.P1  = np.array([-0.03, 0.01,  0.05])
-pts.P2  = np.array([ 0.05, 0.05,  0.05])
-pts.P2_R0 = np.array([ 0.15, -0.25,  0.14])
+pts.P2  = np.array([ 0.05, 0.05,  0.35])
 
 # Definition of initial speed in the galilean frame
-V_t0 = np.array([0.1, 0.3, -0.2])
+V_t0 = np.array([0, 0, 0])
 # Definition of initial attitude in the galilean frame
 Rot_1 = rot_z(30)
 Rot_2 = rot_x(25)
@@ -64,19 +63,15 @@ model.solids["S1"].add_frame(tag_F="P2", label="P2", P_t0=pts.P2)
 # Creation of an interaction
 # ==========================
 model.add_interaction("Bushing_F_1sFix", tag_I="Bush1", label="Bushing 1",
-                      tag_S="S1", tag_F="P1", OP_R0=pts.P1, k=150, c=12)
+                      tag_S="S1", tag_F="P1", OP_R0=pts.P1, k=100, c=12)
 model.add_interaction("Bushing_M_1sFix", tag_I="Bush2", label="Bushing 2",
-                      tag_S="S1", tag_F="P1", OP_R0=pts.P1, k=5, c=0.1)
-model.add_interaction("Embedding_1sFix", tag_I="Sph1", label="Spherical 2",
-                      tag_S="S1", tag_F="P2", OP_R0=pts.P2_R0)
+                      tag_S="S1", tag_F="P1", OP_R0=pts.P1, k=0, c=0.2)
+model.add_interaction("Spherical_1sFix", tag_I="Sph1", label="Spherical 2",
+                      tag_S="S1", tag_F="P2", OP_R0=pts.P2)
 
-# Time integration
-# ================
 t0 = 0
 tf = 5
-dt = 1e-2
-r = model.ivp_solve(t0, tf, dt)
+dt = 0.01
 
-# Plot
-fig1, ax1 = r.figure_0_trajectory(fig_title='Trajectoire')
-r.plot_trajectory(ax1, ["S1"], [["P1", "P2", "G"]])
+r_dyn = model.ivp_solve(t0, tf, dt)
+r = model.ivp_solve(t0, tf, dt, method='Static', max_step=1000, rtol=1e-5)
