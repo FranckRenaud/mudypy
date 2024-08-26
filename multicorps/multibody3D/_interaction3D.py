@@ -82,6 +82,7 @@ class Interaction(ABC):
 
 #### List of available interactions
 from ._interactions3D._Spherical import Spherical_1sFix, Spherical_2s
+from ._interactions3D._BushingNL import BushingNL_F_2s, BushingNL_M_2s, BushingNL_F_1sFix, BushingNL_M_1sFix
 from ._interactions3D._Bushing import Bushing_F_2s, Bushing_M_2s, Bushing_F_1sFix, Bushing_M_1sFix
 from ._interactions3D._Equidistance import Equidistance_1sFix, Equidistance_2s
 from ._interactions3D._Pivot import Pivot_1sFix, Pivot_2s
@@ -93,6 +94,15 @@ def interaction_factory(kind, **kwargs):
         return Spherical_1sFix(**kwargs)
     elif kind == "Spherical_2s":
         return Spherical_2s(**kwargs)
+    
+    elif kind == "BushingNL_F_2s":
+        return BushingNL_F_2s(**kwargs)
+    elif kind == "BushingNL_M_2s":
+        return BushingNL_M_2s(**kwargs)
+    elif kind == "BushingNL_F_1sFix":
+        return BushingNL_F_1sFix(**kwargs)
+    elif kind == "BushingNL_M_1sFix":
+        return BushingNL_M_1sFix(**kwargs)
     
     elif kind == "Bushing_F_2s":
         return Bushing_F_2s(**kwargs)
