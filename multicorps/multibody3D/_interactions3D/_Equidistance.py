@@ -6,8 +6,8 @@ Created on Tue Mar  26 19:44:00 2024
 """
 
 import numpy as np
-from .._utils3D import zer3, transformation_v_3D, transformation_a_3D,  \
-    velocity, position, jac_transformation_f_3D, jac_transformation_a_3D, khi_2
+from .._utils3D import zer3, transformation_v_3D, transformation_a_3D,   \
+    velocity, position, jac_transformation_f_3D, khi_2, jac_transformation_a_3D
 from .._interaction3D import Interaction
 
 
@@ -138,10 +138,8 @@ class Equidistance_1sFix(Interaction):
         d_AB = velocity(q1, dq1, GP_Rs1)
         # Acceleration terms
         AB_q            = transformation_v_3D(q1, GP_Rs1)
-        d2_AB_dq        = transformation_v_3D(dq1, GP_Rs1)
-        d2_AB_dq[:, :3] = 0
-        D2_AB_q         = transformation_v_3D(d2q1, GP_Rs1)
-        D2_AB_q[:, :3]  = 0
+        d2_AB_dq        = jac_transformation_a_3D(dq1, GP_Rs1)
+        D2_AB_q         = jac_transformation_a_3D(d2q1, GP_Rs1)
 
         C1   = 2 * AB @ AB_q
         D_q  = 4 * d_AB @ d2_AB_dq + 2 * (khi_2(dp1, GP_Rs1) @ dp1).T @ AB_q
@@ -381,16 +379,12 @@ class Equidistance_2s(Interaction):
         d_AB = velocity(q2, dq2, GP_Rs2) - velocity(q1, dq1, GP_Rs1)
         # Acceleration terms
         AB_q1            = - transformation_v_3D(q1, GP_Rs1)
-        d2_AB_dq1        = - transformation_v_3D(dq1, GP_Rs1)
-        d2_AB_dq1[:, :3] = 0
-        d2_AB_q1         = - transformation_v_3D(d2q1, GP_Rs1)
-        d2_AB_q1[:, :3]  = 0
+        d2_AB_dq1        = - jac_transformation_a_3D(dq1, GP_Rs1)
+        d2_AB_q1         = - jac_transformation_a_3D(d2q1, GP_Rs1)
 
         AB_q2            = transformation_v_3D(q2, GP_Rs2)
-        d2_AB_dq2        = transformation_v_3D(dq2, GP_Rs2)
-        d2_AB_dq2[:, :3] = 0
-        d2_AB_q2         = transformation_v_3D(d2q2, GP_Rs2)
-        d2_AB_q2[:, :3]  = 0
+        d2_AB_dq2        = jac_transformation_a_3D(dq2, GP_Rs2)
+        d2_AB_q2         = jac_transformation_a_3D(d2q2, GP_Rs2)
 
         C1    = 2 * AB @ AB_q1
         C2    = 2 * AB @ AB_q2

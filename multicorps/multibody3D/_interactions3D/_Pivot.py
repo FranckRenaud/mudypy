@@ -146,8 +146,7 @@ class Pivot_1sFix(Interaction):
         # Translations :
         # Acceleration terms
         C1t  = transformation_v_3D(q1, GP_Rs1)
-        dg_q = transformation_v_3D(dq1, GP_Rs1)
-        dg_q[:, :3] = 0
+        dg_q = jac_transformation_a_3D(dq1, GP_Rs1)
 
         # Matrix assembly
         matrices.G[np.ix_(ind_q1, ind_q1)] += jac_transformation_f_3D(lamb, zer3.copy(), GP_Rs1)
@@ -414,12 +413,10 @@ class Pivot_2s(Interaction):
 
         # Acceleration terms
         C1t   = - transformation_v_3D(q1, GP_Rs1)
-        dg_q1 = - transformation_v_3D(dq1, GP_Rs1)
-        dg_q1[:, :3] = 0
+        dg_q1 = - jac_transformation_a_3D(dq1, GP_Rs1)
 
         C2t   = transformation_v_3D(q2, GP_Rs2)
-        dg_q2 = transformation_v_3D(dq2, GP_Rs2)
-        dg_q2[:, :3] = 0
+        dg_q2 = jac_transformation_a_3D(dq2, GP_Rs2)
 
         # Matrix assembly
         matrices.G[np.ix_(ind_q1, ind_q1)] -= jac_transformation_f_3D(lamb, zer3.copy(), GP_Rs1)
