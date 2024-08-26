@@ -27,20 +27,23 @@ for  x in Tags:
 
     name = Tags[x][2]
     file_path = dir_path + name
-    f = open(file_path, 'r')
-    f.readline()
-    f.readline()
-    titles = f.readline()[:-1].split("\t")
-    titles = [x[1:-1] for x in titles]
-    L = f.read()[:-3].split('\n')
-    data_Adam = np.array([x.split("\t") for x in L], dtype=np.float32)
-    data_py = Results_py[x]
-    fig, Ax = plt.subplots()
-    Ax.set_title(x, y=1, pad=24)
-    Ax.axis('off')
-    axs = fig.subplots(1, 3)
-    for ind, direction in enumerate(Dir):
-        index = titles.index('cm_' + direction + x[0] + '     ')
-        axs[ind].plot(data_py.q['S' + x[0]][ind], 'r-')
-        axs[ind].plot(data_Adam[:, index], 'b--')
-        axs[ind].set_title(direction)
+    try:
+        f = open(file_path, 'r')
+        f.readline()
+        f.readline()
+        titles = f.readline()[:-1].split("\t")
+        titles = [x[1:-1] for x in titles]
+        L = f.read()[:-3].split('\n')
+        data_Adam = np.array([x.split("\t") for x in L], dtype=np.float32)
+        data_py = Results_py[x]
+        fig, Ax = plt.subplots()
+        Ax.set_title(x, y=1, pad=24)
+        Ax.axis('off')
+        axs = fig.subplots(1, 3)
+        for ind, direction in enumerate(Dir):
+            index = titles.index('cm_' + direction + x[0] + '     ')
+            axs[ind].plot(data_py.q['S' + x[0]][ind], 'r-')
+            axs[ind].plot(data_Adam[:, index], 'b--')
+            axs[ind].set_title(direction)
+    except FileNotFoundError:
+        print("File named " + name + " doesn't exist")
