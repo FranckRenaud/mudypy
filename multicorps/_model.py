@@ -188,13 +188,24 @@ class _Model(ABC):
             Y.append(np.linalg.norm(R_f))
             iterac = 0
             while X[-1] > rtol * np.linalg.norm(R_f) and iterac < max_step:
-                #print(residu)
                 results  -= np.linalg.pinv(S) @ residu / (np.random.exponential(0.1) + 1)
                 residu, R_f, S = self.Static(results)
                 X.append(np.linalg.norm(residu))
                 Y.append(np.linalg.norm(R_f))
                 iterac     += 1
             print(iterac, X[-1])
+
+        elif method == "Newmark-center":
+            # Parameters for time integration
+            y0 = self._matrices.y0
+            fun = self._odefun
+            t_span = [t0, tf]
+            t_eval = np.arange(t0, tf, dt)
+            sol = sci.solve_ivp(fun, t_span, y0, method="Newmark", t_eval=t_eval, #vectorized=False,
+                                max_step=max_step, rtol=rtol, atol=atol)
+            # Results post-processing
+            results = self._ivp_postprocess(sol)
+
         else:
             # Parameters for time integration
             y0 = self._matrices.y0
