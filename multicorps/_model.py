@@ -197,14 +197,58 @@ class _Model(ABC):
 
         elif method == "Newmark-center":
             # Parameters for time integration
-            y0 = self._matrices.y0
-            fun = self._odefun
-            t_span = [t0, tf]
+            Gamma  = 0.5
+            Beta   = 0.25
+            Beta_  = 1 / (Beta * dt**2)
+            Gamma_ = Gamma / (dt * Beta)
+            n_q = self.info.n_q
+
+            ind_q    = []
+            ind_lamb = []
+            for s in self.solids:
+                ind_q.append(s.ind_q[:7])
+                ind_lamb.append(s.ind_q[7])
+            ind_dq = ind_q + n_q
+            n_q -= self.info.n_s
+            ydy     = self._matrices.y0
+            ddy   = self._odefun(t0, ydy)
+
             t_eval = np.arange(t0, tf, dt)
-            sol = sci.solve_ivp(fun, t_span, y0, method="Newmark", t_eval=t_eval, #vectorized=False,
-                                max_step=max_step, rtol=rtol, atol=atol)
-            # Results post-processing
-            results = self._ivp_postprocess(sol)
+            n_t = len(t_eval)
+
+            sol = dict()
+            q_t    = np.zeros((n_q, n_t))
+            dq_t   = np.zeros((n_q, n_t))
+            ddq_t  = np.zeros((n_q, n_t))
+            lamb_t = np.zeros((self.info.n_c + self.info.n_s, n_t))
+            q_t[:, 0]   = ydy[ind_q]
+            dq_t[:, 0]  = ydy[ind_dq]
+            ddq_t[:, 0] = ddy[ind_dq]
+
+            for ind in range(1, n_t):
+                q_t[:, ind]  = q_t[:, ind - 1] + dt * dq_t[:, ind - 1] + dt**2 * (0.5 - Beta) * ddq_t[:, ind - 1]
+                dq_t[:, ind] = dq_t[:, ind - 1] + dt * (1 - Gamma) * ddq_t[:, ind - 1]
+                jnd = 0
+                ydy[ind_q]    =    q_t[:, 0]
+                ydy[ind_dq]   =   dq_t[:, 0]
+                ddy[ind_q]    =  ddq_t[:, 0]
+                ddy[ind_lamb] = lamb_t[:, 0]
+                D, resi = self.Newmark(t_eval[ind], ydy, ddy)
+                while (jnd < max_step) or (np.linalg.norm(resi) < atol):
+                    delta = - np.linalg.solve(D, resi)
+                    delta_q = delta[ind_q]
+                    q_t[:, ind]    += delta_q
+                    dq_t[:, ind]   += delta_q * Gamma_
+                    ddq_t[:, ind]  += delta_q * Beta_
+                    lamb_t[:, ind] += delta[ind_lamb]
+                    jnd += 1
+                    ydy[ind_q]    =    q_t[:, ind]
+                    ydy[ind_dq]   =   dq_t[:, ind]
+                    ddy[ind_q]    =  ddq_t[:, ind]
+                    ddy[ind_lamb] = lamb_t[:, ind]
+                    D, resi = self.Newmark(t_eval[ind], ydy, ddy)
+            return 1
+
 
         else:
             # Parameters for time integration
