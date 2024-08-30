@@ -166,17 +166,17 @@ class Model(_Model):
             iy_eq = sol.iy @ Eq_minus
 
             mat.B[ind_quat] = - 8 * E_quat_minus(d_quat).T @ iy_eq @ d_quat
-            mat.B[ind_L] = quat @ quat - 1
-            mat.A[np.ix_(ind_quat,ind_quat)] = 4 * Eq_minus.T @ iy_eq
-            mat.A[ind_quat,ind_L] = 2 * quat
-            mat.AA = mat.A.copy()
-            mat.AA[ind_L,ind_quat] = 2 * quat
+            mat.B[ind_L] = - (quat @ quat - 1)
+            mat.A[np.ix_(ind_quat, ind_quat)] = 4 * Eq_minus.T @ iy_eq
+            mat.A[ind_quat, ind_L] = 2 * quat
+            Masse = mat.A.copy()
+            mat.A[ind_L, ind_quat] = 2 * quat
         # Sub-matrices assembly from interactions
         for i in self.interactions.values():
             mat = i.Newmark(t, ydy, lamb, mat)
         # Matrices assembly
-        matrice = np.block([[mat.AA, mat.C.T], [mat.C, mat.ZerC]])
-        vecteur = mat.A @ ddy - np.concatenate((mat.B, mat.D))
+        matrice = np.block([[mat.A, mat.C.T], [mat.C, mat.ZerC]])
+        vecteur = np.concatenate((Masse @ ddy - mat.B, mat.D))
 
         return matrice, vecteur
 
