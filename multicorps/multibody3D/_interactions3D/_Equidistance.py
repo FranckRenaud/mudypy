@@ -180,7 +180,7 @@ class Equidistance_1sFix(Interaction):
         return matrices
 
     def Newmark(self, t, y, lamb, matrices):
-        return self.Static(y, matrices)
+        return self.Static(y, lamb, matrices)
 
     def draw(self):
         pass
@@ -451,7 +451,7 @@ class Equidistance_2s(Interaction):
         return matrices
 
     def Newmark(self, t, y, lamb, matrices):
-        return self.Static(y, matrices)
+        return self.Static(y, lamb, matrices)
 
     def draw(self):
         pass

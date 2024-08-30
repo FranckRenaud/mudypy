@@ -205,7 +205,7 @@ class Embedding_1sFix(Interaction):
         return matrices
 
     def Newmark(self, t, y, lamb, matrices):
-        return self.Static(y, matrices)
+        return self.Static(y, lamb, matrices)
 
     def draw(self):
         pass
@@ -497,7 +497,7 @@ class Embedding_2s(Interaction):
         return matrices
 
     def Newmark(self, t, y, lamb, matrices):
-        return self.Static(y, matrices)
+        return self.Static(y, lamb, matrices)
 
     def draw(self):
         pass
