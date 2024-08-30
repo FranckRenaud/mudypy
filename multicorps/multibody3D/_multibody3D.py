@@ -141,9 +141,11 @@ class Model(_Model):
             mat.A[np.ix_(ind_quat, ind_quat)] += 2 * I_4 * Lamb
 
         # Sub-matrices assembly from interactions
-        R_f = mat.B.copy()
+        R_f  = mat.B.copy()
+        Y    = y[mat.ind_q]
+        Lamb = y[self.info.n_q:]
         for i in self.interactions.values():
-            mat = i.Static(y, mat)
+            mat = i.Static(Y, Lamb, mat)
         # Matrices assembly
         matrice = np.block([[mat.A, mat.C.T], [mat.C, mat.ZerC]])
         vecteur = np.concatenate((mat.B, mat.D))
