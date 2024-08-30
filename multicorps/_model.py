@@ -210,8 +210,8 @@ class _Model(ABC):
                 ind_lamb.append(s.ind_q[7])
             ind_dq = ind_q + n_q
             n_q -= self.info.n_s
-            ydy     = self._matrices.y0
-            ddy   = self._odefun(t0, ydy)
+            ydy  = self._matrices.y0
+            ddy0 = self._odefun(t0, ydy)
 
             t_eval = np.arange(t0, tf, dt)
             n_t = len(t_eval)
@@ -223,17 +223,15 @@ class _Model(ABC):
             lamb_t = np.zeros((self.info.n_c + self.info.n_s, n_t))
             q_t[:, 0]   = ydy[ind_q]
             dq_t[:, 0]  = ydy[ind_dq]
-            ddq_t[:, 0] = ddy[ind_dq]
+            ddq_t[:, 0] = ddy0[ind_dq]
 
             for ind in range(1, n_t):
                 q_t[:, ind]  = q_t[:, ind - 1] + dt * dq_t[:, ind - 1] + dt**2 * (0.5 - Beta) * ddq_t[:, ind - 1]
                 dq_t[:, ind] = dq_t[:, ind - 1] + dt * (1 - Gamma) * ddq_t[:, ind - 1]
                 jnd = 0
-                ydy[ind_q]    =    q_t[:, 0]
-                ydy[ind_dq]   =   dq_t[:, 0]
-                ddy[ind_q]    =  ddq_t[:, 0]
-                ddy[ind_lamb] = lamb_t[:, 0]
-                D, resi = self.Newmark(t_eval[ind], ydy, ddy)
+                ydy[ind_q]  =  q_t[:, 0]
+                ydy[ind_dq] = dq_t[:, 0]
+                D, resi = self.Newmark(t_eval[ind], ydy, ddq_t[:, 0], lamb_t[:, 0])
                 while (jnd < max_step) or (np.linalg.norm(resi) < atol):
                     delta = - np.linalg.solve(D, resi)
                     delta_q = delta[ind_q]
@@ -242,11 +240,9 @@ class _Model(ABC):
                     ddq_t[:, ind]  += delta_q * Beta_
                     lamb_t[:, ind] += delta[ind_lamb]
                     jnd += 1
-                    ydy[ind_q]    =    q_t[:, ind]
-                    ydy[ind_dq]   =   dq_t[:, ind]
-                    ddy[ind_q]    =  ddq_t[:, ind]
-                    ddy[ind_lamb] = lamb_t[:, ind]
-                    D, resi = self.Newmark(t_eval[ind], ydy, ddy)
+                    ydy[ind_q]    =  q_t[:, ind]
+                    ydy[ind_dq]   = dq_t[:, ind]
+                    D, resi = self.Newmark(t_eval[ind], ydy, ddq_t[:, ind], lamb_t[:, ind])
             return 1
 
 

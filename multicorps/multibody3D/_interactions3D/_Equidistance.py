@@ -179,6 +179,9 @@ class Equidistance_1sFix(Interaction):
         matrices.D[ind_c] = (AB @ AB - self.dist2)
         return matrices
 
+    def Newmark(self, t, y, lamb, matrices):
+        return self.Static(y, matrices)
+
     def draw(self):
         pass
 
@@ -446,6 +449,9 @@ class Equidistance_2s(Interaction):
         matrices.B[ind_q2] += Cb * Lamb
         matrices.D[ind_c] = AB @ AB - self.dist2
         return matrices
+
+    def Newmark(self, t, y, lamb, matrices):
+        return self.Static(y, matrices)
 
     def draw(self):
         pass

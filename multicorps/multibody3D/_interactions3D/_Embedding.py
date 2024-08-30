@@ -204,6 +204,9 @@ class Embedding_1sFix(Interaction):
         matrices.D[ind_c] = p0l1
         return matrices
 
+    def Newmark(self, t, y, lamb, matrices):
+        return self.Static(y, matrices)
+
     def draw(self):
         pass
 
@@ -492,6 +495,9 @@ class Embedding_2s(Interaction):
         matrices.B[ind_q2[3:]] += Cb[1:].T @ Lamb
         matrices.D[ind_c] = Cb[1:,:] @ p2 + Ca[1:,:] @ p1
         return matrices
+
+    def Newmark(self, t, y, lamb, matrices):
+        return self.Static(y, matrices)
 
     def draw(self):
         pass

@@ -195,6 +195,9 @@ class BushingNL_F_2s(Interaction):
         matrices.A[np.ix_(ind_q2, ind_q2)]  += P2_q2
         return matrices
 
+    def Newmark(self, t, y, lamb, matrices):
+        return matrices
+
     def draw(self):
         pass
 
@@ -429,6 +432,9 @@ class BushingNL_M_2s(Interaction):
         matrices.A[np.ix_(ind_q2, ind_q2)]  += P2_q2
         return matrices
 
+    def Newmark(self, t, y, lamb, matrices):
+        return matrices
+
     def draw(self):
         pass
 
@@ -577,6 +583,9 @@ class BushingNL_F_1sFix(Interaction):
         matrices.A[np.ix_(ind_q1, ind_q1)]  += P1_q1
         return matrices
 
+    def Newmark(self, t, y, lamb, matrices):
+        return matrices
+
     def draw(self):
         pass
 
@@ -723,6 +732,9 @@ class BushingNL_M_1sFix(Interaction):
         # Matrix assembly
         matrices.B[ind_q1] += P1
         matrices.A[np.ix_(ind_q1, ind_q1)]  += P1_q1
+        return matrices
+
+    def Newmark(self, t, y, lamb, matrices):
         return matrices
 
     def draw(self):

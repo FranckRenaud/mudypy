@@ -150,7 +150,7 @@ class Model(_Model):
 
         return vecteur, R_f, matrice
 
-    def Newmark(self, t, ydy, ddy):
+    def Newmark(self, t, ydy, ddy, lamb):
 
         mat = self._matrices.copy()
 
@@ -173,7 +173,7 @@ class Model(_Model):
             mat.AA[ind_L,ind_quat] = 2 * quat
         # Sub-matrices assembly from interactions
         for i in self.interactions.values():
-            mat = i.Newmark(t, ydy, mat)
+            mat = i.Newmark(t, ydy, lamb, mat)
         # Matrices assembly
         matrice = np.block([[mat.AA, mat.C.T], [mat.C, mat.ZerC]])
         vecteur = mat.A @ ddy - np.concatenate((mat.B, mat.D))
