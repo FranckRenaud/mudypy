@@ -147,8 +147,8 @@ class Model(_Model):
         for i in self.interactions.values():
             mat = i.Static(Y, Lamb, mat)
         # Matrices assembly
-        matrice = np.block([[mat.A, mat.C.T], [mat.C, mat.ZerC]])
-        vecteur = np.concatenate((mat.B, mat.D))
+        matrice = np.block([[mat.A, -mat.C.T], [mat.C, mat.ZerC]])
+        vecteur = np.concatenate(( mat.B, mat.D))
 
         return vecteur, R_f, matrice
 
