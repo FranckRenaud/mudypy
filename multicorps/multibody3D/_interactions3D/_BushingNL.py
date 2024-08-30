@@ -155,7 +155,7 @@ class BushingNL_F_2s(Interaction):
         matrices.F[np.ix_(ind_q2, ind_dq2)] += P2_dq2
         return matrices
 
-    def Static(self, y, matrices):
+    def Static(self, y, lamb, matrices):
         # Indexes
         ind_q1  = self.ind_q1[:7]
         ind_q2  = self.ind_q2[:7]
@@ -379,7 +379,7 @@ class BushingNL_M_2s(Interaction):
         matrices.F[np.ix_(ind_q2, ind_dq2[3:])] += P2_dq2
         return matrices
 
-    def Static(self, y, matrices):
+    def Static(self, y, lamb, matrices):
         # Indexes
         ind_q1  = self.ind_q1[:7]
         ind_q2  = self.ind_q2[:7]
@@ -551,7 +551,7 @@ class BushingNL_F_1sFix(Interaction):
         matrices.F[np.ix_(ind_q1, ind_dq1)] += P_dq
         return matrices
 
-    def Static(self, y, matrices):
+    def Static(self, y, lamb, matrices):
         # Indexes
         ind_q1  = self.ind_q1[:7]
         # Solid
@@ -695,7 +695,7 @@ class BushingNL_M_1sFix(Interaction):
         matrices.F[np.ix_(ind_q, ind_dq[3:])] += P1_dq1
         return matrices
 
-    def Static(self, y, matrices):
+    def Static(self, y, lamb, matrices):
         # Indexes
         ind_q1  = self.ind_q1[:7]
         # Solid
