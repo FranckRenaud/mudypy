@@ -48,8 +48,10 @@ def Make_test(Res_d, Res_n, x, t0, tf, dt, N):
     Res_d[x] = y.q['S1'][:7, -1]
 
     fig, ax = plt.subplots()
-    ax.plot(y.q['S1'][:3, :].T - Res_n[x][:3],'r-')
-    ax.plot(y.q['S1'][3:7, :].T - Res_n[x][3:7],'b-')
+    ax.plot(y.q['S1'][:3, :].T, 'r-')
+    ax.plot(Res_n[x]['q_t'][:3, :].T, 'r--')
+    ax.plot(y.q['S1'][3:7, :].T, 'b-')
+    ax.plot(Res_n[x]['q_t'][3:7, :].T, 'b--')
     return Res_d, Res_n
 
 ###########################################################################
@@ -126,7 +128,7 @@ model.add_frame(tag_S="S1", tag_F="P2", label="P2", P_t0=pts.P2.copy(), u=Rot_lo
 t0 = 0
 tf = 20
 dt = 1e-2
-N = 1000
+N = 10
 
 list_Inter = {"Bush": "Bush", "Sph": "Spherical", "Emb": "Embedding", "Piv": "Pivot", "Eqd": "Equidistance"}
 ddl_locked = {"Bush": 0, "Sph": 3, "Emb": 6, "Piv": 5, "Eqd": 1}
@@ -146,7 +148,7 @@ Names_test = Names_test[0] + Names_test[1]
 
 # Test 1: 1 Solide - Full Bushing
 model.add_interaction("Bushing_F_1sFix", tag_I="Bush11", label="Bushing 11", tag_S="S1", tag_F="A1", OP_R0=pts.A1.copy(), k=100.0, c=10.0)
-model.add_interaction("Bushing_M_1sFix", tag_I="Bush12", label="Bushing 12", tag_S="S1", tag_F="A1", OP_R0=pts.A1.copy(), k=0.0, c=0.5)
+model.add_interaction("Bushing_M_1sFix", tag_I="Bush12", label="Bushing 12", tag_S="S1", tag_F="A1", k=0.0, c=0.5)
 Results_dyn, Results_sta = Make_test(Results_dyn, Results_sta, Names_test[0], t0, tf, dt, N)
 
 # Test 2: 1 Solide - Full Bushing + Spherical

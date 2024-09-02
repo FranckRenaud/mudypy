@@ -102,7 +102,7 @@ class Model(_Model):
         dy = np.concatenate((y[ind_dq], q_total[ind_q]))
 
         # display of calculation progress
-        print(t)
+        #print(t)
         # print_progress(self, t, 3, print_adv=self.print_adv, mode="%")
 
         return dy
@@ -153,31 +153,36 @@ class Model(_Model):
 
     def Newmark(self, t, ydy, ddy, lamb):
 
-        mat = self._matrices.copy()
+        mat    = self._matrices.copy()
+        mat.F  = np.zeros((self.info.n_q, 2 * self.info.n_q))
+        Gamma_ = mat.Gamma
+        Beta_  = mat.Beta
 
         # update of matrices A and B
-        for sol, ind in enumerate(self.solids.values()):
-            ind_qs = sol.ind_q
+        count = 0
+        for sol in self.solids.values():
+            ind_qs = sol.ind_q[:7]
             ind_dqs = sol.ind_dq
             ind_quat = ind_qs[3:7]
-            ind_L  = ind_qs[7]
+            ind_L  = sol.ind_q[7]
             quat = ydy[ind_quat]
             d_quat = ydy[ind_dqs[3:7]]
             Eq_minus = E_quat_minus(quat)
             iy_eq = sol.iy @ Eq_minus
 
-            mat.B[ind_quat] = - 8 * E_quat_minus(d_quat).T @ iy_eq @ d_quat
-            mat.B[ind_L] = - (quat @ quat - 1)
+            mat.B[ind_qs]    = - mat.A[np.ix_(ind_qs, ind_qs)] @ ddy[ind_qs - count]
+            mat.B[ind_quat] += - 2 * quat * ydy[ind_L] - 8 * E_quat_minus(d_quat).T @ iy_eq @ d_quat
+            mat.B[ind_L]     = - (quat @ quat - 1)
             mat.A[np.ix_(ind_quat, ind_quat)] = 4 * Eq_minus.T @ iy_eq
-            mat.A[ind_quat, ind_L] = 2 * quat
-            Masse = mat.A.copy()
-            mat.A[ind_L, ind_quat] = 2 * quat
+            mat.A[ind_quat, ind_L]            = 2 * quat
+            mat.A[ind_L, ind_quat]            = 2 * quat
+            count +=1
         # Sub-matrices assembly from interactions
         for i in self.interactions.values():
             mat = i.Newmark(t, ydy, lamb, mat)
         # Matrices assembly
-        matrice = np.block([[mat.A - mat.F[:, mat.ind_q] - mat.Gamma * mat.F[:, mat.ind_dq], mat.C.T], [mat.C, mat.ZerC]])
-        vecteur = np.concatenate((Masse @ ddy - mat.B, mat.D))
+        matrice = np.block([[Beta_ * mat.A - mat.F[:, mat.ind_q] - Gamma_ * mat.F[:, mat.ind_dq], mat.C.T], [mat.C, mat.ZerC]])
+        vecteur = np.concatenate((- mat.B, mat.D))
 
         return matrice, vecteur
 

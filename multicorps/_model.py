@@ -199,17 +199,18 @@ class _Model(ABC):
             # Parameters for time integration
             Gamma  = 0.5
             Beta   = 0.25
-            self._matrices.Beta  = 1 / (Beta * dt**2)
-            self._matrices.Gamma = Gamma / (dt * Beta)
-            Beta_  = self._matrices.Beta
-            Gamma_ = self._matrices.Gamma
+            self._matrices.Beta  = [1 / (Beta * dt**2)]
+            self._matrices.Gamma = [Gamma / (dt * Beta)]
+            Beta_  = self._matrices.Beta[0]
+            Gamma_ = self._matrices.Gamma[0]
             n_q = self.info.n_q
 
             ind_q    = []
             ind_lamb = []
-            for s in self.solids:
+            for s in self.solids.values():
                 ind_q.append(s.ind_q[:7])
                 ind_lamb.append(s.ind_q[7])
+            ind_q = np.reshape(np.array(ind_q), [1,np.size(ind_q)])
             ind_dq = ind_q + n_q
             n_q -= self.info.n_s
             ydy  = self._matrices.y0
@@ -234,18 +235,23 @@ class _Model(ABC):
                 ydy[ind_q]  =  q_t[:, 0]
                 ydy[ind_dq] = dq_t[:, 0]
                 D, resi = self.Newmark(t_eval[ind], ydy, ddq_t[:, 0], lamb_t[:, 0])
-                while (jnd < max_step) or (np.linalg.norm(resi) < atol):
+                while (jnd < max_step) and (np.linalg.norm(resi) > atol):
                     delta = - np.linalg.solve(D, resi)
                     delta_q = delta[ind_q]
-                    q_t[:, ind]    += delta_q
-                    dq_t[:, ind]   += delta_q * Gamma_
-                    ddq_t[:, ind]  += delta_q * Beta_
-                    lamb_t[:, ind] += delta[ind_lamb]
-                    jnd += 1
+                    q_t[:, ind]    =   q_t[:, ind].T + delta_q
+                    dq_t[:, ind]   =  dq_t[:, ind].T + delta_q * Gamma_
+                    ddq_t[:, ind]  = ddq_t[:, ind].T + delta_q * Beta_
+                    lamb_t[:, ind] = lamb_t[:, ind].T +  delta[ind_lamb]
                     ydy[ind_q]    =  q_t[:, ind]
                     ydy[ind_dq]   = dq_t[:, ind]
                     D, resi = self.Newmark(t_eval[ind], ydy, ddq_t[:, ind], lamb_t[:, ind])
-            return 1
+                    jnd += 1
+                print(jnd, np.linalg.norm(resi))
+            sol['q_t'] = q_t
+            sol['dq_t'] = dq_t
+            sol['ddq_t'] = ddq_t
+            sol['lamb_t'] = lamb_t
+            return sol
 
 
         else:
