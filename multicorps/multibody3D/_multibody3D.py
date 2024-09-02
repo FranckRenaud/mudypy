@@ -151,6 +151,36 @@ class Model(_Model):
 
         return vecteur, R_f, matrice
 
+    def Newmark(self, t, ydy, ddy, lamb):
+
+        mat = self._matrices.copy()
+
+        # update of matrices A and B
+        for sol, ind in enumerate(self.solids.values()):
+            ind_qs = sol.ind_q
+            ind_dqs = sol.ind_dq
+            ind_quat = ind_qs[3:7]
+            ind_L  = ind_qs[7]
+            quat = ydy[ind_quat]
+            d_quat = ydy[ind_dqs[3:7]]
+            Eq_minus = E_quat_minus(quat)
+            iy_eq = sol.iy @ Eq_minus
+
+            mat.B[ind_quat] = - 8 * E_quat_minus(d_quat).T @ iy_eq @ d_quat
+            mat.B[ind_L] = - (quat @ quat - 1)
+            mat.A[np.ix_(ind_quat, ind_quat)] = 4 * Eq_minus.T @ iy_eq
+            mat.A[ind_quat, ind_L] = 2 * quat
+            Masse = mat.A.copy()
+            mat.A[ind_L, ind_quat] = 2 * quat
+        # Sub-matrices assembly from interactions
+        for i in self.interactions.values():
+            mat = i.Newmark(t, ydy, lamb, mat)
+        # Matrices assembly
+        matrice = np.block([[mat.A - mat.F[:, mat.ind_q] - mat.Gamma * mat.F[:, mat.ind_dq], mat.C.T], [mat.C, mat.ZerC]])
+        vecteur = np.concatenate((Masse @ ddy - mat.B, mat.D))
+
+        return matrice, vecteur
+
     def _result_container(self):
         return Result()
 

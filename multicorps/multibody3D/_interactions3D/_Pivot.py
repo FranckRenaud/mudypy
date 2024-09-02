@@ -198,6 +198,9 @@ class Pivot_1sFix(Interaction):
         matrices.D[ind_c] = p0l1
         return matrices
 
+    def Newmark(self, t, y, lamb, matrices):
+        return self.Static(y, lamb, matrices)
+
     def draw(self):
         pass
 
@@ -515,6 +518,9 @@ class Pivot_2s(Interaction):
         matrices.B[ind_q2[3:]] -= Cbr[:2].T @ lamb_[1:]
         matrices.D[ind_c] = Car[:2] @ p1
         return matrices
+
+    def Newmark(self, t, y, lamb, matrices):
+        return self.Static(y, lamb, matrices)
 
     def draw(self):
         pass

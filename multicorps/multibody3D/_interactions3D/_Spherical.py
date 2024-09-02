@@ -131,6 +131,9 @@ class Spherical_1sFix(Interaction):
         matrices.D[ind_c] = AB
         return matrices
 
+    def Newmark(self, t, y, lamb, matrices):
+        return self.Static(y, lamb, matrices)
+
     def draw(self):
         pass
 
@@ -324,6 +327,9 @@ class Spherical_2s(Interaction):
         matrices.B[ind_q2] -= Cb.T @ lamb_
         matrices.D[ind_c] = AB
         return matrices
+
+    def Newmark(self, t, y, lamb, matrices):
+        return self.Static(y, lamb, matrices)
 
     def draw(self):
         pass
