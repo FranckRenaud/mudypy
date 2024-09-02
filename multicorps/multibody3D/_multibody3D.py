@@ -87,7 +87,7 @@ class Model(_Model):
             iy_eq = sol.iy @ Eq_minus
 
             mat.B[ind_quat] = - 8 * E_quat_minus(d_quat).T @ iy_eq @ d_quat
-            mat.B[ind_L] = - d_quat @ d_quat
+            mat.B[ind_L] = - d_quat @ d_quat - d_quat @ quat * self.param.bmgt_w0 * self.param.bmgt_xi - 0.5 * (quat @ quat - 1) * self.param.bmgt_w0**2
             mat.A[np.ix_(ind_quat,ind_quat)] = 4 * Eq_minus.T @ iy_eq
             mat.A[ind_L,ind_quat] = quat
             mat.A[ind_quat,ind_L] = quat
