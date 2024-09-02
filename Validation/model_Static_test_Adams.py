@@ -43,20 +43,20 @@ def rot_x(ang):
                      [0, np.sin(ang / 180 * pi),  np.cos(ang / 180 * pi)]])
 
 def Make_test(Res_d, Res_s, x, t0, tf, dt, N):
-    Res_s[x] = model.ivp_solve(t0, tf, dt, method='Static', max_step=N, rtol=1e-6)
-    Init = dict()
-    for ind,tag in enumerate(model.solids):
-        Init[x] = model.solids[tag].q_t0[0:7].copy()
-        model.solids[tag].q_t0[0:7] = Res_s[x][8*ind:7+8*ind].copy()
     y = model.ivp_solve(t0, tf, dt)
     Res_d[x] = y.q['S1'][:7, -1]
+    print(y.q['S1'][:,0])
+    Init = dict()
     for ind,tag in enumerate(model.solids):
-        model.solids[tag].q_t0[0:7] = Init[x].copy()
+        Init[tag] = model.solids[tag].q_t0[0:7].copy()
+        #model.solids[tag].q_t0[0:7] = Res_s[x][8*ind:7+8*ind].copy()
+        model.solids[tag].q_t0[0:7] = y.q[tag][:7,-1].copy()
+    Res_s[x] = model.ivp_solve(t0, tf, dt, method='Static', max_step=N, rtol=1e-6)
+    for ind,tag in enumerate(model.solids):
+        model.solids[tag].q_t0[0:7] = Init[tag].copy()
     # Trajectoire : PROVISOIR
-    #fig1, ax1 = y.figure_0_trajectory(fig_title='Trajectoire : ' + x)
-    #y.plot_trajectory(ax1, ["S1"], [['G', 'A1', 'P1', 'P2', 'A2']])
-    #Pnt = model.interactions['Eqd11'].OP_R0
-    #ax1.plot(Pnt[0], Pnt[1], Pnt[2], marker="o", label="OP_R0")
+    fig1, ax1 = y.figure_0_trajectory(fig_title='Trajectoire : ' + x)
+    y.plot_trajectory(ax1, ["S2"], [['G', 'P1', 'P2']])
 
     fig, ax = plt.subplots()
     ax.plot(y.q['S1'][:3, :].T - Res_s[x][:3],'r-')
@@ -139,8 +139,8 @@ tf = 20
 dt = 1e-2
 N = 1000
 
-list_Inter = {"Bush": "Bush", "Sph": "Spherical", "Emb": "Embedding", "Piv": "Pivot", "Eqd": "Equidistance"}
-ddl_locked = {"Bush": 0, "Sph": 3, "Emb": 6, "Piv": 5, "Eqd": 1}
+list_Inter = {"BushNL": "BushNL", "Bush": "Bush", "Sph": "Spherical", "Emb": "Embedding", "Piv": "Pivot", "Eqd": "Equidistance"}
+ddl_locked = {"BushNL": 0, "Bush": 0, "Sph": 3, "Emb": 6, "Piv": 5, "Eqd": 1}
 Names_file   = [ [ "Mesure_" + str(jnd + 1) + "S_" + list_Inter[x] + ".tab" for x in list_Inter] for jnd in range(2)]
 Names_test   = [ [ str(jnd + 1) + " Solide - Full Bushing" for x in list_Inter] for jnd in range(2)]
 
@@ -155,35 +155,57 @@ for jnd in range(2):
 
 Names_test = Names_test[0] + Names_test[1]
 
-# Test 1: 1 Solide - Full Bushing
-model.add_interaction("Bushing_F_1sFix", tag_I="Bush11", label="Bushing 11", tag_S="S1", tag_F="A1", OP_R0=pts.A1.copy(), k=100.0, c=10.0)
-model.add_interaction("Bushing_M_1sFix", tag_I="Bush12", label="Bushing 12", tag_S="S1", tag_F="A1", OP_R0=pts.A1.copy(), k=0.0, c=0.5)
+###############################################################################
+#------------------------1 Solides -------------------------------------------#
+###############################################################################
+
+# Test 1: 1 Solide - Full Bushing Non-Lin
+raidNL_F = {'x_dep':[-1,1],'x_F':[-100,100],'y_dep':[-1,1],'y_F':[-100,100],'z_dep':[-1,1],'z_F':[-100,100]}
+amorNL_F = {'x_dep':[-1,1],'x_F':[-10,10],'y_dep':[-1,1],'y_F':[-10,10],'z_dep':[-1,1],'z_F':[-10,10]}
+raidNL_M = {'x_dep':[-1,1],'x_F':[-5,5],'y_dep':[-1,1],'y_F':[-5,5],'z_dep':[-1,1],'z_F':[-5,5]}
+amorNL_M = {'x_dep':[-1,1],'x_F':[-0.5,0.5],'y_dep':[-1,1],'y_F':[-0.5,0.5],'z_dep':[-1,1],'z_F':[-0.5,0.5]}
+model.add_interaction("BushingNL_F_1sFix", tag_I="Bush11", label="Bushing 11", tag_S="S1", tag_F="A1", OP_R0=pts.A1.copy(), k=raidNL_F, c=amorNL_F)
+model.add_interaction("BushingNL_M_1sFix", tag_I="Bush12", label="Bushing 12", tag_S="S1", tag_F="A1", k=raidNL_M, c=amorNL_M)
 ##Results_dyn, Results_sta = Make_test(Results_dyn, Results_sta, Names_test[0], t0, tf, dt, N)
 
-# Test 2: 1 Solide - Full Bushing + Spherical
-model.interactions['Bush11'].k, model.interactions['Bush12'].k = 0, 0
-model.add_interaction("Spherical_1sFix", tag_I="Sph11", label="Spherical 11", tag_S="S1", tag_F="A2", OP_R0=pts.A2.copy())
+# Test 2: 1 Solide - Full Bushing Lin
+del model.interactions['Bush11'], model.interactions['Bush12']
+model.add_interaction("Bushing_F_1sFix", tag_I="Bush11", label="Bushing 11", tag_S="S1", tag_F="A1", OP_R0=pts.A1.copy(), k=100.0, c=10.0)
+model.add_interaction("Bushing_M_1sFix", tag_I="Bush12", label="Bushing 12", tag_S="S1", tag_F="A1", k=5.0, c=0.5)
 ##Results_dyn, Results_sta = Make_test(Results_dyn, Results_sta, Names_test[1], t0, tf, dt, N)
 
-# Test 3: 1 Solide - Full Bushing + Embedding
-del model.interactions['Sph11']
-model.add_interaction("Embedding_1sFix", tag_I="Emb11", label="Embedding 11", tag_S="S1", tag_F="A2", OP_R0=pts.A2.copy(), R_R0L=Rot_loc011.copy())
+# Test 3: 1 Solide - Full Bushing + Spherical
+model.interactions['Bush11'].k, model.interactions['Bush12'].k = 0, 0
+model.add_interaction("Spherical_1sFix", tag_I="Sph11", label="Spherical 11", tag_S="S1", tag_F="A2", OP_R0=pts.A2.copy())
 ##Results_dyn, Results_sta = Make_test(Results_dyn, Results_sta, Names_test[2], t0, tf, dt, N)
 
-# Test 4: 1 Solide - Full Bushing + Pivot
-del model.interactions['Emb11']
-model.add_interaction("Pivot_1sFix", tag_I="Piv11", label="Pivot 11", tag_S="S1", tag_F="A2", OP_R0=pts.A2.copy(), R_R0L=Rot_loc011.copy())
+# Test 4: 1 Solide - Full Bushing + Embedding
+del model.interactions['Sph11']
+model.add_interaction("Embedding_1sFix", tag_I="Emb11", label="Embedding 11", tag_S="S1", tag_F="A2", OP_R0=pts.A2.copy(), R_R0L=Rot_loc011.copy())
 ##Results_dyn, Results_sta = Make_test(Results_dyn, Results_sta, Names_test[3], t0, tf, dt, N)
 
+# Test 5: 1 Solide - Full Bushing + Pivot
+del model.interactions['Emb11']
+model.add_interaction("Pivot_1sFix", tag_I="Piv11", label="Pivot 11", tag_S="S1", tag_F="A2", OP_R0=pts.A2.copy(), R_R0L=Rot_loc011.copy())
+##Results_dyn, Results_sta = Make_test(Results_dyn, Results_sta, Names_test[4], t0, tf, dt, N)
 
-# Test 5: 1 Solide - Full Bushing + Equidistance
+
+# Test 6: 1 Solide - Full Bushing + Equidistance
 del model.interactions['Piv11']
 del model.solids['S1'].frames['A2']
 model.add_frame(tag_S="S1", tag_F="A2", label="A2", P_t0=pts.A2_Eq, u=Rot_loc011[0, :].copy(), v=Rot_loc011[1, :].copy())
 model.add_interaction("Equidistance_1sFix", tag_I="Eqd11", label="Equidistance 11", tag_S="S1", tag_F="A2", OP_R0=pts.A2.copy(), dist=np.linalg.norm(pts.A2 - pts.A2_Eq))
-##Results_dyn, Results_sta = Make_test(Results_dyn, Results_sta, Names_test[4], t0, tf, dt, N)
+##Results_dyn, Results_sta = Make_test(Results_dyn, Results_sta, Names_test[5], t0, tf, dt, N)
 
-# Test 6: 2 Solide - Full Bushing - Full Bushing
+###############################################################################
+#------------------------2 Solides -------------------------------------------#
+###############################################################################
+
+# Test 7: 2 Solide - Full Bushing - Full Bushing Non-Lin
+raidNL_F = {'x_dep':[-1,1],'x_F':[-200,200],'y_dep':[-1,1],'y_F':[-200,200],'z_dep':[-1,1],'z_F':[-200,200]}
+amorNL_F = {'x_dep':[-1,1],'x_F':[-10,10],'y_dep':[-1,1],'y_F':[-10,10],'z_dep':[-1,1],'z_F':[-10,10]}
+raidNL_M = {'x_dep':[-1,1],'x_F':[-10,10],'y_dep':[-1,1],'y_F':[-10,10],'z_dep':[-1,1],'z_F':[-10,10]}
+amorNL_M = {'x_dep':[-1,1],'x_F':[-0.5,0.5],'y_dep':[-1,1],'y_F':[-0.5,0.5],'z_dep':[-1,1],'z_F':[-0.5,0.5]}
 model.interactions['Bush11'].k, model.interactions['Bush12'].k = 100, 10
 model.add_solid(tag_S="S2", label="Solid 2", m=1.2, iy=0.02 * np.eye(3),
                 G_t0=pts.G2, u=Rot2[0, :].copy(), v=Rot2[1, :].copy(), dq_t0=V_t0.copy())
@@ -193,31 +215,38 @@ model.add_frame(tag_S="S2", tag_F="P2", label="P2", P_t0=pts.P2.copy(), u=Rot_lo
 del model.interactions['Eqd11']
 del model.solids['S1'].frames['A2']
 model.add_frame(tag_S="S1", tag_F="A2", label="A2", P_t0=pts.A2.copy(), u=Rot_loc011[0, :].copy(), v=Rot_loc011[1, :].copy())
+model.add_interaction("BushingNL_F_2s", tag_I="Bush21", label="Bushing 21", tag_S=["S1", "S2"], tag_F=["P1", "P1"], k=raidNL_F, c=amorNL_F)
+model.add_interaction("BushingNL_M_2s", tag_I="Bush22", label="Bushing 22", tag_S=["S1", "S2"], tag_F=["P1", "P1"], k=raidNL_M, c=amorNL_M)
+#Results_dyn, Results_sta = Make_test(Results_dyn, Results_sta, Names_test[6], t0, tf, dt, N)
+
+# Test 8: 2 Solide - Full Bushing - Full Bushing Lin
+del model.interactions['Bush21'], model.interactions['Bush22']
+model.add_frame(tag_S="S1", tag_F="A2", label="A2", P_t0=pts.A2.copy(), u=Rot_loc011[0, :].copy(), v=Rot_loc011[1, :].copy())
 model.add_interaction("Bushing_F_2s", tag_I="Bush21", label="Bushing 21", tag_S=["S1", "S2"], tag_F=["P1", "P1"], k=200.0, c=10.0)
 model.add_interaction("Bushing_M_2s", tag_I="Bush22", label="Bushing 22", tag_S=["S1", "S2"], tag_F=["P1", "P1"], k=10.0, c=0.5)
-##Results_dyn, Results_sta = Make_test(Results_dyn, Results_sta, Names_test[5], t0, tf, dt, N)
+#Results_dyn, Results_sta = Make_test(Results_dyn, Results_sta, Names_test[7], t0, tf, dt, N)
 
-# Test 7: 2 Solide - Full Bushing - Full Bushing + Spherical
+# Test 9: 2 Solide - Full Bushing - Full Bushing + Spherical
 model.interactions['Bush21'].k, model.interactions['Bush22'].k = 0, 0
 model.add_interaction("Spherical_2s", tag_I="Sph21", label="Spherical 21", tag_S=["S1", "S2"], tag_F=["P2", "P2"])
-##Results_dyn, Results_sta = Make_test(Results_dyn, Results_sta, Names_test[6], t0, tf, dt, N)
-
-# Test 8: 2 Solide - Full Bushing - Full Bushing + Embedding
-del model.interactions['Sph21']
-model.add_interaction("Embedding_2s", tag_I="Emb21", label="Embedding 21", tag_S=["S1", "S2"], tag_F=["P2", "P2"])
-##Results_dyn, Results_sta = Make_test(Results_dyn, Results_sta, Names_test[7], t0, tf, dt, N)
-
-# Test 9: 2 Solide - Full Bushing - Full Bushing + Pivot
-del model.interactions['Emb21']
-model.add_interaction("Pivot_2s", tag_I="Piv21", label="Pivot 21", tag_S=["S1", "S2"], tag_F=["P2", "P2"])
 ##Results_dyn, Results_sta = Make_test(Results_dyn, Results_sta, Names_test[8], t0, tf, dt, N)
 
-# Test 10: 2 Solide - Full Bushing - Full Bushing + Equidistance
+# Test 10: 2 Solide - Full Bushing - Full Bushing + Embedding
+del model.interactions['Sph21']
+model.add_interaction("Embedding_2s", tag_I="Emb21", label="Embedding 21", tag_S=["S1", "S2"], tag_F=["P2", "P2"])
+##Results_dyn, Results_sta = Make_test(Results_dyn, Results_sta, Names_test[9], t0, tf, dt, N)
+
+# Test 11: 2 Solide - Full Bushing - Full Bushing + Pivot
+del model.interactions['Emb21']
+model.add_interaction("Pivot_2s", tag_I="Piv21", label="Pivot 21", tag_S=["S1", "S2"], tag_F=["P2", "P2"])
+##Results_dyn, Results_sta = Make_test(Results_dyn, Results_sta, Names_test[10], t0, tf, dt, N)
+
+# Test 12: 2 Solide - Full Bushing - Full Bushing + Equidistance
 del model.interactions['Piv21']
 del model.solids['S1'].frames['P2']
 model.add_frame(tag_S="S1", tag_F="P2", label="P2", P_t0=pts.P2_Eq, u=Rot_loc121[0, :].copy(), v=Rot_loc121[1, :].copy())
 model.add_interaction("Equidistance_2s", tag_I="Eqd21", label="Equidistance 21", tag_S=["S1", "S2"], tag_F=["P2", "P2"], dist=np.linalg.norm(pts.P2 - pts.P2_Eq))
-##Results_dyn, Results_sta = Make_test(Results_dyn, Results_sta, Names_test[9], t0, tf, dt, N)
+##Results_dyn, Results_sta = Make_test(Results_dyn, Results_sta, Names_test[11], t0, tf, dt, N)
 
 f_path    = os.path.abspath("model_complet_test_Adams")
 dir_path  = os.path.dirname(f_path)
