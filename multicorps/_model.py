@@ -199,8 +199,10 @@ class _Model(ABC):
             # Parameters for time integration
             Gamma  = 0.5
             Beta   = 0.25
-            Beta_  = 1 / (Beta * dt**2)
-            Gamma_ = Gamma / (dt * Beta)
+            self._matrices.Beta  = 1 / (Beta * dt**2)
+            self._matrices.Gamma = Gamma / (dt * Beta)
+            Beta_  = self._matrices.Beta
+            Gamma_ = self._matrices.Gamma
             n_q = self.info.n_q
 
             ind_q    = []

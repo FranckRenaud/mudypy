@@ -175,7 +175,7 @@ class Model(_Model):
         for i in self.interactions.values():
             mat = i.Newmark(t, ydy, lamb, mat)
         # Matrices assembly
-        matrice = np.block([[mat.A, mat.C.T], [mat.C, mat.ZerC]])
+        matrice = np.block([[mat.A - mat.F[:, mat.ind_q] - mat.Gamma * mat.F[:, mat.ind_dq], mat.C.T], [mat.C, mat.ZerC]])
         vecteur = np.concatenate((Masse @ ddy - mat.B, mat.D))
 
         return matrice, vecteur
