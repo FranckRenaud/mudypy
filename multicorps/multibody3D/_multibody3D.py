@@ -125,7 +125,6 @@ class Model(_Model):
     def Static(self, y):        
         mat = self._matrices.copy()
         mat.A *= 0
-        mat.N = np.size(mat.ind_q)
         # update of matrices A and B
         for sol in self.solids.values():
             ind_qs = sol.ind_q
