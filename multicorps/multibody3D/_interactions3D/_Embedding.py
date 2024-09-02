@@ -169,7 +169,7 @@ class Embedding_1sFix(Interaction):
         matrices.I[np.ix_(ind_c, ind_dq1[3:])] = -self.bmgt_2xiw0 * C1r
         return matrices
 
-    def Static(self, y, matrices):
+    def Static(self, y, lamb, matrices):
         # Vector AB = 0
         # with A the point defined by tag_F in Solid tag_S
         # with B the fixed point in the galilean frame
@@ -179,28 +179,28 @@ class Embedding_1sFix(Interaction):
         q1  = y[ind_q1]
         GP_Rs1 = self.GP_Rs1
 
-        Lamb = y[ind_c + matrices.N]
+        lamb_ = lamb[ind_c]
 
         # Acceleration terms
         C1 = transformation_v_3D(q1, GP_Rs1)
         AB = position(q1, GP_Rs1) - self.OP_R0
 
         # Matrix assembly
-        matrices.A[np.ix_(ind_q1, ind_q1)] += jac_transformation_f_3D(Lamb, zer3.copy(), GP_Rs1)
+        matrices.A[np.ix_(ind_q1, ind_q1)] -= jac_transformation_f_3D(lamb_, zer3.copy(), GP_Rs1)
         matrices.C[np.ix_(ind_c, ind_q1)]  = C1.copy()
-        matrices.B[ind_q1] += C1.T @ Lamb
+        matrices.B[ind_q1] -= C1.T @ lamb_
         matrices.D[ind_c] = AB
 
         # Rotations :
         ind_c = self.ind_c[3:]
-        Lamb = y[ind_c + matrices.N]
+        lamb_ = lamb[ind_c]
 
         C1    = quat_minus(self.qs1l1)[1:]
         p0l1  = C1 @ q1[3:] - self.qs0l0[1:]
 
         # Matrix assembly
         matrices.C[np.ix_(ind_c, ind_q1[3:])]  = C1.copy()
-        matrices.B[ind_q1[3:]] += C1.T @ Lamb
+        matrices.B[ind_q1[3:]] -= C1.T @ lamb_
         matrices.D[ind_c] = p0l1
         return matrices
 
@@ -444,7 +444,7 @@ class Embedding_2s(Interaction):
         return matrices
 
 
-    def Static(self, y, matrices):
+    def Static(self, y, lamb, matrices):
         # Vector AB = 0
         # with A the point defined by tag_F in Solid tag_S
         # with B the fixed point in the galilean frame
@@ -458,7 +458,7 @@ class Embedding_2s(Interaction):
         GP_Rs2 = self.GP_Rs2
 
         ind_c = self.ind_c[:3]
-        Lamb = y[ind_c + matrices.N]
+        lamb_ = lamb[ind_c]
 
         # Acceleration terms
         Ca = - transformation_v_3D(q1, GP_Rs1)
@@ -468,19 +468,19 @@ class Embedding_2s(Interaction):
         AB = position(q2, GP_Rs2) - position(q1, GP_Rs1)
 
         # Matrix assembly
-        matrices.A[np.ix_(ind_q1, ind_q1)] -= jac_transformation_f_3D(Lamb, zer3.copy(), GP_Rs1)
-        matrices.A[np.ix_(ind_q2, ind_q2)] += jac_transformation_f_3D(Lamb, zer3.copy(), GP_Rs2)
+        matrices.A[np.ix_(ind_q1, ind_q1)] += jac_transformation_f_3D(lamb_, zer3.copy(), GP_Rs1)
+        matrices.A[np.ix_(ind_q2, ind_q2)] -= jac_transformation_f_3D(lamb_, zer3.copy(), GP_Rs2)
         matrices.C[np.ix_(ind_c, ind_q1)] = Ca
         matrices.C[np.ix_(ind_c, ind_q2)] = Cb
-        matrices.B[ind_q1] += Ca.T @ Lamb
-        matrices.B[ind_q2] += Cb.T @ Lamb
+        matrices.B[ind_q1] -= Ca.T @ lamb_
+        matrices.B[ind_q2] -= Cb.T @ lamb_
         matrices.D[ind_c] = AB
 
         # Rotations :
         ind_c = self.ind_c[3:]
         p1    = q1[3:]
         p2    = q2[3:]
-        Lamb  = y[ind_c + matrices.N]
+        lamb_  = lamb[ind_c]
 
         Ca   = - quat_minus(self.qs1l1)
         Cb   =   quat_minus(self.qs2l2)
@@ -488,8 +488,8 @@ class Embedding_2s(Interaction):
         # Matrix assembly
         matrices.C[np.ix_(ind_c, ind_q1[3:])]  = Ca[1:]
         matrices.C[np.ix_(ind_c, ind_q2[3:])]  = Cb[1:]
-        matrices.B[ind_q1[3:]] += Ca[1:].T @ Lamb
-        matrices.B[ind_q2[3:]] += Cb[1:].T @ Lamb
+        matrices.B[ind_q1[3:]] -= Ca[1:].T @ lamb_
+        matrices.B[ind_q2[3:]] -= Cb[1:].T @ lamb_
         matrices.D[ind_c] = Cb[1:,:] @ p2 + Ca[1:,:] @ p1
         return matrices
 

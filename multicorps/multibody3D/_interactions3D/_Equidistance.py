@@ -156,7 +156,7 @@ class Equidistance_1sFix(Interaction):
         return matrices
 
 
-    def Static(self, y, matrices):
+    def Static(self, y, lamb, matrices):
         # Vector AB = 0
         # with A the point defined by tag_F in Solid tag_S
         # with B the fixed point in the galilean frame
@@ -164,7 +164,7 @@ class Equidistance_1sFix(Interaction):
         ind_c  = self.ind_c
 
         q  = y[ind_q1]
-        Lamb = y[ind_c + matrices.N]
+        lamb_ = lamb[ind_c]
 
         GP_Rs1 = self.GP_Rs1
 
@@ -173,10 +173,10 @@ class Equidistance_1sFix(Interaction):
         Ca = -2 * AB @ transformation_v_3D(q, GP_Rs1)
 
         # Matrix assembly
-        matrices.A[np.ix_(ind_q1, ind_q1)] += 2 * Lamb * ( Tf_v_3D_q.T @ Tf_v_3D_q - jac_transformation_f_3D(AB, zer3.copy(), GP_Rs1))
+        matrices.A[np.ix_(ind_q1, ind_q1)] -= 2 * lamb_ * ( Tf_v_3D_q.T @ Tf_v_3D_q - jac_transformation_f_3D(AB, zer3.copy(), GP_Rs1))
         matrices.C[np.ix_(ind_c, ind_q1)]  = Ca
-        matrices.B[ind_q1] += Ca * Lamb
-        matrices.D[ind_c] = (AB @ AB - self.dist2)
+        matrices.B[ind_q1] -= Ca * lamb_
+        matrices.D[ind_c] = AB @ AB - self.dist2
         return matrices
 
     def draw(self):
@@ -416,7 +416,7 @@ class Equidistance_2s(Interaction):
         matrices.I[np.ix_(ind_c, ind_dq2)] = - self.bmgt_2xiw0 * C2 - 2 * dg_q2
         return matrices
 
-    def Static(self, y, matrices):
+    def Static(self, y, lamb, matrices):
         # Vector AB = 0
         # with A the point defined by tag_F in Solid tag_S[1]
         # with B the point defined by tag_F in Solid tag_S[2]
@@ -426,7 +426,7 @@ class Equidistance_2s(Interaction):
 
         q1  = y[ind_q1]
         q2  = y[ind_q2]
-        Lamb = y[ind_c + matrices.N]
+        lamb_ = lamb[ind_c]
 
         GP_Rs1 = self.GP_Rs1
         GP_Rs2 = self.GP_Rs2
@@ -438,12 +438,12 @@ class Equidistance_2s(Interaction):
         Tf_v_3D_q2          = transformation_v_3D(q2, GP_Rs2)
 
         # Matrix assembly
-        matrices.A[np.ix_(ind_q1, ind_q1)] += 2 * Lamb * ( Tf_v_3D_q1.T @ Tf_v_3D_q1 - jac_transformation_f_3D(AB, zer3.copy(), GP_Rs1))
-        matrices.A[np.ix_(ind_q2, ind_q2)] += 2 * Lamb * ( Tf_v_3D_q2.T @ Tf_v_3D_q2 + jac_transformation_f_3D(AB, zer3.copy(), GP_Rs2))
+        matrices.A[np.ix_(ind_q1, ind_q1)] -= 2 * lamb_ * ( Tf_v_3D_q1.T @ Tf_v_3D_q1 - jac_transformation_f_3D(AB, zer3.copy(), GP_Rs1))
+        matrices.A[np.ix_(ind_q2, ind_q2)] -= 2 * lamb_ * ( Tf_v_3D_q2.T @ Tf_v_3D_q2 + jac_transformation_f_3D(AB, zer3.copy(), GP_Rs2))
         matrices.C[np.ix_(ind_c, ind_q1)] = Ca
         matrices.C[np.ix_(ind_c, ind_q2)] = Cb
-        matrices.B[ind_q1] += Ca * Lamb
-        matrices.B[ind_q2] += Cb * Lamb
+        matrices.B[ind_q1] -= Ca * lamb_
+        matrices.B[ind_q2] -= Cb * lamb_
         matrices.D[ind_c] = AB @ AB - self.dist2
         return matrices
 
