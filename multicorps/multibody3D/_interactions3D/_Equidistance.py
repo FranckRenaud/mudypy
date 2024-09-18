@@ -82,10 +82,13 @@ class Equidistance_1sFix(Interaction):
         # Position and Velocity term d_AB
         AB   = position(q1, GP_Rs1) - self.OP_R0
         d_AB = velocity(q1, dq1, GP_Rs1)
+        # Residu
+        r   = (AB @ AB)**0.5
+        dr = AB @ d_AB / r
         # Acceleration terms
-        C1 = 2 * AB @ transformation_v_3D(q1, GP_Rs1)
-        D  = 2 * AB @ khi_2(dp1, GP_Rs1) @ dp1 + 2 * d_AB @ d_AB
-        W  = self.bmgt_2xiw0 * 2 * AB @ d_AB + self.bmgt_w02 * (AB @ AB - self.dist2)
+        C1 = AB @ transformation_v_3D(q1, GP_Rs1) / r
+        D  = (AB @ khi_2(dp1, GP_Rs1) @ dp1 + d_AB @ d_AB - dr**2) / r
+        W  = self.bmgt_2xiw0 * dr + self.bmgt_w02 * (r - self.dist2**0.5)
 
         # Matrix assembly
         matrices.C[np.ix_(ind_c, ind_q1)] = C1
@@ -141,14 +144,23 @@ class Equidistance_1sFix(Interaction):
         d2_AB_dq        = jac_transformation_a_3D(dq1, GP_Rs1)
         D2_AB_q         = jac_transformation_a_3D(d2q1, GP_Rs1)
 
-        C1   = 2 * AB @ AB_q
-        D_q  = 4 * d_AB @ d2_AB_dq + 2 * (khi_2(dp1, GP_Rs1) @ dp1).T @ AB_q
-        dg_q = 2 * (d_AB @ AB_q + AB @ d2_AB_dq)
+        # Residu
+        r   = (AB @ AB)**0.5
+        dr  = AB @ d_AB / r
+        ddr = (AB @ khi_2(dp1, GP_Rs1) @ dp1 + d_AB @ d_AB - dr**2) / r
+
+        C1  = (AB @ AB_q / r)
+        C1.shape = (1, 7)
+        dg_q = (d_AB @ AB_q + AB @ d2_AB_dq - dr * C1) / r
+        D_q = (2 * d_AB @ d2_AB_dq + (khi_2(dp1, GP_Rs1) @ dp1).T @ AB_q
+               - 2 * dr * dg_q - ddr * C1) / r
 
         # Matrix assembly
-        matrices.G[np.ix_(ind_q1, ind_q1)] += 2 * lamb * ( AB_q.T @ AB_q
-                            + jac_transformation_f_3D(AB, zer3.copy(), GP_Rs1))
-        matrices.H[np.ix_(ind_c, ind_q1)]  = 2 * (AB_q @ d2q1).T @ AB_q + 2 * AB.T @ D2_AB_q
+        matrices.G[np.ix_(ind_q1, ind_q1)] += lamb * ( AB_q.T @ AB_q
+                    + jac_transformation_f_3D(AB, zer3.copy(), GP_Rs1)
+                    - C1.T @ C1) / r
+        matrices.H[np.ix_(ind_c, ind_q1)]  = ((AB_q @ d2q1).T @ AB_q
+                + AB.T @ D2_AB_q - C1 @ d2q1 * C1) / r
         matrices.I[np.ix_(ind_c, ind_q1)]  = - self.bmgt_w02 * C1 - self.bmgt_2xiw0 * dg_q - D_q
         matrices.I[np.ix_(ind_c, ind_dq1)] = - self.bmgt_2xiw0 * C1 - 2 * dg_q
         return matrices
@@ -166,15 +178,20 @@ class Equidistance_1sFix(Interaction):
 
         GP_Rs1 = self.GP_Rs1
 
-        AB   = self.OP_R0 - position(q, GP_Rs1)
-        Tf_v_3D_q = transformation_v_3D(q, GP_Rs1)
-        Ca = -2 * AB @ transformation_v_3D(q, GP_Rs1)
+        AB   = position(q, GP_Rs1) - self.OP_R0
+        AB_q = transformation_v_3D(q, GP_Rs1)
+        # Residu
+        r   = (AB @ AB)**0.5
+        C1  = (AB @ AB_q / r)
 
         # Matrix assembly
-        matrices.A[np.ix_(ind_q1, ind_q1)] -= 2 * lamb_ * ( Tf_v_3D_q.T @ Tf_v_3D_q - jac_transformation_f_3D(AB, zer3.copy(), GP_Rs1))
-        matrices.C[np.ix_(ind_c, ind_q1)]  = Ca
-        matrices.B[ind_q1] -= Ca * lamb_
-        matrices.D[ind_c] = AB @ AB - self.dist2
+        matrices.C[np.ix_(ind_c, ind_q1)]  = C1
+        matrices.B[ind_q1] -= C1.T * lamb_
+        matrices.D[ind_c] = r - self.dist2**0.5
+        C1.shape = (1, 7)
+        matrices.A[np.ix_(ind_q1, ind_q1)] -= lamb * ( AB_q.T @ AB_q
+                    + jac_transformation_f_3D(AB, zer3.copy(), GP_Rs1)
+                                - C1.T @ C1) / r
         return matrices
 
     def Newmark(self, t, y, lamb, matrices):
