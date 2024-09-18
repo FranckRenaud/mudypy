@@ -184,15 +184,15 @@ class Model(_Model):
             mat.A[ind_quat, ind_L]            = 2 * quat
             mat.A[ind_L, ind_quat]            = 2 * quat
             mat.B[ind_qqs]  += - mat.A[np.ix_(ind_qqs, ind_qs)] @ ddy[ind_qs]
-            #mat.B[ind_quat] += - 8 * Edq_minus.T @ iy_eq @ d_quat
+            mat.B[ind_quat] += - 8 * Edq_minus.T @ iy_eq @ d_quat
             mat.B[ind_L]     = - (quat @ quat - 1)
 
             mat.A[np.ix_(ind_qqs, ind_qqs)] *= Beta_
             mat.A[np.ix_(ind_quat, ind_quat)] += \
                 + 2 * lamb_ * I_4 \
                 - 4 * iy_eq.T @ Eddq_minus + 4 * quat_minus(J2) \
-            #    - 8 * Edq_minus.T @  idy_eq \
-            #    + 8 * Gamma_ * (Edq_minus.T @ iy_eq + quat_minus(J1))
+                - 8 * Edq_minus.T @  idy_eq \
+                + 8 * Gamma_ * (Edq_minus.T @ iy_eq + quat_minus(J1))
         # Sub-matrices assembly from interactions
         for i in self.interactions.values():
             mat = i.Newmark(t, ydy, lamb, mat)
