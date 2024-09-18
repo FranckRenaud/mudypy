@@ -171,7 +171,7 @@ class Equidistance_1sFix(Interaction):
         Ca = -2 * AB @ transformation_v_3D(q, GP_Rs1)
 
         # Matrix assembly
-        matrices.A[np.ix_(ind_q1, ind_q1)] -= 2 * lamb_ * ( Tf_v_3D_q.T @ Tf_v_3D_q - jac_transformation_f_3D(AB, zer3.copy(), GP_Rs1))
+        matrices.F[np.ix_(ind_q1, ind_q1)] -= 2 * lamb_ * ( Tf_v_3D_q.T @ Tf_v_3D_q - jac_transformation_f_3D(AB, zer3.copy(), GP_Rs1))
         matrices.C[np.ix_(ind_c, ind_q1)]  = Ca
         matrices.B[ind_q1] -= Ca * lamb_
         matrices.D[ind_c] = AB @ AB - self.dist2
@@ -435,8 +435,8 @@ class Equidistance_2s(Interaction):
         Tf_v_3D_q2          = transformation_v_3D(q2, GP_Rs2)
 
         # Matrix assembly
-        matrices.A[np.ix_(ind_q1, ind_q1)] -= 2 * lamb_ * ( Tf_v_3D_q1.T @ Tf_v_3D_q1 - jac_transformation_f_3D(AB, zer3.copy(), GP_Rs1))
-        matrices.A[np.ix_(ind_q2, ind_q2)] -= 2 * lamb_ * ( Tf_v_3D_q2.T @ Tf_v_3D_q2 + jac_transformation_f_3D(AB, zer3.copy(), GP_Rs2))
+        matrices.F[np.ix_(ind_q1, ind_q1)] -= 2 * lamb_ * ( Tf_v_3D_q1.T @ Tf_v_3D_q1 - jac_transformation_f_3D(AB, zer3.copy(), GP_Rs1))
+        matrices.F[np.ix_(ind_q2, ind_q2)] -= 2 * lamb_ * ( Tf_v_3D_q2.T @ Tf_v_3D_q2 + jac_transformation_f_3D(AB, zer3.copy(), GP_Rs2))
         matrices.C[np.ix_(ind_c, ind_q1)] = Ca
         matrices.C[np.ix_(ind_c, ind_q2)] = Cb
         matrices.B[ind_q1] -= Ca * lamb_
