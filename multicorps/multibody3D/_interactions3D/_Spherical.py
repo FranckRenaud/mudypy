@@ -124,7 +124,7 @@ class Spherical_1sFix(Interaction):
         AB   = self.OP_R0 - position(q, GP_Rs1)
 
         # Matrix assembly
-        matrices.A[np.ix_(ind_q1, ind_q1)] += jac_transformation_f_3D(lamb_, zer3.copy(), GP_Rs1)
+        matrices.F[np.ix_(ind_q1, ind_q1)] += jac_transformation_f_3D(lamb_, zer3.copy(), GP_Rs1)
         matrices.C[np.ix_(ind_c, ind_q1)]  = Ca
         matrices.B[ind_q1] -= Ca.T @ lamb_
         matrices.D[ind_c] = AB
@@ -316,8 +316,8 @@ class Spherical_2s(Interaction):
         AB = position(q2, GP_Rs2) - position(q1, GP_Rs1)
 
         # Matrix assembly
-        matrices.A[np.ix_(ind_q1, ind_q1)] += jac_transformation_f_3D(lamb_, zer3.copy(), GP_Rs1)
-        matrices.A[np.ix_(ind_q2, ind_q2)] -= jac_transformation_f_3D(lamb_, zer3.copy(), GP_Rs2)
+        matrices.F[np.ix_(ind_q1, ind_q1)] += jac_transformation_f_3D(lamb_, zer3.copy(), GP_Rs1)
+        matrices.F[np.ix_(ind_q2, ind_q2)] -= jac_transformation_f_3D(lamb_, zer3.copy(), GP_Rs2)
         matrices.C[np.ix_(ind_c, ind_q1)] = Ca
         matrices.C[np.ix_(ind_c, ind_q2)] = Cb
         matrices.B[ind_q1] -= Ca.T @ lamb_

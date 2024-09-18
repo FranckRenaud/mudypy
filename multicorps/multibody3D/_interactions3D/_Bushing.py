@@ -189,10 +189,10 @@ class Bushing_F_2s(Interaction):
         # Matrix assembly
         matrices.B[ind_q1] += P1
         matrices.B[ind_q2] += P2
-        matrices.A[np.ix_(ind_q1, ind_q1)]  += P1_q1
-        matrices.A[np.ix_(ind_q1, ind_q2)]  += P1_q2
-        matrices.A[np.ix_(ind_q2, ind_q1)]  += P2_q1
-        matrices.A[np.ix_(ind_q2, ind_q2)]  += P2_q2
+        matrices.F[np.ix_(ind_q1, ind_q1)]  += P1_q1
+        matrices.F[np.ix_(ind_q1, ind_q2)]  += P1_q2
+        matrices.F[np.ix_(ind_q2, ind_q1)]  += P2_q1
+        matrices.F[np.ix_(ind_q2, ind_q2)]  += P2_q2
         return matrices
 
     def Newmark(self, t, y, lamb, matrices):
@@ -482,10 +482,10 @@ class Bushing_M_2s(Interaction):
         # Matrix assembly
         matrices.B[ind_q1] += P1
         matrices.B[ind_q2] += P2
-        matrices.A[np.ix_(ind_q1, ind_q1)]  += P1_q1
-        matrices.A[np.ix_(ind_q1, ind_q2[3:])]  += P1_q2
-        matrices.A[np.ix_(ind_q2, ind_q1[3:])]  += P2_q1
-        matrices.A[np.ix_(ind_q2, ind_q2)]  += P2_q2
+        matrices.F[np.ix_(ind_q1, ind_q1)]  += P1_q1
+        matrices.F[np.ix_(ind_q1, ind_q2[3:])]  += P1_q2
+        matrices.F[np.ix_(ind_q2, ind_q1[3:])]  += P2_q1
+        matrices.F[np.ix_(ind_q2, ind_q2)]  += P2_q2
         return matrices
 
     def Newmark(self, t, y, lamb, matrices):
@@ -709,7 +709,7 @@ class Bushing_F_1sFix(Interaction):                                             
 
         # Matrix assembly
         matrices.B[ind_q1] += P1
-        matrices.A[np.ix_(ind_q1, ind_q1)]  += P1_q1
+        matrices.F[np.ix_(ind_q1, ind_q1)]  += P1_q1
         return matrices
 
     def Newmark(self, t, y, lamb, matrices):
@@ -893,7 +893,7 @@ class Bushing_M_1sFix(Interaction):
 
         # Matrix assembly
         matrices.B[ind_q1] += P1
-        matrices.A[np.ix_(ind_q1, ind_q1)]  += P1_q1
+        matrices.F[np.ix_(ind_q1, ind_q1)]  += P1_q1
         return matrices
 
     def Newmark(self, t, y, lamb, matrices):
