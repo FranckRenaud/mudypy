@@ -8,7 +8,8 @@ Created on Tue Oct 24 00:48:35 2023
 import numpy as np
 import matplotlib.pyplot as plt
     # 3D
-from ._utils3D import zer3, I_4, zer33, zer8, rotation, rotation_inv, E_quat_minus, print_progress, position, velocity, acceleration       ## MODIF
+from ._utils3D import zer3, zer4, I_4, zer33, zer8, rotation, rotation_inv \
+    , E_quat_minus, print_progress, position, velocity, acceleration, quat_minus
 from ._solid3D import Solid
 from ._interaction3D import interaction_factory
 from .._model import _Model, _Result # marche pour 2D et 3D a priori
@@ -124,6 +125,7 @@ class Model(_Model):
 
     def Static(self, y):        
         mat = self._matrices.copy()
+        mat.F  = np.zeros((self.info.n_q, self.info.n_q))
         mat.A *= 0
         # update of matrices A and B
         for sol in self.solids.values():
@@ -146,7 +148,7 @@ class Model(_Model):
         for i in self.interactions.values():
             mat = i.Static(Y, Lamb, mat)
         # Matrices assembly
-        matrice = np.block([[mat.A, -mat.C.T], [mat.C, mat.ZerC]])
+        matrice = np.block([[mat.A + mat.F, -mat.C.T], [mat.C, mat.ZerC]])
         vecteur = np.concatenate(( mat.B, mat.D))
 
         return vecteur, R_f, matrice
@@ -155,35 +157,48 @@ class Model(_Model):
 
         mat    = self._matrices.copy()
         mat.F  = np.zeros((self.info.n_q, 2 * self.info.n_q))
-        Gamma_ = mat.Gamma
-        Beta_  = mat.Beta
+        Gamma_ = mat.Gamma[0]
+        Beta_  = mat.Beta[0]
 
         # update of matrices A and B
-        count = 0
         for sol in self.solids.values():
-            ind_qs = sol.ind_q[:7]
-            ind_dqs = sol.ind_dq
-            ind_quat = ind_qs[3:7]
-            ind_L  = sol.ind_q[7]
-            quat = ydy[ind_quat]
-            d_quat = ydy[ind_dqs[3:7]]
-            Eq_minus = E_quat_minus(quat)
-            iy_eq = sol.iy @ Eq_minus
+            ind_qs   = sol.ind_q
+            ind_qqs  = ind_qs[:7]
+            ind_quat = ind_qqs[3:]
+            ind_L    = ind_qs[7]
+            quat       = ydy[ind_quat]
+            d_quat     = ydy[sol.ind_dq[3:7]]
+            dd_quat    = ddy[ind_quat]
+            lamb_      = ddy[ind_L]
+            Eq_minus   = E_quat_minus(quat)
+            Edq_minus  = E_quat_minus(d_quat)
+            Eddq_minus = E_quat_minus(dd_quat)
+            iy_eq      = sol.iy @ Eq_minus
+            idy_eq     = sol.iy @ Edq_minus
+            J1 = zer4
+            J2 = zer4
+            J1[1:] = iy_eq @ d_quat
+            J2[1:] = iy_eq @ dd_quat
 
-            mat.B[ind_qs]    = - mat.A[np.ix_(ind_qs, ind_qs)] @ ddy[ind_qs - count]
-            mat.B[ind_quat] += - 2 * quat * ydy[ind_L] - 8 * E_quat_minus(d_quat).T @ iy_eq @ d_quat
-            mat.B[ind_L]     = - (quat @ quat - 1)
             mat.A[np.ix_(ind_quat, ind_quat)] = 4 * Eq_minus.T @ iy_eq
             mat.A[ind_quat, ind_L]            = 2 * quat
             mat.A[ind_L, ind_quat]            = 2 * quat
-            count +=1
+            mat.B[ind_qqs]  += - mat.A[np.ix_(ind_qqs, ind_qs)] @ ddy[ind_qs]
+            #mat.B[ind_quat] += - 8 * Edq_minus.T @ iy_eq @ d_quat
+            mat.B[ind_L]     = - (quat @ quat - 1)
+
+            mat.A[np.ix_(ind_qqs, ind_qqs)] *= Beta_
+            mat.A[np.ix_(ind_quat, ind_quat)] += \
+                + 2 * lamb_ * I_4 \
+                - 4 * iy_eq.T @ Eddq_minus + 4 * quat_minus(J2) \
+            #    - 8 * Edq_minus.T @  idy_eq \
+            #    + 8 * Gamma_ * (Edq_minus.T @ iy_eq + quat_minus(J1))
         # Sub-matrices assembly from interactions
         for i in self.interactions.values():
             mat = i.Newmark(t, ydy, lamb, mat)
         # Matrices assembly
-        matrice = np.block([[Beta_ * mat.A - mat.F[:, mat.ind_q] - Gamma_ * mat.F[:, mat.ind_dq], mat.C.T], [mat.C, mat.ZerC]])
+        matrice = np.block([[mat.A - mat.F[:, mat.ind_q] - Gamma_ * mat.F[:, mat.ind_dq], mat.C.T], [mat.C, mat.ZerC]])
         vecteur = np.concatenate((- mat.B, mat.D))
-
         return matrice, vecteur
 
     def _result_container(self):

@@ -197,56 +197,69 @@ class _Model(ABC):
 
         elif method == "Newmark-center":
             # Parameters for time integration
+            t_eval = np.arange(t0, tf, dt)
             Gamma  = 0.5
             Beta   = 0.25
             self._matrices.Beta  = [1 / (Beta * dt**2)]
             self._matrices.Gamma = [Gamma / (dt * Beta)]
             Beta_  = self._matrices.Beta[0]
             Gamma_ = self._matrices.Gamma[0]
+
+            n_t = len(t_eval)
             n_q = self.info.n_q
+            n_s = self.info.n_s
+            n_c = self.info.n_c
+
+            D_r = np.eye(n_q + n_c)
+            D_l = np.eye(n_q + n_c) / Beta_
 
             ind_q    = []
             ind_lamb = []
             for s in self.solids.values():
                 ind_q.append(s.ind_q[:7])
                 ind_lamb.append(s.ind_q[7])
-            ind_q = np.reshape(np.array(ind_q), [1,np.size(ind_q)])
+            ind_q = np.reshape(np.array(ind_q), [1, np.size(ind_q)])
+            ind_lamb = ind_lamb + [n_q + x for x in range(n_c)]
             ind_dq = ind_q + n_q
-            n_q -= self.info.n_s
-            ydy  = self._matrices.y0
-            ddy0 = self._odefun(t0, ydy)
 
-            t_eval = np.arange(t0, tf, dt)
-            n_t = len(t_eval)
+            D_r[np.ix_(ind_lamb, ind_lamb)] *= Beta_
+            D_l[np.ix_(ind_lamb, ind_lamb)] *= Beta_
+
+            n_q -= n_s
+            ydy  = self._matrices.y0.copy()
+            ddy  = self._odefun(t0, ydy)
 
             sol = dict()
             q_t    = np.zeros((n_q, n_t))
             dq_t   = np.zeros((n_q, n_t))
             ddq_t  = np.zeros((n_q, n_t))
-            lamb_t = np.zeros((self.info.n_c + self.info.n_s, n_t))
-            q_t[:, 0]   = ydy[ind_q]
-            dq_t[:, 0]  = ydy[ind_dq]
-            ddq_t[:, 0] = ddy0[ind_dq]
+            lamb_t = np.zeros((n_c + n_s, n_t))
+            q_t[:, 0]    = ydy[ind_q].copy()
+            dq_t[:, 0]   = ydy[ind_dq].copy()
+            ddq_t[:, 0]  = ddy[ind_dq].copy()
 
             for ind in range(1, n_t):
+                jnd = 0
                 q_t[:, ind]  = q_t[:, ind - 1] + dt * dq_t[:, ind - 1] + dt**2 * (0.5 - Beta) * ddq_t[:, ind - 1]
                 dq_t[:, ind] = dq_t[:, ind - 1] + dt * (1 - Gamma) * ddq_t[:, ind - 1]
-                jnd = 0
-                ydy[ind_q]  =  q_t[:, 0]
-                ydy[ind_dq] = dq_t[:, 0]
-                D, resi = self.Newmark(t_eval[ind], ydy, ddq_t[:, 0], lamb_t[:, 0])
+                ydy[ind_q]  =  q_t[:, ind].copy()
+                ydy[ind_dq] = dq_t[:, ind].copy()
+                ddy = np.zeros(n_q + n_s)
+                D, resi = self.Newmark(t_eval[ind], ydy, ddy, lamb_t[n_s:, ind])
                 while (jnd < max_step) and (np.linalg.norm(resi) > atol):
-                    delta = - np.linalg.solve(D, resi)
+                    delta = - D_l @ np.linalg.solve(D_l @ D @ D_r, D_r @ resi)
                     delta_q = delta[ind_q]
-                    q_t[:, ind]    =   q_t[:, ind].T + delta_q
-                    dq_t[:, ind]   =  dq_t[:, ind].T + delta_q * Gamma_
-                    ddq_t[:, ind]  = ddq_t[:, ind].T + delta_q * Beta_
-                    lamb_t[:, ind] = lamb_t[:, ind].T +  delta[ind_lamb]
-                    ydy[ind_q]    =  q_t[:, ind]
-                    ydy[ind_dq]   = dq_t[:, ind]
-                    D, resi = self.Newmark(t_eval[ind], ydy, ddq_t[:, ind], lamb_t[:, ind])
+                    q_t[:, ind]    =    q_t[:, ind].T + delta_q
+                    dq_t[:, ind]   =   dq_t[:, ind].T + delta_q * Gamma_
+                    ddq_t[:, ind]  =  ddq_t[:, ind].T + delta_q * Beta_
+                    lamb_t[:, ind] = lamb_t[:, ind].T + delta[ind_lamb]
+                    ydy[ind_q]    =   q_t[:, ind].copy()
+                    ydy[ind_dq]   =  dq_t[:, ind].copy()
+                    ddy[ind_q]    = ddq_t[:, ind].copy()
+                    ddy[ind_lamb[:n_s]] = lamb_t[:n_s, ind].copy()
+                    D, resi = self.Newmark(t_eval[ind], ydy, ddy, lamb_t[n_s:, ind])
                     jnd += 1
-                print(jnd, np.linalg.norm(resi))
+                print(jnd, np.round(t_eval[ind],2), np.round(np.linalg.cond(D_l @ D @ D_r),0))
             sol['q_t'] = q_t
             sol['dq_t'] = dq_t
             sol['ddq_t'] = ddq_t
