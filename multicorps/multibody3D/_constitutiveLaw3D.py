@@ -1,8 +1,8 @@
 # -*- coding: utf-8 -*-
 """
-Created on Mon Dec 18 15:32:44 2023
+Created on Fri Dec 15 15:00:32 2023
 
-@author: renaudf
+@author: F.RENAUD
 """
 
 from abc import ABC, abstractmethod

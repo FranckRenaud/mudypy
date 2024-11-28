@@ -1,9 +1,10 @@
 # -*- coding: utf-8 -*-
 """
-Created on Mon Nov  6 13:11:58 2023
+Created on Fri Dec 15 15:00:32 2023
 
-@author: renaudf
+@author: F.RENAUD and A.DEBARBOUILLE
 """
+
 import os
 import pickle
 import sys
@@ -12,6 +13,7 @@ from scipy.linalg import block_diag
 pi = np.pi
 I_3 = np.eye(3)
 I_4 = np.eye(4)
+I_43_inf = np.eye(4, 3, -1)
 zer3 = np.zeros(3)
 zer33 = np.zeros((3, 3))
 zer34 = np.zeros((3, 4))
@@ -27,6 +29,25 @@ MatConj[0, 0] = 1
 
 # Functions
 # Matrixes useful for calculations
+
+
+def quat_conjugate(quat):
+    """
+    Summary.
+
+    Parameters
+    ----------
+    quat : np.array of dimension 1 x 4
+        The quaternion of which we want the conjugate.
+
+    Returns
+    -------
+    conjugate : np.array of dimension 1 x 4
+        The conjugate quaternion.
+    """
+    p_et    = -quat
+    p_et[0] =  quat[0]
+    return p_et
 
 
 def quat_tilde(p):
@@ -145,6 +166,23 @@ def quat_minus(p):
                      [p3,  p2, -p1,  p0]])
 
 
+def quat_product(quat1, quat2):
+    """
+    Summary.
+
+    Parameters
+    ----------
+    quat1 and quat2: np.array of dimension 1 x 4
+        The quaternions of which we want to multiply.
+
+    Returns
+    -------
+    quat_prod : np.array of dimension 1 x 4
+        The multiply quaternion.
+    """
+    return quat_plus(quat1) @ quat2
+
+
 def khi_0(p, GA_rs):
     """
         Use in the position function.
@@ -162,8 +200,7 @@ def khi_0(p, GA_rs):
     -------
     ki_0 : np.array of dimension 3 x 4
     """
-    ki_0        = np.zeros((3,4), dtype = p.dtype)
-    #if type(p[0]) == np.complex_: ki_0 = ki_0.astype(np.complex_)
+    ki_0        = np.zeros((3, 4), dtype=p.dtype)
     GA_rs_comp     = zer4.copy()
     GA_rs_comp[1:] = GA_rs
 
@@ -188,13 +225,14 @@ def khi_1(p, GA_rs):
     -------
     ki_1 : np.array of dimension 3 x 4
     """
-    GA_rs_comp     = np.zeros(4,dtype=GA_rs.dtype)
+    GA_rs_comp     = np.zeros(4, dtype=GA_rs.dtype)
     GA_rs_comp[1:] = GA_rs
     GA_rs_tilde    = quat_tilde(GA_rs_comp)
     p0, pv         = p[0], p[1:]
 
-    ki_1        = np.zeros((3,4), dtype = p.dtype)
-    if type(GA_rs[0]) == np.complex_: ki_1 = ki_1.astype(np.complex_)
+    ki_1        = np.zeros((3, 4), dtype=p.dtype)
+    if type(GA_rs[0]) == np.complex_:
+        ki_1 = ki_1.astype(np.complex_)
     ki_1[:, 0]  = 4 * p0 * GA_rs - 2 * GA_rs_tilde @ pv
     ki_1[:, 1:] = 2 * np.outer(pv, GA_rs)                                   \
         + 2 * (pv @ GA_rs) * I_3 - 2 * p0 * GA_rs_tilde
@@ -222,14 +260,13 @@ def khi_2(dp, GA_rs):
     GA_rs_comp[1:] = GA_rs
     dp0, dpv       = dp[0], dp[1:]
 
-    ki_2        = np.zeros((3,4), dtype = dp.dtype)
-    #if type(dp[0]) == np.complex_: ki_2 = ki_2.astype(np.complex_)
+    ki_2        = np.zeros((3, 4), dtype=dp.dtype)
     ki_2[:, 0]  = 4 * dp0 * GA_rs
     ki_2[:, 1:] = 4 * (dpv @ GA_rs) * I_3 - 4 * dp0 * quat_tilde(GA_rs_comp)
     return ki_2
 
 
-def transformation_v_3D(q, GA_rs):
+def psi_v_3D(q, GA_rs):
     """
     Summary.
 
@@ -247,14 +284,13 @@ def transformation_v_3D(q, GA_rs):
          That is uses in the differents interactions to calculate factors in C
          matrice.
     """
-    Tf_v_3D        = np.zeros((3,7), dtype = q.dtype)
-    #if type(q[0]) == np.complex_: Tf_v_3D = Tf_v_3D.astype(np.complex_)
+    Tf_v_3D        = np.zeros((3, 7), dtype=q.dtype)
     Tf_v_3D[:, :3] = I_3.copy()
     Tf_v_3D[:, 3:] = khi_1(q[3:], GA_rs)
     return Tf_v_3D
 
 
-def transformation_a_3D(dq, GA_rs):
+def psi_a_3D(dq, GA_rs):
     """
     Summary.
 
@@ -272,12 +308,12 @@ def transformation_a_3D(dq, GA_rs):
          That is uses in the differents interactions to calculate factors in  D
          matrice.
     """
-    Tf_a_3D        = np.zeros((3,7), dtype = dq.dtype)
-    #if type(dq[0]) == np.complex_: Tf_a_3D = Tf_a_3D.astype(np.complex_)
+    Tf_a_3D        = np.zeros((3, 7), dtype=dq.dtype)
     Tf_a_3D[:, 3:] = khi_2(dq[3:], GA_rs)
     return Tf_a_3D
 
-def jac_transformation_a_3D(dq, GA_rs):
+
+def jac_psi_a_3D(dq, GA_rs):
     """
     Summary.
 
@@ -295,12 +331,12 @@ def jac_transformation_a_3D(dq, GA_rs):
          That is uses in the differents interactions to calculate factors in  D
          matrice.
     """
-    Tf_a_3D        = np.zeros((3,7), dtype = dq.dtype)
-    #if type(dq[0]) == np.complex_: Tf_a_3D = Tf_a_3D.astype(np.complex_)
+    Tf_a_3D        = np.zeros((3, 7), dtype=dq.dtype)
     Tf_a_3D[:, 3:] = khi_1(dq[3:], GA_rs)
     return Tf_a_3D
 
-def jac_transformation_f_3D(Fext, Mext, GA_rs):
+
+def jac_psi_f_3D(Fext, Mext, GA_rs):
     """
     Jacobian of virtual_power function acording general state q (1 x7).
 
@@ -347,7 +383,6 @@ def rotation(p):
         The rotation matrix associated with the quaternion.
     """
     return E_quat_plus(p) @ E_quat_minus(p).T / np.linalg.norm(p)**2
-    # amélioration temps : np.linalg.norm(p)**2 --> p @ p
 
 
 def d_rotation(p, dp):
@@ -366,7 +401,6 @@ def d_rotation(p, dp):
     """
     return 2 * E_quat_plus(p) @ E_quat_minus(dp).T / np.linalg.norm(p)**2 - \
         E_quat_plus(p) @ E_quat_minus(p).T * (2 * dp @ p / (p @ p))
-    # amélioration temps : np.linalg.norm(p)**2 --> p @ p
 
 
 def rotation_inv(mat):
@@ -388,13 +422,29 @@ def rotation_inv(mat):
                        [-1,  1, -1],
                        [-1, -1,  1]])
     diag_mat = np.array([mat[0, 0], mat[1, 1], mat[2, 2]])
-    quats = 0.25 * (ones_m @ diag_mat + np.ones((4, 1)))
-
+    quats = 0.25 * (ones_m @ diag_mat + np.ones(4))
     quat    = np.array([0, 0, 0, 0], float)
-    quat[0] = quats[0][0] ** 0.5
-    quat[1] = np.sign(mat[2, 1] - mat[1, 2]) * quats[0][1] ** 0.5
-    quat[2] = np.sign(mat[0, 2] - mat[2, 0]) * quats[0][2] ** 0.5
-    quat[3] = np.sign(mat[1, 0] - mat[0, 1]) * quats[0][3] ** 0.5
+    if quats[0] != 0:
+        quat[0] = quats[0] ** 0.5
+        quat[1] = np.sign(mat[2, 1] - mat[1, 2]) * quats[1] ** 0.5
+        quat[2] = np.sign(mat[0, 2] - mat[2, 0]) * quats[2] ** 0.5
+        quat[3] = np.sign(mat[1, 0] - mat[0, 1]) * quats[3] ** 0.5
+    elif quats[1] != 0:
+        quat[0] = np.sign(mat[2, 1] - mat[1, 2]) * quats[0] ** 0.5
+        quat[1] = quats[1] ** 0.5
+        quat[2] = np.sign(mat[1, 0] + mat[0, 1]) * quats[2] ** 0.5
+        quat[3] = np.sign(mat[0, 2] + mat[2, 0]) * quats[3] ** 0.5
+    elif quats[2] != 0:
+        quat[0] = np.sign(mat[0, 2] - mat[2, 0]) * quats[0] ** 0.5
+        quat[1] = np.sign(mat[1, 0] + mat[0, 1]) * quats[1] ** 0.5
+        quat[2] = quats[2] ** 0.5
+        quat[3] = np.sign(mat[2, 1] + mat[1, 2]) * quats[3] ** 0.5
+    elif quats[3] != 0:
+        quat[0] = np.sign(mat[1, 0] - mat[0, 1]) * quats[0] ** 0.5
+        quat[1] = np.sign(mat[0, 2] + mat[2, 0]) * quats[1] ** 0.5
+        quat[2] = np.sign(mat[2, 1] + mat[1, 2]) * quats[2] ** 0.5
+        quat[3] = quats[3] ** 0.5
+
     return quat
 
 
@@ -414,9 +464,9 @@ def projection_inv(Rot):
     Rot : np.array of dimension 3 x 3
         A Rotation matrix
     """
-    M = np.zeros((7,7))
-    M[:3,:3] = Rot.T.copy()
-    M[3:,3:] = MatConj.copy()
+    M = np.zeros((7, 7))
+    M[:3, :3] = Rot.T.copy()
+    M[3:, 3:] = MatConj.copy()
     return M
 
 
@@ -503,42 +553,6 @@ def acceleration(q, dq, d2q, GA_rs):
     return d2x + khi_1(q[3:], GA_rs) @ d2p + khi_2(dp, GA_rs) @ dp
 
 
-def quat_conjugate(quat):
-    """
-    Summary.
-
-    Parameters
-    ----------
-    quat : np.array of dimension 1 x 4
-        The quaternion of which we want the conjugate.
-
-    Returns
-    -------
-    conjugate : np.array of dimension 1 x 4
-        The conjugate quaternion.
-    """
-    p_et    = -quat
-    p_et[0] =  quat[0]
-    return p_et
-
-
-def quat_product(quat1, quat2):
-    """
-    Summary.
-
-    Parameters
-    ----------
-    quat1 and quat2: np.array of dimension 1 x 4
-        The quaternions of which we want to multiply.
-
-    Returns
-    -------
-    quat_prod : np.array of dimension 1 x 4
-        The multiply quaternion.
-    """
-    return quat_plus(quat1) @ quat2
-
-
 def virtual_power(Fext, Mext, q, GA_rs):
     """
     Summary.
@@ -563,7 +577,8 @@ def virtual_power(Fext, Mext, q, GA_rs):
         The virtual power caused by the accelerations.
     """
     Pext = np.zeros((7, ) + np.shape(Fext)[1:])
-    if type(q[0]) == np.complex_: Pext = Pext.astype(np.complex_)
+    if type(q[0]) == np.complex_:
+        Pext = Pext.astype(np.complex_)
 
     Pext[:3] = Fext
     Pext[3:] = khi_1(q[3:], GA_rs).T @ Fext + 2 * E_quat_plus(q[3:]).T @ Mext
@@ -591,38 +606,97 @@ def p_derivate(p, Omega_r0):
 
 
 def interpol_aug(X, Y, x):
+    """
+    Linear interpolation with prolongation beyond the domain defined.
+
+    Parameters
+    ----------
+    X : np.array of dimension N x 1
+        Array of abscissia
+    Y :  np.array of dimensions N x 1
+        Array of ordinate
+    x :  float
+        Abscissia for the interpolation
+    Returns
+    -------
+    A float of the ordinate interpolation
+    """
     if x < X[0]:
-        lamb = (x - X[0])/(X[1] - X[0])
-        return Y[1]*lamb + Y[0]*(1-lamb)
+        # interpolate with the gradiant given by the first value of X and Y
+        lamb = (x - X[0]) / (X[1] - X[0])
+        return Y[1] * lamb + Y[0] * (1 - lamb)
     elif x > X[-1]:
-        lamb = (x - X[-2])/(X[-1] - X[-2])
-        return Y[-1]*lamb + Y[-2]*(1-lamb)
+        # interpolate with the gradiant given by the last value of X and Y
+        lamb = (x - X[-2]) / (X[-1] - X[-2])
+        return Y[-1] * lamb + Y[-2] * (1 - lamb)
     else:
+        # Linear interpolation
         jnd = 0
-        while X[jnd]<x:jnd+=1
-        lamb = (x - X[jnd-1])/(X[jnd] - X[jnd-1])
-        return Y[jnd]*lamb + Y[jnd-1]*(1-lamb)
+        while X[jnd] < x:
+            jnd += 1
+        lamb = (x - X[jnd - 1]) / (X[jnd] - X[jnd - 1])
+        return Y[jnd] * lamb + Y[jnd - 1] * (1 - lamb)
 
 
-def dico_seach_aug(X,Y,x):
-    if x < X[0]: return Y[0]
-    elif x > X[-1]: return Y[-1]
+def dico_search_aug(X, Y, x):
+    """
+    Constant interpolation with prolongation beyond the domain defined.
+
+    A dichotomy search is used in the domain given by X.
+
+    Parameters
+    ----------
+    X : np.array of dimension N x 1
+        Array of abscissia
+    Y :  np.array of dimensions N x 1
+        Array of ordinate
+    x :  float
+        Abscissia for the interpolation
+    Returns
+    -------
+    A float of the ordinate interpolation
+    """
+    # interpolate with the value given by the first element Y
+    if x < X[0]:
+        return Y[0]
+    # interpolate with the value given by the last element Y
+    elif x > X[-1]:
+        return Y[-1]
     else:
+        # Constant interpolation
         pos = dico_search(X, x)
         return Y[pos]
 
 
-def dico_search(X,x):
-    n = len(X)
+def dico_search(X, x):
+    """
+    Dichotomy search in the domain given by X.
+
+    Parameters
+    ----------
+    X : np.array of dimension N x 1
+        Array of sorted values
+    x :  float
+        value for the interpolation
+    Returns
+    -------
+    Index of the value closest x below it.
+    """
+    # Initialization of lower index, upper index and index mean
+    n    = len(X)
     pos0 = 0
-    pos1 = n-1
+    pos1 = n - 1
     posm = pos1 - pos0
+    # find the half area where the value is and iterate
     while posm > 1:
-        posm = int(posm/2)
-        if X[pos0 + posm] > x:pos1 -= posm
-        else:pos0 += posm + 2*posm%2
+        posm = int(posm / 2)
+        if X[pos0 + posm] > x:
+            pos1 -= posm
+        else:
+            pos0 += posm + 2 * posm % 2
         posm = pos1 - pos0
     return pos0
+
 
 def Jacobian(qi, qj, dqi, dqj, GP_rs_i, GP_rs_j, Fi, k, c, f):
     """
@@ -663,12 +737,12 @@ def Jacobian(qi, qj, dqi, dqj, GP_rs_i, GP_rs_j, Fi, k, c, f):
 
     """
     # Solid i
-    Tvi = transformation_v_3D(qi, GP_rs_i)
-    Tai = transformation_a_3D(dqi, GP_rs_i)
+    Tvi = psi_v_3D(qi, GP_rs_i)
+    Tai = psi_a_3D(dqi, GP_rs_i)
     RaTeta_i = 0
     # Solid j
-    Tvj = transformation_v_3D(qj, GP_rs_j)
-    Taj = transformation_a_3D(dqj, GP_rs_j)
+    Tvj = psi_v_3D(qj, GP_rs_j)
+    Taj = psi_a_3D(dqj, GP_rs_j)
     RaTeta_j = 0
     # Intermediate values
     PiPj  = position(qj, GP_rs_j) - position(qi, GP_rs_i)
@@ -676,7 +750,7 @@ def Jacobian(qi, qj, dqi, dqj, GP_rs_i, GP_rs_j, Fi, k, c, f):
     u     = PiPj / np.norm(PiPj)
     du    = dPiPj / np.norm(PiPj)
     # I_tt = block_diag(zer33,np.ones((4,4)))         # Valeur à confirmer
-    I_tt = block_diag(zer33.copy(), I_4.copy())                     # Valeur à confirmer
+    I_tt = block_diag(zer33.copy(), I_4.copy())       # Valeur à confirmer
     # ii terms
     Zeta_ii  = Tvi.T @ u @ u.T @ Tvi
     Nu_ii    = Tvi.T @ u @ u.T @ Tai
