@@ -10,14 +10,14 @@ from abc import ABC, abstractmethod
 
 class Interaction(ABC):
     def __init__(self):
-        self.label  = ""     # Label of the interaction
-        self.n_c    = 0      # Number of contraints equations
-        self.n_sv   = 0      # Number of internal state variables
-        self.const_law = []  # Consitutive law
-        self.tag_S  = []     # Tags of the solids in interaction
-        self.tag_F  = []     # Tags of the frames in interaction
-        self.ind_q  = [0]
-        self.ind_dq = [0]
+        self.label     = ""     # Label of the interaction
+        self.n_c       = 0      # Number of contraints equations
+        self.n_sv      = 0      # Number of internal state variables
+        self.const_law = []     # Consitutive law
+        self.tag_S     = []     # Tags of the solids in interaction
+        self.tag_F     = []     # Tags of the frames in interaction
+        self.ind_q1    = []
+        self.ind_dq1   = []
 
     @abstractmethod
     def _build(self, solids, param):
@@ -44,9 +44,13 @@ class Interaction(ABC):
         pass
 
     def _copy(self, i):
-        self.label  = i.label
-        self.n_c    = i.n_c
-        self.n_sv   = i.n_sv
+        self.label   = i.label
+        self.n_c     = i.n_c
+        self.n_sv    = i.n_sv
+        self.tag_S   = i.tag_S
+        self.tag_F   = i.tag_F
+        self.ind_q1  = i.ind_q1
+        self.ind_dq1 = i.ind_dq1
         return i
 
     def __repr__(self):
@@ -57,8 +61,6 @@ class Interaction(ABC):
         s += ".n_sv \t = {} state variables\n".format(self.n_sv)
         s += ".tag_S \t = {}\n".format(self.tag_S)
         s += ".tag_F \t = {}\n".format(self.tag_F)
-        s += ".ind_q \t = {}\n".format(self.ind_q)
-        s += ".ind_dq  = {}\n".format(self.ind_dq)
         return s
 
     def _properties(self):
