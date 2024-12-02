@@ -30,6 +30,53 @@ class Interaction(ABC):
     @abstractmethod
     def fun_post(self):
         pass
+    
+    """
+    ###########################################################################
+    ###########################################################################
+    ###########################################################################
+    
+    
+    ############################    SOLVE_IVP    ##############################
+    Ici dy = f(t, y) où y = <q, dq>
+    
+    @abstractmethod
+    def odefun(self, t, y, matrices):
+        pass
+    
+    @abstractmethod
+    def odefun_jac(self, t, y, matrices):
+        pass
+    
+    @abstractmethod
+    def odefun_post(self, t, y, matrices):
+        pass
+    
+    #############################    NEWMARK    ###############################
+    @abstractmethod
+    def newmark_jac(self, t, q, dq, matrices):
+        pass
+    
+    #############################    STATIC    ################################
+    @abstractmethod
+    def static_jac(self, t, q, dq, matrices):
+        pass
+
+    #############################    EIGENVALUE    ############################
+    @abstractmethod
+    def eigenvalue_jac(self, t, q, dq, matrices):
+        pass
+
+    ##############################    KALMAN    ###############################
+    @abstractmethod
+    def kalman_jac(self, t, q, dq, matrices):
+        pass
+
+    
+    ###########################################################################
+    ###########################################################################
+    ###########################################################################
+    """
 
     @abstractmethod
     def jac(self):
