@@ -1,8 +1,8 @@
 # -*- coding: utf-8 -*-
 """
-Created on Mon Nov  6 17:23:32 2023
+Created on Fri Dec 15 15:00:32 2023
 
-@author: renaudf
+@author: F.RENAUD
 """
 
 import numpy as np
@@ -147,68 +147,68 @@ def inspect(MyClass):
     for s in prop_list:
         print("- {}".format(s))
 
-
-# Initialisation d'un repère
-repere = Frame_3D()
-repere.plot()
-
-# Initialisation du Plotter
-pl = pv.Plotter(shape=(2, 2))
-fts = 8
-
-# Subplot 1
-pl.subplot(0, 0)
-pl.add_text("YZ plane")
-pl.show_grid(xtitle='x', ytitle='y', ztitle='z', font_size=fts)
-# pl.add_camera_orientation_widget()
-pl.camera_position = 'yz'
-pl.enable_parallel_projection()
-# Ajout du repère au plotter
-repere.add_to_plotter(pl)
-
-# Subplot 2
-pl.subplot(0, 1)
-pl.add_text("XZ plane")
-pl.show_grid(xtitle='x', ytitle='y', ztitle='z', font_size=fts)
-# pl.add_camera_orientation_widget()
-pl.camera_position = 'xz'
-pl.enable_parallel_projection()
-# Ajout du repère au plotter
-repere.add_to_plotter(pl)
-
-# Subplot 3
-pl.subplot(1, 0)
-pl.add_text("iso")
-pl.show_grid(xtitle='x', ytitle='y', ztitle='z', font_size=fts)
-pl.add_camera_orientation_widget()
-# Ajout du repère au plotter
-repere.add_to_plotter(pl)
-
-# Subplot 4
-pl.subplot(1, 1)
-pl.add_text("XY plane")
-pl.show_grid(xtitle='x', ytitle='y', ztitle='z', font_size=fts)
-# pl.add_camera_orientation_widget()
-pl.camera_position = 'xy'
-pl.enable_parallel_projection()
-# Ajout du repère au plotter
-repere.add_to_plotter(pl)
-
-
-# Affichage du résultat
-pl.show(interactive_update=True)
-q = 2*np.random.rand(3)
-for ind in range(25):
-    repere.scale(ind/25)
-    repere.q = ind/25*q
-    repere.update()
-    pl.update()
-    time.sleep(0.05)
-# input("Press the <ENTER> key to continue...")
-pl.close()
-
-# # Exemple de merge de maillage
-# mesh = pv.Arrow(start=(0.0, 0.0, 0.0), direction=(1.0, 0.0, 0.0),
-#                 tip_length=0.3, tip_radius=0.1, tip_resolution=25,
-#                 shaft_radius=0.025, shaft_resolution=25, scale=None)
-# mesh.points += np.array([0.0, 0.1, 0.1])
+if __name__ == "__main__":
+    # Initialisation d'un repère
+    repere = Frame_3D()
+    repere.plot()
+    
+    # Initialisation du Plotter
+    pl = pv.Plotter(shape=(2, 2))
+    fts = 8
+    
+    # Subplot 1
+    pl.subplot(0, 0)
+    pl.add_text("YZ plane")
+    pl.show_grid(xtitle='x', ytitle='y', ztitle='z', font_size=fts)
+    # pl.add_camera_orientation_widget()
+    pl.camera_position = 'yz'
+    pl.enable_parallel_projection()
+    # Ajout du repère au plotter
+    repere.add_to_plotter(pl)
+    
+    # Subplot 2
+    pl.subplot(0, 1)
+    pl.add_text("XZ plane")
+    pl.show_grid(xtitle='x', ytitle='y', ztitle='z', font_size=fts)
+    # pl.add_camera_orientation_widget()
+    pl.camera_position = 'xz'
+    pl.enable_parallel_projection()
+    # Ajout du repère au plotter
+    repere.add_to_plotter(pl)
+    
+    # Subplot 3
+    pl.subplot(1, 0)
+    pl.add_text("iso")
+    pl.show_grid(xtitle='x', ytitle='y', ztitle='z', font_size=fts)
+    pl.add_camera_orientation_widget()
+    # Ajout du repère au plotter
+    repere.add_to_plotter(pl)
+    
+    # Subplot 4
+    pl.subplot(1, 1)
+    pl.add_text("XY plane")
+    pl.show_grid(xtitle='x', ytitle='y', ztitle='z', font_size=fts)
+    # pl.add_camera_orientation_widget()
+    pl.camera_position = 'xy'
+    pl.enable_parallel_projection()
+    # Ajout du repère au plotter
+    repere.add_to_plotter(pl)
+    
+    
+    # Affichage du résultat
+    pl.show(interactive_update=True)
+    q = 2*np.random.rand(3)
+    for ind in range(25):
+        repere.scale(ind/25)
+        repere.q = ind/25*q
+        repere.update()
+        pl.update()
+        time.sleep(0.05)
+    # input("Press the <ENTER> key to continue...")
+    pl.close()
+    
+    # # Exemple de merge de maillage
+    # mesh = pv.Arrow(start=(0.0, 0.0, 0.0), direction=(1.0, 0.0, 0.0),
+    #                 tip_length=0.3, tip_radius=0.1, tip_resolution=25,
+    #                 shaft_radius=0.025, shaft_resolution=25, scale=None)
+    # mesh.points += np.array([0.0, 0.1, 0.1])
