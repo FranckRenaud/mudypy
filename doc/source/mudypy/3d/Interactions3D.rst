@@ -6,8 +6,8 @@ List of interactions
 
    Interactions3D/Annular
    Interactions3D/Bushing
+   Interactions3D/BushingNL
    Interactions3D/SpringDashpot
-   Interactions3D/BushingLongi
    Interactions3D/Spherical
    Interactions3D/Equidistance
    Interactions3D/Hinge
