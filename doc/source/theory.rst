@@ -4,30 +4,15 @@ Theory
 .. toctree::
    :maxdepth: 2
 
+   theory/Dynamics
    theory/Newmark
    theory/EKF
-   
-Kinematics
-----------
+   theory/Kinematics
+   theory/LagrangeEq
+   theory/MatrixFormulation
+   theory/LagrangeMultipliers
+   theory/Interactions
+   theory/Static
+   theory/EigenvalueAnalysis
 
-Lagrange equation
------------------
-
-Matrix formulation
-------------------
-
-Constraints with Lagrange multipliers
--------------------------------------
-
-Interactions
-------------
-
-Static
-------
-
-Eigenvalue analysis
--------------------
-
-Dynamics
---------
 
