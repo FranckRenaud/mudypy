@@ -7,12 +7,13 @@ Welcome to MuDyPy's documentation!
 ==================================
 
 .. toctree::
-   :maxdepth: 4
+   :maxdepth: 2
    :caption: Contents:
 
-   modules
-   
-:ref:`Equidistance`
+   installation
+   theory
+   mudypy
+   git
 
 Indices and tables
 ==================

@@ -63,3 +63,13 @@ imgmath_latex_preamble = r'''
 \newcommand{\vect}[1]{\underline{{#1}}}
 \newcommand{\mat}[1]{\underline{\underline{{#1}}}}
 '''
+
+# WARNING : New lines
+# For numerotation figures, tables, code block, tab and equations.
+numfig = True
+numfig_format = {'figure': 'Fig. %s', 'table': 'Tab. %s', 'code-block': 'Code %s'}
+
+math_eqref_format = "Eq.{number}"
+
+# ref to figures (tables, code block and tab) : :numref:`Fig. %s <label>`
+# ref to equations : :math:numref:`Eq. %s <label>`

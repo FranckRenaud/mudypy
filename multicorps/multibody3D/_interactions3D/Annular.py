@@ -18,38 +18,31 @@ class Annular_1sFix(Interaction):
     An interaction with annular behaviour.
     It's an interaction between a frame of a body and a fixe frame.
     The both frames are at the same location.
-    If A is atached to the fixed frame and B to the frame on a solid.
-    The kinepatic constrains is given by :
-        AB = x.v
+    If A is attached to the fixed frame and B to the frame on a solid.
+    The kinematic constrains is given by :
+
+    .. math::
+
+        \\vect{AB} = \\alpha \\vect{x}
+
     with x a scalar and v a constante direction
 
-    Attributes
-    ----------
-    n_c        : int
-        number of constrans equations
-    ind_c      : np.array n_c x 1
-        indexes of this interaction in algebric system equation of multibody
-    tag_S      : list of strings
-        tag of all solid imply in this interaction
-    tag_F      : list of strings
-        tag of all frame imply in this interaction
-        the first frame is linked to the first solid, the second frame to the
-        second solid, etc.
-    OP_R0      : np.array 3 x 1
-        Coordinate of fixed frame in reference frame
-    ind_q1     : np.array 8 x 1
-        indexes position of solid imply in diferential system equation of multibody
-    ind_dq1    : np.array 8 x 1
-        indexes velocity of solid imply in diferential system equation of multibody
-    GP_Rs1     : np.array 3 x 1
-        Local coordinate of frame of the solid
-    bmgt_2xiw0 : float
-        calculate with baumgarte coeficients xi and w0
-    bmgt_w02   : float
-        calculate with baumgarte coeficients xi and w0
 
-    Method
-    ------
+    Parameters
+    ----------
+    tag_S : string, optional
+        Tag of the solid involved in the interaction. The default is "tag_S".
+    tag_F : string, optional
+        DESCRIPTION. The default is "tag_F".
+    OP_R0 : np.array 3 x 1, optional
+        Coordinate of fixed frame in reference frame. The default is zer3.copy().
+    R_R0L : TYPE, optional
+        DESCRIPTION. The default is zer33.copy().
+
+    Returns
+    -------
+    None.
+
     """
     def __init__(self, tag_S="tag_S", tag_F="tag_F", OP_R0=zer3.copy(), R_R0L=zer33.copy()):
         super().__init__()
@@ -66,7 +59,7 @@ class Annular_1sFix(Interaction):
 
         self.ind_q1_q1 = []
         self.ind_c_q1  = []
-        
+
         self.bmgt_2xiw0 = 0
         self.bmgt_w02   = 0
 
@@ -98,12 +91,34 @@ class Annular_1sFix(Interaction):
         B for the dynamic term and C, D for kinematic.
 
         Dynamic equations :
-        [A  C.T].[d2q ] = [B]
-        [C  0  ] [Lamb]   [D]
-        Lamb : Lagrange multiplier.
-        d2q  : second derivation of state vector.
+
+            .. math::
+
+                \\left[
+                    \\begin{array}{cc}
+                        \\mat{A} & \mat{C}^t \\\\
+                        \mat{C} & \mat{0}
+                    \\end{array}
+                \\right]
+                \\left\\{
+                    \\begin{array}{c}
+                        \\vect{\\ddot q} \\\\
+                        \\vect{\\lambda}
+                    \\end{array}
+                \\right\\}
+                    =
+                \\left\\{
+                    \\begin{array}{c}
+                        \\vect{B} \\\\
+                        \\vect{D}
+                    \\end{array}
+                \\right\\}
+
+        :math:`\\vect{\\ddot q}` : second derivation of state vector.
+
+        :math:`\\vect{\\lambda}` : Lagrange multiplier.
+
         Parameters
-        ----------
         t : float
             Time instant.
         y : np.array of 1 x dimension 8.Nomber_of_bodies
@@ -112,7 +127,6 @@ class Annular_1sFix(Interaction):
             Contain the matrix and vectors used to define multibody model.
 
         Returns
-        -------
         matrices : structure of matrix and vectors
             Contain the matrix and vectors used to define multibody model.
         """
@@ -373,7 +387,7 @@ class Annular_1sFix(Interaction):
         s += ".bmgt_w02  = {}\n".format(self.bmgt_w02)
         s += ".OP_R0 \t = {}\n".format(self.OP_R0)
         s += ".xy_R0L \t = {}\n".format(self.xy_R0L)
-        
+
         s += ".ind_q1 \t = {}\n".format(self.ind_q1)
         s += ".ind_dq1  = {}\n".format(self.ind_dq1)
         s += ".GP_Rs1  = {}\n".format(self.GP_Rs1)
@@ -892,5 +906,3 @@ class Annular_2s(Interaction):
         s += ".ind_c_q1  = {}\n".format(self.ind_c_q1)
         s += ".ind_c_q2  = {}\n".format(self.ind_c_q2)
         return s
-
-

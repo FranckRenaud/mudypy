@@ -1,6 +1,9 @@
 Solid and Frame
 ===============
 
+.. toctree::
+   :maxdepth: 1
+
 La classe Solid
 ---------------
 

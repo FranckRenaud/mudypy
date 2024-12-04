@@ -1,6 +1,11 @@
 Model, Result and Geometry
 ==========================
 
+.. toctree::
+   :maxdepth: 1
+
+.. _\_Model:
+
 La classe Model
 ---------------
 

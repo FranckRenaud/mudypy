@@ -1,108 +1,135 @@
+.. _Newmark:
+
+.. _NewmarkSchem:
+
 Méthode de Newmark
 ==================
 
-En entrée de \method{Newmark}() sont : 
-\begin{itemize}
-    \item t0, tf, dt : Temps initial, temps final et pas de temps.
-    \item max\_step : maximum d'itération.
-    \item rtol : tolérance relative.
-    \item atol : tolérance absolue.
-\end{itemize}
-En sortie de \method{Newmark}() est donné l'état $\Etat$ à l'équilibre.\\
+Introduction
+------------
 
+La philosophie du shéma de Newmark est d'estimer la contribution de l'accélération sur les variations de position et vitesse comme obtenu par moyenne pondéré entre l'accélération à :math:`t=t_n` et :math:`t=t_{n+1}` pour prédire position et vitesse à :math:`t=t_{n+1}`.
 
-La philosophie du shéma de Newmark est d'estimer la contribution de l'accélération sur les variations de position et vitesse comme obtenu par moyenne pondéré entre l'accélération à $t=t_n$ et $t=t_{n+1}$ pour prédire position et vitesse à $t=t_{n+1}$.
-\begin{equation}\label{eq: int num acc}
-\System{ll}{
-     \Etat_{n+1} &=  \Etat_{n} + dt\dEtat_{n} + \Frac{dt^2}{2}\int_{t_n}^{t_{n+1}}\ddEtat(t)dt \\[2ex]
-    \dEtat_{n+1} &= \qquad\quad\,\dEtat_{n} + \;\, dt\int_{t_n}^{t_{n+1}}\ddEtat(t)dt
-}\qquad\qquad\,
-\end{equation}
+.. math::
+   :label: EqInitNumAcc
+   
+	\left\{ \begin{array}{ll}
+		 \vect{q}_{n+1} &=  \vect{q}_n + dt\vect{\dot q}_n + \frac{dt^2}{2}\int_{t_n}^{t_{n+1}}\vect{\ddot q}(t)dt \\[2ex]
+		\vect{\dot q}_{n+1} &= \qquad\quad\,\vect{\dot q}_{n} + \;\, dt\int_{t_n}^{t_{n+1}} \vect{\ddot q}(t)dt
+	\end{array} \right.\qquad\qquad\,
+
 Devient :
-\begin{equation}\label{eq: Newmark schem}
-\System{ll}{
-     \Etat_{n+1} &=  \Etat_{n} + dt\dEtat_{n} + dt^2\left(\frac{1}{2} - \beta\right)\ddEtat_n + dt^2\beta\ddEtat_{n+1} \\[2ex]
-    \dEtat_{n+1} &= \qquad\quad\,\dEtat_{n} + \;\, dt\left(1 - \gamma\right)\ddEtat_n + dt\gamma\ddEtat_{n+1}
-}
-\end{equation}
 
-De plus, \eqref{eq: Newmark schem} met un lien de proportionnalité entre $\Etat_{n+1}$, $\dEtat_{n+1}$ et $\ddEtat_{n+1}$ que l'on exploite pour piloter les corrections de l'état et de ses dérivés par une variation d'état $\VarEtat$.
-\begin{equation}
-\agencer{ccc}{
-    \diffd{\dEtat}{\Etat} = \gamma'\Eye & \text{et} & \diffd{\ddEtat}{\Etat} = \beta'\Eye
-    \\[2ex]
-    \gamma' = \Frac{\gamma}{dt\beta} & \text{et} & \beta' = \Frac{1}{dt^2\beta}
-    }
-\end{equation}
-Les étapes pour la prédiction des états à $t=t_{n+1}$ par le schéma de Newmark sont :
-\begin{itemize}
-    \item Initialisation de $\Etat_{n+1}^*$, $\dEtat_{n+1}^*$, $\ddEtat_{n+1}^*$ et $\Lamb_{n+1}^*$ à partir des états à $t=t_n$.
-    \item Itération de correction sur $\Etat_{n+1}^*$, $\dEtat_{n+1}^*$, $\ddEtat_{n+1}^*$ et $\Lamb_{n+1}^*$.
-\end{itemize}
-L'initialisation par d'un postula sur $\ddEtat_{n+1}^*$ et $\Lamb_{n+1}^*$ pour initialiser $\Etat_{n+1}^*$ et $\dEtat_{n+1}^*$. Ici nous, choisissons le postula de continuité des accélérations. L'initialisation est alors décrite par \eqref{eq: Newmark schem} et donner par :
-\begin{equation}
-\agencer{ccccc}{
-    \X_{n+1}^* = \MatU_0\X_n
-    & \text{avec} &
-    \MatU_0 = \Matrice{rrrr}{
-        \Eye  & dt\Eye & dt\Eye^2   & \ZerM \\
-        \ZerM & \Eye   & dt\Eye\;\, & \ZerM \\
-        \ZerM & \ZerM  & \Eye\;\,   & \ZerM \\
-        \ZerM & \ZerM  & \ZerM\;\,  & \Eye  \\
-    }
-    & \text{et} &
-    \X = \Vecteur{\Etat \\ \dEtat \\ \ddEtat \\ \Lamb}
-}
-\end{equation}
+.. math::
+   :label: EqInitNewAcc
+   
+	\left\{ \begin{array}{ll}
+		 \vect{q}_{n+1} &=  \vect{q}_n + dt\vect{\dot q}_n + dt^2\left(\frac{1}{2} - \beta \right)\vect{\ddot q}_n + dt^2\beta\vect{\ddot q}_{n+1}\\[2ex]
+		\vect{\dot q}_{n+1} &= \qquad\quad\,\vect{\dot q}_{n} + \;\, dt\left(1 - \gamma \right) \vect{\ddot q}_n + dt\gamma \vect{\ddot q}_{n+1}
+	\end{array} \right.\qquad\qquad\,
 
-On pose $\ResiEtat$ et $\ResiLamb$ les résidus de \eqref{eq: eq evo} et $\Resi = \Vecteur{\ResiEtat \\ \ResiLamb}$.\\[1ex]
-Pour la phase de correction, des itérations de corrections sont appliquées à $\X$ données par :
-\begin{equation}
-    \X^{k+1}_{n+1} = \X^{k}_{n+1} - \MatU_1\left(\JacDyn^{k}_{n+1}\right)^{-1}\Resi^{k}_{n+1}
-\end{equation}
+De plus, :math:numref:`Eq. %s <EqInitNewAcc>` met un lien de proportionnalité entre :math:`\vect{q}_{n+1}`, :math:`\vect{\dot q}_{n+1}` et :math:`\vect{\ddot q}_{n+1}` que l'on exploite pour piloter les corrections de l'état et de ses dérivés par une variation d'état :math:`\Delta_q`.
+
+.. math::
+
+	\begin{array}{ccc}
+		\frac{\partial\vect{\dot q}}{\partial\vect{q}} = \gamma'\mat{I} & \text{et} & \frac{\partial\vect{\ddot q}}{\partial\vect{q}} = \beta'\mat{I}
+		\\[2ex]
+		\gamma' = \frac{\gamma}{dt\beta} & \text{et} & \beta' = \frac{1}{dt^2\beta}
+	\end{array}
+
+Les étapes pour la prédiction des états à :math:`t=t_{n+1}` par le schéma de Newmark sont :
+
+.. hlist::
+   :columns: 1
+   
+   * Initialisation de :math:`\vect{q}_{n+1}^0, \vect{\dot q}_{n+1}^0,  \vect{\ddot q}_{n+1}^0` et :math:`\vect{\lambda}_{n+1}^0` à partir des états à :math:`t=t_n` .
+   * Itération de correction sur :math:`\vect{q}_{n+1}^0, \vect{\dot q}_{n+1}^0,  \vect{\ddot q}_{n+1}^0` et :math:`\vect{\lambda}_{n+1}^0` .
+
+Implémentation
+--------------
+
+L'initialisation par d'un postula sur :math:`\vect{\ddot q}_{n+1}^0` et :math:`\vect{\lambda}_{n+1}^0` pour initialiser :math:`\vect{q}_{n+1}^0` et :math:`\vect{\dot q}_{n+1}^0`. Ici nous, choisissons le postula de continuité des accélérations. L'initialisation est alors décrite par :math:numref:`Eq. %s <EqInitNewAcc>` et donner par :
+
+.. math::
+
+	\begin{array}{ccccc}
+		\vect{X}_{n+1}^0 = \mat{U}_0\vect{X}_n
+		& \text{avec} &
+		\mat{U}_0 = \left[\begin{array}{rrrr}
+			\mat{I}  & dt\mat{I} & dt\mat{I}^2   & \mat{0} \\
+			\mat{0} & \mat{I}    & dt\mat{I}\;\, & \mat{0} \\
+			\mat{0} & \mat{0}    & \mat{I}  \;\, & \mat{0} \\
+			\mat{0} & \mat{0}    & \mat{0}  \;\, & \mat{I}
+		\end{array}\right]
+		& \text{et} &
+		\vect{X} = \left\{\begin{array}{c} \vect{q} \\ \vect{\dot q} \\ \vect{\ddot q} \\ \vect{\lambda} \end{array}\right\}
+	\end{array}
+
+On pose :math:`\vect{r}_q` et :math:`\vect{r}_{\lambda}` les résidus de :math:numref:`Eq. %s <EqDynConstr>` et :math:`\vect{r} = \left\{\begin{array}{c} \vect{r}_q \\ \vect{r}_{\lambda} \end{array}\right\}` .
+Pour la phase de correction, des itérations de corrections sont appliquées à :math:`\vect{X}` données par :
+
+.. math::
+
+    \vect{X}^{k+1}_{n+1} = \vect{X}^{k}_{n+1} - \mat{U}_1\left(\mat{D}^{k}_{n+1}\right)^{-1}\vect{r}^{k}_{n+1}
+
 On pose :
-\[
-\agencer{ccc}
-{
-\JacDyn^{k}_{n+1} = \diffr{ \Resi }{ \X }\left( \X^{k}_{n+1} \right)
-& \text{et} & 
-\MatU_1 = \Matrice{rc}{
- \Eye        & \ZerM \\
- \gamma'\Eye & \ZerM \\
- \beta'\Eye  & \ZerM \\
- \ZerM       & \Eye  \\
-}
-}
-\]
-Ces itérations s'arrêtent si $\left|\Resi\right| < \text{atol}$ ou si le nombre de correction atteint max\_step.
-\begin{figure}[h!]
-    \centering
-    \includegraphics[width=0.6\linewidth]{Figures/Newmark.png}
-    \caption{Chaîne de call de \method{Newmark}()}
-    \label{fig: call Newmark}
-\end{figure}
 
-\method{Newmark}() appel \method{\_Newmark}() pour construire $\JacDyn$ et $\Resi$ et \method{Newmark}() de \class{Interaction} qui pour chaque intéraction, ajoute des éléments à $\EffortGen$, $\Contr$, $\JacContr$ et $\JacDyn$.
-Les entrées de \method{\_Newmark}() de \class{Model} sont :
-\begin{itemize}
-    \item t : Le temps.
-    \item y : Contient $\Etat$ et $\dEtat$.
-    \item ddy : Contient $\ddEtat$.
-    \item $\lambda$ : Les multiplicateurs de Lagrange
-\end{itemize}
-En sortie de \method{\_Newmark}() de \class{Model} $\Resi$, $\JacDyn$.\\
-Les entrées de \method{Newmark}() de \class{Interaction} sont :
-\begin{itemize}
-    \item t : Le temps.
-    \item y : Contient $\Etat$ et $\dEtat$.
-    \item $\lambda$ : Les multiplicateurs de Lagrange
-    \item \_matrices : la propriété de \class{Model} qui contient les vecteurs et matrices pour la résolution numérique.
-\end{itemize}
-En sortie de \method{Newmark}() de \class{Interaction} \_matrices.\\
-$\JacDyn$ est construit à partir de plusieurs matrices.
-\begin{equation}
-    \JacDyn = \Matrice{cc}{
-    \beta'\MatMasseGen - \diffr{\EffortGen}{\Etat} - \gamma'\diffr{\EffortGen}{\dEtat} + \diffr{\JacContr^t}{\Etat}\Lamb + \diffr{\MatMasseGen}{\Etat}\ddEtat & \JacContr^t \\[2ex]
-    \JacContr & 0
-    }
-\end{equation}
+.. math::
+
+	\begin{array}{ccc}
+		\mat{D}^{k}_{n+1} = \frac{\partial\vect{r}}{\partial\vect{X} }\left( \vect{X}^{k}_{n+1} \right)
+		& \text{et} & 
+		\mat{U}_1 = \left[\begin{array}{rc}
+		 \mat{I}        & \mat{0} \\
+		 \gamma'\mat{I} & \mat{0} \\
+		 \beta'\mat{I}  & \mat{0} \\
+		 \mat{0}        & \mat{I} \\
+		\end{array}\right]
+	\end{array}
+
+Ces itérations s'arrêtent si :math:`\left|\vect{r}\right| < atol` ou si le nombre de correction atteint :math:`max\_step`.
+
+.. _CallNewmark:
+
+.. figure:: Figures/Newmark.png
+   :width: 300
+   :height: 192
+   :class: with-border
+   :align: center
+
+   Chaîne de call de ``newmark``.
+
+``newmark`` appel ``_newmark`` pour construire :math:`\mat{D}` et :math:`\vect{r}` et ``newmark`` de :ref:`Interaction <Interaction>` qui pour chaque intéraction, ajoute des éléments à :math:`\vect{F}, \vect{g}, \mat{G}` et :math:`\mat{D}`.
+Les entrées de ``_newmark`` de :ref:`Interaction <Interaction>` sont :
+
+.. hlist::
+   :columns: 1
+
+   * :math:`t` : Le temps.
+   * :math:`y` : Contient :math:`\vect{q}` et :math:`\vect{\dot q}`.
+   * :math:`ddy` : Contient :math:`\vect{\ddot q}`.
+   * :math:`\lambda` : Les multiplicateurs de Lagrange
+
+En sortie de ``_newmark`` de :ref:`Model <\_Model>` : :math:`\vect{r}` , :math:`\mat{D}` .
+
+Les entrées de ``newmark`` de :ref:`Interaction <Interaction>` sont :
+
+.. hlist::
+   :columns: 1
+
+    * t : Le temps.
+    * y : Contient :math:`\vect{q}` et :math:`\vect{\dot q}`.
+    * $\lambda$ : Les multiplicateurs de Lagrange
+    * \_matrices : la propriété de ``Model`` qui contient les vecteurs et matrices pour la résolution numérique.
+
+En sortie de ``newmark`` de :ref:`Interaction <Interaction>` : ``\_matrices``.
+
+:math:`\mat{D}` est construit à partir de plusieurs matrices.
+
+.. math::
+
+    \mat{D} = \left[\begin{array}{cc}
+    \beta'\mat{M} - \frac{\partial\vect{f}}{\partial\vect{q}} - \gamma'\frac{\partial\vect{f}}{\partial\vect{\dot q}} + \frac{\partial\mat{G}^t}{\partial\vect{q}}\vect{\lambda} + \frac{\mat{M}}{\vect{q}}\vect{\ddot q} & \mat{G}^t \\[2ex]
+    \mat{G} & 0
+	\end{array}\right]
