@@ -44,7 +44,7 @@ class Annular_1sFix(Interaction):
     None.
 
     """
-    def __init__(self, tag_S="tag_S", tag_F="tag_F", OP_R0=zer3.copy(), R_R0L=zer33.copy()):
+    def __init__(self, tag_S="tag_S", tag_F="tag_F", OP_R0=np.zeros(3), R_R0L=np.zeros((3, 3))):
         super().__init__()
         # Number of contraints equations and initialize some parameters
         self.n_c   = 2
@@ -69,9 +69,9 @@ class Annular_1sFix(Interaction):
         f = s.frames[self.tag_F]
         self.GP_Rs1  = f.position
         # Indexes initialization
-        self.ind_c       = info.n_c + np.arange(0, self.n_c)
-        self.ind_q1      = s.ind_q
-        self.ind_dq1     = s.ind_dq
+        self.ind_c     = info.n_c + np.arange(0, self.n_c)
+        self.ind_q1    = s.ind_q
+        self.ind_dq1   = s.ind_dq
         self.ind_q1_q1 = np.ix_(self.ind_q1[:7], self.ind_q1[:7])
         self.ind_c_q1  = np.ix_(self.ind_c, self.ind_q1[:7])
         # Initialization parameters
@@ -158,7 +158,7 @@ class Annular_1sFix(Interaction):
         # ---------------------------------------------------------------------
         # Matrix assembly
         matrices.C[self.ind_c_q1] = C1
-        matrices.D[ind_c]           = - D - W
+        matrices.D[ind_c]         = - D - W
         return matrices
 
     def fun_post(self):
@@ -231,9 +231,9 @@ class Annular_1sFix(Interaction):
         # ---------------------------------------------------------------------
         # Matrix assembly
         matrices.jac_q[self.ind_q1_q1] = jac_psi_f_3D(self.xy_R0L.T @ lamb_, zer3.copy(), GP_Rs1)
-        matrices.C_q[self.ind_c_q1]  = self.xy_R0L @ jac_psi_a_3D(d2q1, GP_Rs1)
-        matrices.D_q[self.ind_c_q1]  = - self.bmgt_2xiw0 * dg_q - self.bmgt_w02 * C1
-        matrices.D_dq[self.ind_c_q1] = - self.bmgt_2xiw0 * C1 - 2 * dg_q
+        matrices.C_q[self.ind_c_q1]    = self.xy_R0L @ jac_psi_a_3D(d2q1, GP_Rs1)
+        matrices.D_q[self.ind_c_q1]    = - self.bmgt_2xiw0 * dg_q - self.bmgt_w02 * C1
+        matrices.D_dq[self.ind_c_q1]   = - self.bmgt_2xiw0 * C1 - 2 * dg_q
         return matrices
 
     def static(self, y, lamb, matrices):
@@ -299,8 +299,8 @@ class Annular_1sFix(Interaction):
         # Matrix assembly
         matrices.jac_q[self.ind_q1_q1] -= jac_psi_f_3D(self.xy_R0L.T @ lamb_, zer3.copy(), GP_Rs1)
         matrices.C[self.ind_c_q1]       = Ca
-        matrices.B[ind_q1]               -= Ca.T @ lamb_
-        matrices.D[ind_c]                 = AB
+        matrices.B[ind_q1]             -= Ca.T @ lamb_
+        matrices.D[ind_c]               = AB
         return matrices
 
     def newmark(self, t, y, lamb, matrices):
@@ -397,12 +397,10 @@ class Annular_1sFix(Interaction):
         return s
 
 
-
-
-
 class Annular_2s(Interaction):
     """
     An interaction with Embedding behaviour.
+
     It's an interaction between a frame of distinct bodies.
     The both frames are at the same location and rotations are locked.
     If A is atached to the first body and B the second one.
@@ -441,6 +439,7 @@ class Annular_2s(Interaction):
     bmgt_w02   : float
         Calculate with baumgarte coeficients xi and w0
     """
+
     def __init__(self, tag_S=["tag_S1", "tag_S2"], tag_F=["tag_F1", "tag_F2"], OP_R0=zer3.copy()):
         super().__init__()
         # Number of contraints equations
@@ -479,11 +478,11 @@ class Annular_2s(Interaction):
         f2 = s2.frames[self.tag_F[1]]
         self.GP_Rs2  = f2.position
         # Indexes initialization
-        self.ind_c   = info.n_c + np.arange(0, self.n_c)
-        self.ind_q1  = s1.ind_q
-        self.ind_dq1 = s1.ind_dq
-        self.ind_q2  = s2.ind_q
-        self.ind_dq2 = s2.ind_dq
+        self.ind_c     = info.n_c + np.arange(0, self.n_c)
+        self.ind_q1    = s1.ind_q
+        self.ind_dq1   = s1.ind_dq
+        self.ind_q2    = s2.ind_q
+        self.ind_dq2   = s2.ind_dq
         self.ind_q1_q1 = np.ix_(self.ind_q1[:7], self.ind_q1[:7])
         self.ind_x1_p1 = np.ix_(self.ind_q1[:3], self.ind_q1[3:7])
         self.ind_p1_x1 = np.ix_(self.ind_q1[3:7], self.ind_q1[:3])
@@ -549,7 +548,7 @@ class Annular_2s(Interaction):
         dq2    = y[ind_dq2]
         dp2    = dq2[3:]
 
-        R10    =     E_quat_plus(p1) @ E_quat_minus(p1).T
+        R10    = E_quat_plus(p1) @ E_quat_minus(p1).T
         A      = R10 + (p1 @ p1 - 1) * I_3
 
         # local position of the interaction in Solid 1 and 2 tag_S
@@ -577,7 +576,7 @@ class Annular_2s(Interaction):
         # Matrix assembly
         matrices.C[self.ind_c_q1] = C1
         matrices.C[self.ind_c_q2] = C2
-        matrices.D[ind_c]           = - D - W
+        matrices.D[ind_c]         = - D - W
         return matrices
 
     def fun_post(self):
@@ -761,7 +760,7 @@ class Annular_2s(Interaction):
         p1_et  = q1_et[3:]
         q2     = y[ind_q2]
 
-        R10    =     E_quat_plus(p1) @ E_quat_minus(p1).T
+        R10    = E_quat_plus(p1) @ E_quat_minus(p1).T
         A      = R10   +     (p1  @ p1 - 1) * I_3
         # local position of the interaction in Solid 1 and 2 tag_S
         GP_Rs1 = self.GP_Rs1
@@ -789,11 +788,11 @@ class Annular_2s(Interaction):
         matrices.jac_q[self.ind_p1_q2] -= prj_lamb.T @ d_AB_q2
         matrices.jac_q[self.ind_q2_q2] -= jac_psi_f_3D(A @ proj_lamb, zer3.copy(), GP_Rs2)
         matrices.jac_q[self.ind_q2_p1] -= d_AB_q2.T @ prj_lamb
-        matrices.B[ind_q1]                = - C1.T @ lamb_
-        matrices.B[ind_q2]                = - C1.T @ lamb_
+        matrices.B[ind_q1]              = - C1.T @ lamb_
+        matrices.B[ind_q2]              = - C1.T @ lamb_
         matrices.C[self.ind_c_q1]       = C1
         matrices.C[self.ind_c_q2]       = C2
-        matrices.D[ind_c]                 = AB_L
+        matrices.D[ind_c]               = AB_L
         return matrices
 
     def newmark(self, t, y, lamb, matrices):

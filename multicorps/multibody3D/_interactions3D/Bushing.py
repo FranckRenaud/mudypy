@@ -12,14 +12,16 @@ from .._utils3D import I_3, zer3, zer34, zer37, I_43_inf, \
     jac_psi_a_3D, jac_psi_f_3D, virtual_power
 from .._interaction3D import Interaction
 
+
 class Bushing_F_2s(Interaction):
     """
     An interaction propagate forces between two solids.
+
     It's an interaction between frames of distinct bodies.
     If A is atached to the first body and B the second one.
     The dynamic produced is given by :
         f = R_0L1 ( k.AB_L1 + c.dAB_L1 )
-    where AB_L1 and dAB_L1 are the elongation vector and it derivation in local 
+    where AB_L1 and dAB_L1 are the elongation vector and it derivation in local
     frame of body 1
     R_0L1 is the rotation matrix between body frame 1 and reference frame.
     k and c are the constant behaviour laws (stiffness and damping).
@@ -54,7 +56,9 @@ class Bushing_F_2s(Interaction):
         Constant stiffness
     c       : float
         Constant danmping
+
     """
+
     def __init__(self, tag_S=["tag_S1", "tag_S2"], tag_F=["tag_F1", "tag_F2"],
                  k=1, c=1):
         super().__init__()
@@ -512,6 +516,7 @@ class Bushing_F_2s(Interaction):
 class Bushing_M_2s(Interaction):
     """
     An interaction propagate tork between two solids.
+
     It's an interaction between frames of distinct bodies.
     If A is atached to the first body and B the second one.
     The dynamic produced is given by :
@@ -557,7 +562,9 @@ class Bushing_M_2s(Interaction):
         Constant stiffness
     c       : float
         Constant danmping
+
     """
+
     def __init__(self, tag_S=["tag_S1", "tag_S2"], tag_F=["tag_F1", "tag_F2"],
                  k=1, c=1):
         super().__init__()
@@ -663,11 +670,11 @@ class Bushing_M_2s(Interaction):
         # Quaternion of local rotation and rotation matrix
         q0l2  = quat_product(p2, self.qs2l2)
         q0l1  = quat_product(p1, self.qs1l1)
-        ql1l2 = E_quat_minus(q0l1) @ q0l2
+        theta = 2 * E_quat_plus(q0l1) @ q0l2
         # Rotation rate
         omega_12R0 = 2 * (E_quat_plus(p2) @ dp2 - E_quat_plus(p1) @ dp1)
         # Bushing tork
-        M_bushing = self.c * omega_12R0 + self.k * ql1l2
+        M_bushing = self.c * omega_12R0 + self.k * theta
         # Virtual power
         P1 = virtual_power(zer3,  M_bushing, q1, GP_Rs1)
         P2 = virtual_power(zer3, -M_bushing, q2, GP_Rs2)
@@ -741,10 +748,10 @@ class Bushing_M_2s(Interaction):
         # Quaternion of local rotation and rotation matrix
         q0l2       = quat_product(p2, self.qs2l2)
         q0l1       = quat_product(p1, self.qs1l1)
-        ql1l2      = E_quat_minus(q0l1) @ q0l2
+        theta      = E_quat_plus(q0l1) @ q0l2
         # Jacobian of quaternions
-        d_ql1l2_q1 = - E_quat_minus(q0l2) @ quat_minus(self.qs1l1)
-        d_ql1l2_q2 =   E_quat_minus(q0l1) @ quat_minus(self.qs2l2)
+        d_ql1l2_q1 = - 2 * E_quat_plus(q0l2) @ quat_minus(self.qs1l1)
+        d_ql1l2_q2 =   2 * E_quat_plus(q0l1) @ quat_minus(self.qs2l2)
         # Rotation rate
         omega_12R0 = 2 * (E_quat_plus(p2) @ dp2 - E_quat_plus(p1) @ dp1)
         # Jacobian of rotation rate
@@ -753,7 +760,7 @@ class Bushing_M_2s(Interaction):
         d_omega_12R0_dq1 = -2 * E_quat_plus(p1)
         d_omega_12R0_dq2 =  2 * E_quat_plus(p2)
         # Bushing tork
-        M_bushing = self.k * ql1l2 + self.c * omega_12R0
+        M_bushing = self.k * theta + self.c * omega_12R0
         # Jacobian of bushing tork
         d_M_q1  = self.k * d_ql1l2_q1 + self.c * d_omega_12R0_q1
         d_M_q2  = self.k * d_ql1l2_q2 + self.c * d_omega_12R0_q2
@@ -841,15 +848,15 @@ class Bushing_M_2s(Interaction):
         # Quaternion of local rotation and rotation matrix
         q0l2       = quat_product(p2, self.qs2l2)
         q0l1       = quat_product(p1, self.qs1l1)
-        ql1l2      = E_quat_minus(q0l1) @ q0l2
+        theta      = E_quat_plus(q0l1) @ q0l2
         # Jacobian of quaternion
-        d_ql1l2_q1 = -E_quat_minus(q0l2) @ quat_minus(self.qs1l1)
-        d_ql1l2_q2 =  E_quat_minus(q0l1) @ quat_minus(self.qs2l2)
+        d_theta_q1 = -2 * E_quat_plus(q0l2) @ quat_minus(self.qs1l1)
+        d_theta_q2 =  2 * E_quat_plus(q0l1) @ quat_minus(self.qs2l2)
         # Bushing force
-        M_bushing = self.k * ql1l2
+        M_bushing = self.k * theta
         # Jacobian of bushing force
-        d_M_q1 = self.k * d_ql1l2_q1
-        d_M_q2 = self.k * d_ql1l2_q2
+        d_M_q1 = self.k * d_theta_q1
+        d_M_q2 = self.k * d_theta_q2
         # Virtual power
         P1 = virtual_power(zer3,  M_bushing, q1, GP_Rs1)
         P2 = virtual_power(zer3, -M_bushing, q2, GP_Rs2)
@@ -934,11 +941,10 @@ class Bushing_M_2s(Interaction):
         # Quaternion of local rotation and rotation matrix
         q0l2       = quat_product(p2, self.qs2l2)
         q0l1       = quat_product(p1, self.qs1l1)
-        ql1l2      = quat_product(quat_conjugate(q0l1), q0l2)
-        Rot_1      = rotation(q0l1)
+        theta      = 2 * quat_product(quat_conjugate(q0l1), q0l2)
         # Jacobian of quaternions
-        d_ql1l2_q1 = - E_quat_minus(q0l2) @ quat_minus( self.qs1l1)
-        d_ql1l2_q2 =   E_quat_minus( q0l1) @ quat_minus(self.qs2l2)
+        d_theta_q1 = - 2 * E_quat_plus(q0l2) @ quat_minus( self.qs1l1)
+        d_theta_q2 =   2 * E_quat_plus( q0l1) @ quat_minus(self.qs2l2)
         # Rotation rate
         omega_12R0 = 2 * (E_quat_plus(p2) @ dp2 - E_quat_plus(p1) @ dp1)
         # Jacobian of rotation rate
@@ -947,10 +953,10 @@ class Bushing_M_2s(Interaction):
         d_omega_12R0_dq1 = -2 * E_quat_plus(p1)
         d_omega_12R0_dq2 =  2 * E_quat_plus(p2)
         # Bushing tork
-        M_bushing = self.k * ql1l2[1:] + self.c * omega_12R0
+        M_bushing = self.k * theta[1:] + self.c * omega_12R0
         # Jacobian of tork term
-        d_M_q1  = self.k * d_ql1l2_q1 + self.c * d_omega_12R0_q1
-        d_M_q2  = self.k * d_ql1l2_q2 + self.c * d_omega_12R0_q2
+        d_M_q1  = self.k * d_theta_q1 + self.c * d_omega_12R0_q1
+        d_M_q2  = self.k * d_theta_q2 + self.c * d_omega_12R0_q2
         d_M_dq1 = self.c * d_omega_12R0_dq1
         d_M_dq2 = self.c * d_omega_12R0_dq2
         # Virtual power
@@ -1041,11 +1047,12 @@ class Bushing_M_2s(Interaction):
 class Bushing_F_1sFix(Interaction):
     """
     An interaction propagate forces between two solids.
+
     It's an interaction between a frame of a body and a frame fixed.
     If A is atached to the body and B the center of the fixed frame.
     The dynamic produced is given by :
         f = R_0L1 ( k.AB_L + c.dAB_L )
-    where AB_L and dAB_L are the elongation vector and it derivation in local 
+    where AB_L and dAB_L are the elongation vector and it derivation in local
     fixed frame
     R_0L is the rotation matrix between body frame and reference frame.
     k and c are the constant behaviour laws (stiffness and damping).
@@ -1076,7 +1083,9 @@ class Bushing_F_1sFix(Interaction):
         Constant stiffness
     c       : float
         Constant danmping
+
     """
+
     def __init__(self, tag_S="tag_S1", tag_F="tag_F1", OP_R0=zer3, k=1, c=1):
         super().__init__()
         # Number of contraints equations
@@ -1404,11 +1413,12 @@ class Bushing_F_1sFix(Interaction):
 class Bushing_M_1sFix(Interaction):
     """
     An interaction propagate forces between two solids.
+
     It's an interaction between a frame of a body and a frame fixed.
     If A is atached to the body and B the center of the fixed frame.
     The dynamic produced is given by :
         f = R_0L ( k(AB_L) + c(dAB_L))
-    where AB_L and dAB_L are the elongation vector and it derivation in local 
+    where AB_L and dAB_L are the elongation vector and it derivation in local
     fixed frame
     R_0L is the rotation matrix between body frame and reference frame.
     k and c are the constant behaviour laws (stiffness and damping).
@@ -1444,7 +1454,9 @@ class Bushing_M_1sFix(Interaction):
         Constant stiffness
     c       : float
         Constant danmping
+
     """
+
     def __init__(self, tag_S="tag_S1", tag_F="tag_F1", R_0L=I_3, k=1, c=1):
         super().__init__()
         # Number of contraints equations
@@ -1519,11 +1531,11 @@ class Bushing_M_1sFix(Interaction):
         # local position of the interaction in Solid 1 tag_S
         GP_Rs1 = self.GP_Rs1
         # Quaternion of local rotation
-        q0l1 = E_quat_plus(self.q0L) @ quat_product(p1, self.qs1l1)
+        theta = 2 * E_quat_plus(self.q0L) @ quat_product(p1, self.qs1l1)
         # rotation rate
         omega_12R0 = 2 * E_quat_plus(p1) @ dp1
         # Bushing tork
-        M_bushing = - (self.c * omega_12R0 + self.k * q0l1)
+        M_bushing = - (self.c * omega_12R0 + self.k * theta)
         # Virtual power
         P = virtual_power(zer3, M_bushing, q, GP_Rs1)
         # Matrix assembly
@@ -1536,6 +1548,7 @@ class Bushing_M_1sFix(Interaction):
     def jac(self, t, y, d2q, lamb, matrices):
         """
         Jacobian of terms B, C and D from Bushing_M_1sFix (dynamic) for the ivp solver.
+
         jac_q, jac_dq for dynamic temr B.
         A_q, C_q, D_q for kinematic term C and D.
 
@@ -1583,17 +1596,17 @@ class Bushing_M_1sFix(Interaction):
         # ---------------------------------------------------------------------
         # Residue :
         # Quaternion of local rotation
-        d_q0l1_q1 = E_quat_plus(self.q0L) @ quat_minus(self.qs1l1)
-        q0l1      = d_q0l1_q1 @ p1
+        d_theta_q1 = 2 * E_quat_plus(self.q0L) @ quat_minus(self.qs1l1)
+        theta      = d_theta_q1 @ p1
         # Rotation rate
         omega_12R0 = 2 * E_quat_plus(p1) @ dp1
         # Jacobian of rotation rate
         d_omega_12R0_q1  = -2 * E_quat_plus(dp1)
         d_omega_12R0_dq1 =  2 * E_quat_plus(p1)
         # Bushing tork
-        M_bushing = - (self.k * q0l1 + self.c * omega_12R0)
+        M_bushing = - (self.k * theta + self.c * omega_12R0)
         # Jacobian of bushing tork term
-        d_M_q1  = - (self.k * d_q0l1_q1 + self.c * d_omega_12R0_q1)
+        d_M_q1  = - (self.k * d_theta_q1 + self.c * d_omega_12R0_q1)
         d_M_dq1 = - self.c * d_omega_12R0_dq1
         # Jacobian virtual power
         P1_q1         = jac_psi_f_3D(zer3, M_bushing, GP_Rs1)
@@ -1652,12 +1665,12 @@ class Bushing_M_1sFix(Interaction):
         # local position of the interaction in Solid 1 tag_S
         GP_Rs1 = self.GP_Rs1
         # Quaternion of local rotation
-        d_q0l1_q1 = E_quat_plus(self.q0L) @ quat_minus(self.qs1l1)
-        q0l1      = d_q0l1_q1 @ p1
+        d_theta_q1 = 2 * E_quat_plus(self.q0L) @ quat_minus(self.qs1l1)
+        theta      = d_theta_q1 @ p1
         # Bushing tork
-        M_bushing = - (self.k * q0l1)
+        M_bushing = - (self.k * theta)
         # Jacobian of bushing tork term
-        d_M_q1  = - self.k * d_q0l1_q1
+        d_M_q1  = - self.k * d_theta_q1
         # Virtual power
         P1 = virtual_power(zer3,  M_bushing, q1, GP_Rs1)
         # Jacobian of virtual power
@@ -1719,17 +1732,17 @@ class Bushing_M_1sFix(Interaction):
         # local position of the interaction in Solid 1 tag_S
         GP_Rs1 = self.GP_Rs1
         # Quaternion of local rotation
-        d_q0l1_q1 = E_quat_plus(self.q0L) @ quat_minus(self.qs1l1)
-        q0l1      = d_q0l1_q1 @ p1
+        d_theta_q1 = 2 * E_quat_plus(self.q0L) @ quat_minus(self.qs1l1)
+        theta      = d_theta_q1 @ p1
         # rotation rate
         omega_12R0 = 2 * E_quat_plus(p1) @ dp1
         # Jacobian of rotation rate
         d_omega_12R0_q1  = -2 * E_quat_plus(dp1)
         d_omega_12R0_dq1 =  2 * E_quat_plus(p1)
         # Bushing tork
-        M_bushing = - (self.k * q0l1 + self.c * omega_12R0)
+        M_bushing = - (self.k * theta + self.c * omega_12R0)
         # Jacobian of bushing tork term
-        d_M_q1  = - (self.k * d_q0l1_q1 + self.c * d_omega_12R0_q1)
+        d_M_q1  = - (self.k * d_theta_q1 + self.c * d_omega_12R0_q1)
         d_M_dq1 = - (self.c * d_omega_12R0_dq1)
         # Virtual power
         P1 = virtual_power(zer3, M_bushing, q, GP_Rs1)

@@ -83,9 +83,9 @@ class Slider_1sFix(Interaction):
         self.GP_Rs1  = f.position
         self.qs1l1   = f.p
         # Indexes initialization
-        self.ind_c       = info.n_c + np.arange(0, self.n_c)
-        self.ind_q1      = s.ind_q
-        self.ind_dq1     = s.ind_dq
+        self.ind_c     = info.n_c + np.arange(0, self.n_c)
+        self.ind_q1    = s.ind_q
+        self.ind_dq1   = s.ind_dq
         self.ind_q1_q1 = np.ix_(self.ind_q1[:7], self.ind_q1[:7])
         self.ind_c1_q1 = np.ix_(self.ind_c[:2], self.ind_q1[:7])
         self.ind_c2_p1 = np.ix_(self.ind_c[2:], self.ind_q1[3:7])
@@ -155,7 +155,7 @@ class Slider_1sFix(Interaction):
         # ---------------------------------------------------------------------
         # Matrix assembly
         matrices.C[self.ind_c1_q1] = C1.copy()
-        matrices.D[ind_c]           = - D - W
+        matrices.D[ind_c]          = - D - W
         # Vector AB = 0 and qL0 - q1.qL1 = 0
         # with A the fixed point in the galilean frame 0
         # with B the point defined by tag_F in Solid 1 tag_S
@@ -173,7 +173,7 @@ class Slider_1sFix(Interaction):
         # ---------------------------------------------------------------------
         # Matrix assembly
         matrices.C[self.ind_c2_p1] = C1
-        matrices.D[ind_c]            = - W
+        matrices.D[ind_c]          = - W
         return matrices
 
     def fun_post(self):
@@ -240,17 +240,17 @@ class Slider_1sFix(Interaction):
         # ---------------------------------------------------------------------
         # Translation residue :
         # Lagrange multiplier of this interaction
-        ind_c   = self.ind_c[:2].copy()
+        ind_c = self.ind_c[:2].copy()
         lamb_ = lamb[ind_c]
         # Jacobian of residue terms
-        C1t   = self.xy_R0L @ psi_v_3D(q1, GP_Rs1)
+        C1t  = self.xy_R0L @ psi_v_3D(q1, GP_Rs1)
         dg_q = self.xy_R0L @ jac_psi_a_3D(dq1, GP_Rs1)
         # ---------------------------------------------------------------------
         # Matrix assembly
         matrices.jac_q[self.ind_q1_q1] = jac_psi_f_3D(self.xy_R0L.T @ lamb_, zer3.copy(), GP_Rs1)
-        matrices.C_q[self.ind_c1_q1]  = self.xy_R0L @ jac_psi_a_3D(d2q1, GP_Rs1)
-        matrices.D_q[self.ind_c1_q1]  = - self.bmgt_2xiw0 * dg_q - self.bmgt_w02 * C1t
-        matrices.D_dq[self.ind_c1_q1] = - self.bmgt_2xiw0 * C1t - 2 * dg_q
+        matrices.C_q[self.ind_c1_q1]   = self.xy_R0L @ jac_psi_a_3D(d2q1, GP_Rs1)
+        matrices.D_q[self.ind_c1_q1]   = - self.bmgt_2xiw0 * dg_q - self.bmgt_w02 * C1t
+        matrices.D_dq[self.ind_c1_q1]  = - self.bmgt_2xiw0 * C1t - 2 * dg_q
         # ---------------------------------------------------------------------
         # Rotations residue :
         # Indexes of rotations
@@ -328,9 +328,9 @@ class Slider_1sFix(Interaction):
         # ---------------------------------------------------------------------
         # Matrix assembly
         matrices.jac_q[self.ind_q1_q1] -= jac_psi_f_3D(self.xy_R0L.T @ lamb_, zer3.copy(), GP_Rs1)
-        matrices.C[self.ind_c1_q1]       = Ca
-        matrices.B[ind_q1]               -= Ca.T @ lamb_
-        matrices.D[ind_c]                 = AB
+        matrices.C[self.ind_c1_q1]      = Ca
+        matrices.B[ind_q1]             -= Ca.T @ lamb_
+        matrices.D[ind_c]               = AB
         # ---------------------------------------------------------------------
         # Rotations residue :
         # Lagrange multiplier of rotations
@@ -342,8 +342,8 @@ class Slider_1sFix(Interaction):
         # ---------------------------------------------------------------------
         # Matrix assembly
         matrices.C[self.ind_c2_p1]  = C1
-        matrices.B[ind_q1[3:]]       -= C1.T @ lamb_
-        matrices.D[ind_c]             = p0l1
+        matrices.B[ind_q1[3:]]     -= C1.T @ lamb_
+        matrices.D[ind_c]           = p0l1
         return matrices
 
     def newmark(self, t, y, lamb, matrices):
@@ -539,11 +539,11 @@ class Slider_2s(Interaction):
         self.GP_Rs2  = f2.position
         self.qs2l2   = f2.p
         # Indexes initialization
-        self.ind_c   = info.n_c + np.arange(0, self.n_c)
-        self.ind_q1  = s1.ind_q
-        self.ind_dq1 = s1.ind_dq
-        self.ind_q2  = s2.ind_q
-        self.ind_dq2 = s2.ind_dq
+        self.ind_c     = info.n_c + np.arange(0, self.n_c)
+        self.ind_q1    = s1.ind_q
+        self.ind_dq1   = s1.ind_dq
+        self.ind_q2    = s2.ind_q
+        self.ind_dq2   = s2.ind_dq
         self.ind_q1_q1 = np.ix_(self.ind_q1[:7], self.ind_q1[:7])
         self.ind_x1_p1 = np.ix_(self.ind_q1[:3], self.ind_q1[3:7])
         self.ind_p1_x1 = np.ix_(self.ind_q1[3:7], self.ind_q1[:3])
@@ -641,7 +641,7 @@ class Slider_2s(Interaction):
         # Matrix assembly
         matrices.C[self.ind_c1_q1] = C1
         matrices.C[self.ind_c1_q2] = C2
-        matrices.D[ind_c]           = - D - W
+        matrices.D[ind_c]          = - D - W
         # ---------------------------------------------------------------------
         # Rotations residue :
         # Indexes of rotations
@@ -653,8 +653,8 @@ class Slider_2s(Interaction):
         # Matrix assembly
         matrices.C[self.ind_c2_p1] = C1
         matrices.C[self.ind_c2_p2] = C2
-        matrices.D[ind_c]            = - self.bmgt_2xiw0 * (C2 @ dq2[3:] + C1 @ dq1[3:]) \
-                                       - self.bmgt_w02   * (C2 @ q2[3:]  + C1 @ q1[3:])
+        matrices.D[ind_c]          = - self.bmgt_2xiw0 * (C2 @ dq2[3:] + C1 @ dq1[3:]) \
+                                     - self.bmgt_w02   * (C2 @ q2[3:]  + C1 @ q1[3:])
         return matrices
 
     def fun_post(self):
@@ -774,9 +774,9 @@ class Slider_2s(Interaction):
         matrices.jac_q[self.ind_p1_q2] += prj_lamb.T @ d_AB_q2
         matrices.jac_q[self.ind_q2_q2] += jac_psi_f_3D(A @ lamb_, zer3.copy(), GP_Rs2)
         matrices.jac_q[self.ind_q2_p1] += d_AB_q2.T @ prj_lamb
-        matrices.C_q[self.ind_c1_q1]   = self.xy_R1L @ (- psi_v_3D(q1_et, d2q1[:3])
-                                                          + jac_psi_a_3D(d2q1_et, GaB)
-                                                          + jac_psi_a_3D(q1_et, d_AB_q2 @ d2q2)) @ projection_inv(D)
+        matrices.C_q[self.ind_c1_q1]    = self.xy_R1L @ (- psi_v_3D(q1_et, d2q1[:3])
+                                                           + jac_psi_a_3D(d2q1_et, GaB)
+                                                           + jac_psi_a_3D(q1_et, d_AB_q2 @ d2q2)) @ projection_inv(D)
         matrices.C_q[self.ind_c1_q2]   = self.xy_R1L @ (A.T @ d_d2AB_q2 + D.T @ d_AB_q2)
         matrices.D_q[self.ind_c1_q1]   = - d2g_q1 - self.bmgt_2xiw0 * dg_q1 - self.bmgt_w02 * C1
         matrices.D_q[self.ind_c1_q2]   = - d2g_q2 - self.bmgt_2xiw0 * dg_q2 - self.bmgt_w02 * C2
@@ -884,11 +884,11 @@ class Slider_2s(Interaction):
         matrices.jac_q[self.ind_p1_q2] -= prj_lamb.T @ d_AB_q2
         matrices.jac_q[self.ind_q2_q2] -= jac_psi_f_3D(A @ proj_lamb, zer3.copy(), GP_Rs2)
         matrices.jac_q[self.ind_q2_p1] -= d_AB_q2.T @ prj_lamb
-        matrices.B[ind_q1]                = - C1.T @ lamb_
-        matrices.B[ind_q2]                = - C1.T @ lamb_
-        matrices.C[self.ind_c1_q1]       = C1
-        matrices.C[self.ind_c1_q2]       = C2
-        matrices.D[ind_c]                 = AB_L
+        matrices.B[ind_q1]              = - C1.T @ lamb_
+        matrices.B[ind_q2]              = - C1.T @ lamb_
+        matrices.C[self.ind_c1_q1]      = C1
+        matrices.C[self.ind_c1_q2]      = C2
+        matrices.D[ind_c]               = AB_L
         # ---------------------------------------------------------------------
         # Translations residue :
         # Lagrange multiplier of rotations
@@ -901,9 +901,9 @@ class Slider_2s(Interaction):
         # Matrix assembly
         matrices.C[self.ind_c2_p1] = Ca[1:]
         matrices.C[self.ind_c2_p2] = Cb[1:]
-        matrices.B[ind_q1[3:]]      -= Ca[1:].T @ lamb_
-        matrices.B[ind_q2[3:]]      -= Cb[1:].T @ lamb_
-        matrices.D[ind_c]            = Cb[1:,:] @ p2 + Ca[1:,:] @ p1
+        matrices.B[ind_q1[3:]]    -= Ca[1:].T @ lamb_
+        matrices.B[ind_q2[3:]]    -= Cb[1:].T @ lamb_
+        matrices.D[ind_c]          = Cb[1:,:] @ p2 + Ca[1:,:] @ p1
         return matrices
 
     def newmark(self, t, y, lamb, matrices):
@@ -979,16 +979,16 @@ class Slider_2s(Interaction):
         i.GP_Rs2     = self.GP_Rs2
         i.qs2l2      = self.qs2l2
 
-        i.ind_q1_q1 = self.ind_q1_q1
-        i.ind_x1_p1 = self.ind_x1_p1
-        i.ind_p1_x1 = self.ind_p1_x1
-        i.ind_p1_q2 = self.ind_p1_q2
-        i.ind_q2_q2 = self.ind_q2_q2
-        i.ind_q2_p1 = self.ind_q2_p1
-        i.ind_c1_q1 = self.ind_c1_q1
-        i.ind_c1_q2 = self.ind_c1_q2
-        i.ind_c2_p1 = self.ind_c2_p1
-        i.ind_c2_p2 = self.ind_c2_p2
+        i.ind_q1_q1  = self.ind_q1_q1
+        i.ind_x1_p1  = self.ind_x1_p1
+        i.ind_p1_x1  = self.ind_p1_x1
+        i.ind_p1_q2  = self.ind_p1_q2
+        i.ind_q2_q2  = self.ind_q2_q2
+        i.ind_q2_p1  = self.ind_q2_p1
+        i.ind_c1_q1  = self.ind_c1_q1
+        i.ind_c1_q2  = self.ind_c1_q2
+        i.ind_c2_p1  = self.ind_c2_p1
+        i.ind_c2_p2  = self.ind_c2_p2
         return i
 
     def __repr__(self):

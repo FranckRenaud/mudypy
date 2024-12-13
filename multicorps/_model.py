@@ -242,7 +242,8 @@ class _Model(ABC):
     @abstractmethod
     def _odefun_post(self, t, y):
         pass
-    
+
+    """
     def static(self, etol=1e-3, max_step=10):
         # Updating of the model before time integration
         self.build()
@@ -255,13 +256,14 @@ class _Model(ABC):
         while delta_W > etol * W_free and iter < max_step:
             R, R_free, S = self._static_fun()
             R = np.hstack(R, R_free)
-            delta = - linalg.solve(S, R)
+            delta = - np.linalg.solve(S, R)
             etat += delta
             (dq, dq_free) = delta
             delta_W = dq^t * R
             W_free = dq_free^t * R_free
             iter += 1
         pass
+    """
 
     def ivp_solve(self, t0, tf, dt, method='RK45', max_step=np.inf, rtol=1e-3, atol=1e-6):
         """
@@ -306,11 +308,12 @@ class _Model(ABC):
 
         # Results post-processing
         results = self._ivp_postprocess(sol)
+        return results
 
     def static(self, max_step=np.inf, rtol=1e-3):
         """
         Solver for static analysis.
-        
+
         Base on Newton-Raphson method to compute the static state.
         Convergence criteria is based on compromise between force criteria and
         displacement criteria.
@@ -338,30 +341,30 @@ class _Model(ABC):
         # Initialisation results
         sol        = np.zeros(self.info.n_q + self.info.n_c)
         sol[ind_q] = y0
-        resi, D, resi_f = self._static(sol)
+        resi, D, resi_f = self._static_fun(sol)
         # Itteration
         iterac = 0
         while iterac < max_step and np.linalg.norm(resi) > rtol * np.linalg.norm(resi_f):
             iterac   += 1
             coef_step = 1 / (np.random.exponential(0.1) + 1)
             sol      -= coef_step * np.linalg.pinv(D) @ resi
-            resi, D, resi_f = self._static(sol)
+            resi, D, resi_f = self._static_fun(sol)
         # Results post-processing
         # results = self._ivp_postprocess(sol)
         results = sol
         return results
-    
+
     def modal(self):
         pass
 
     def newmark(self, t0, tf, dt, max_step=np.inf, atol=1e-6):
         """
         Solver for temporal analysis.
-        
+
         Base on Newmark method to compute the state vector for every time step
         between t0 and tf with dt interval.
         At each time step, an iteration occure onto the state vector.
-        The iterations stop when max_step of iteration is reach or if the 
+        The iterations stop when max_step of iteration is reach or if the
         residue onto dynamic and constrains equations is under atol value.
         The computation of correction use diagonal matrices to reduce the
         matrix conditioning.
@@ -453,9 +456,9 @@ class _Model(ABC):
                 #   delta = - ( Dr_.Dr.D.Dl.Dl_ )^{-1}.r
                 #   delta = - Dl( Dr.D.Dl )\Dr.r
                 D, resi = self._newmark(t[ind], y, d2q_t, lamb_t[n_s:])
-                pre_cond = np.linalg.inv(np.power(np.diag(np.diag(D) + (np.diag(D)==0)), 0.5))
+                pre_cond = np.linalg.inv(np.power(np.diag(np.diag(D) + (np.diag(D) == 0)), 0.5))
                 D_pre_cond = pre_cond @ D @ pre_cond
-                P_ = np.diag(np.array([1/np.max(np.abs(D_pre_cond[:,ind])) for ind in range(np.shape(D)[0])]))
+                P_ = np.diag(np.array([1/np.max(np.abs(D_pre_cond[:, ind])) for ind in range(np.shape(D)[0])]))
                 D_cond = P_ @ D_pre_cond @ P_
                 delta   = -0.7 *  P_ @ pre_cond @ np.linalg.solve(D_cond, pre_cond @ P_ @ resi)
                 delta_q[ind_q] = delta[ind_q]

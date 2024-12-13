@@ -165,7 +165,7 @@ class Model(_Model):
     def _odefun_jac(self, t, y):
         pass
 
-    def _static(self, y):
+    def _static_fun(self, y):
         """
         Compute the jacobian of static equations and force vectors.
 
