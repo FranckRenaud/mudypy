@@ -1,10 +1,20 @@
 Spherical
 =========
 
-La liaison linéaire annulaire fait intervenir 2 corps et est défini par le contact d'une boule dans l'intérieur d'une sphère.
+La liaison linéaire spherical fait intervenir 2 corps et est défini par le contact d'une boule dans l'intérieur d'une sphère.
 
-Degrées de liberté : 
-**[0, 0, 0, 1, 1, 1]**
++-----------------------------+
+|Degrés de liberté            |
++===+==============+==========+
+|   | Translations | Rotation |
++---+--------------+----------+
+| X |            0 |        1 |
++---+--------------+----------+
+| Y |            0 |        1 |
++---+--------------+----------+
+| Y |            0 |        1 |
++---+--------------+----------+
+
 
 La relation est :
 
@@ -12,8 +22,12 @@ La relation est :
 
 		\vect{AB} = \vect{0}
 
+.. _Spherical_1sFix_TH:
+
 Spherical entre 1 solide et le galiléen
 ---------------------------------------
+
+L'API découlant de l'intération est donnée :ref:`ici <Spherical_1sFix>`.
 
 Expression de la contrainte et de ses 2 premières dérivés en fonction du vecteur d'état :
 
@@ -34,7 +48,7 @@ Expression de la contrainte et de ses 2 premières dérivés en fonction du vect
 Jacobienne de la contrainte par rapport au vecteur d'état est de la forme : 
 
 .. math::
-   :label: JacSpherical_1S
+   :label: 3DSpherical_1S_Jac
 
 	\mat{g}_q = \left[\begin{array}{c|c|c}
 		\hdots & \frac{\partial\vect{g}}{\partial\vect{q}_1}  & \hdots
@@ -43,7 +57,7 @@ Jacobienne de la contrainte par rapport au vecteur d'état est de la forme :
 Elle s'exprime par : 
 
 .. math::
-   :label: JacSphericalValues_1S
+   :label: 3DSpherical_1S_Jac_Val
 
 	\frac{\partial\vect{g}}{\partial\vect{q}_1} =& 
 	\left[\begin{array}{l|l}
@@ -68,14 +82,14 @@ et s'exprime par :
 	\left[\begin{array}{c|c}
 		\mat{0}_{3\text{x}3} & \mat{0}_{3\text{x}4} \\[2ex]\hline
 		\mat{0}_{4\text{x}3} &
-		\mat{\chi}_q\left(\vect{G_1B}|_1, \lambda\right)
+		\mat{\chi}_q\left(\lambda, \vect{G_1B}|_1\right)
 	\end{array}\right]
 
 La jacobienne de :math:`\mat{g}_q\vect{\ddot q}` est donné par :
 
 .. math::
 
-	\frac{\partial\mat{g}_q\vect{\ddot q}}{\vect{q}} = \left[\begin{array}{c|c|c}
+	\frac{\partial\mat{g}_q\vect{\ddot q}}{\partial\vect{q}} = \left[\begin{array}{c|c|c}
 		\hdots & \frac{\partial\mat{g}_q\vect{\ddot q}}{\partial\vect{q}_1}  & \hdots \\
 	\end{array}\right]
 
@@ -83,12 +97,12 @@ Elle s'exprime par :
 
 .. math::
 
-	\frac{\partial\vect{g}}{\partial\vect{q}_1} =& 
+	\frac{\partial\mat{g}_q\vect{\ddot q}}{\partial\vect{q}_1} =& 
 	- \left[\begin{array}{l|l}
-		\mat{0} & \mat{\chi}_1\left(\vect{\ddot p}_1, \vect{G_1B}|_1\right)
+		\mat{0}_{3\text{x}3} & \mat{\chi}_1\left(\vect{\ddot p}_1, \vect{G_1B}|_1\right)
 	\end{array}\right]
 
-Les contributions aux équations de contrainte sont :math:`\vect{g}` , :math:`\vect{\dot g}` et :math:`\vect{L}` . Les termes :math:`\frac{\partial\vect{g}}{\partial\vect{q}}` , :math:`\frac{\partial\vect{\dot g}}{\partial\vect{\dot q}}` et :math:`\frac{\partial\vect{L}}{\partial\vect{\dot q}}`  sont définis en s'appuyant sur :numref:`Tab. %s  <DerivTabConstrains>` , :math:numref:`Eq. %s  <JacSpherical_1S>` et :math:numref:`Eq. %s  <JacSphericalValues_1S>`. Les termes restants sont défini ci-après :
+Les contributions aux équations de contrainte sont :math:`\vect{g}` , :math:`\vect{\dot g}` et :math:`\vect{L}` . Les termes :math:`\frac{\partial\vect{g}}{\partial\vect{q}}` , :math:`\frac{\partial\vect{\dot g}}{\partial\vect{\dot q}}` et :math:`\frac{\partial\vect{L}}{\partial\vect{\dot q}}`  sont définis en s'appuyant sur :numref:`Tab. %s  <DerivTabConstrains>` , :math:numref:`Eq. %s  <3DSpherical_1S_Jac>` et :math:numref:`Eq. %s  <3DSpherical_1S_Jac_Val>`. Les termes restants sont défini ci-après :
 
 .. math::
 
@@ -105,11 +119,15 @@ Où :math:`\frac{\partial\vect{\dot g}}{\partial\vect{q}}` s'exprime par :
 
 	\frac{\partial\vect{\dot g}}{\partial\vect{q}_1} =& 
 	- \left[\begin{array}{l|l}
-		\mat{0} & \mat{\chi}_1\left(\vect{\dot p}_1, \vect{G_1B}|_1\right)
+		\mat{0}_{3\text{x}3} & \mat{\chi}_1\left(\vect{\dot p}_1, \vect{G_1B}|_1\right)
 	\end{array}\right]
+
+.. _Spherical_2s_TH:
    
 Spherical entre 2 solides
 -------------------------
+
+L'API découlant de l'intération est donnée :ref:`ici <Spherical_2s>`.
 
 Expression de la contrainte et de ses 2 premières dérivés en fonction du vecteur d'état :
 
@@ -133,7 +151,7 @@ Expression de la contrainte et de ses 2 premières dérivés en fonction du vect
 Jacobienne de la contrainte par rapport au vecteur d'état est de la forme : 
 
 .. math::
-   :label: JacSpherical_2S
+   :label: 3DSpherical_2S_Jac
 
 	\mat{g}_q = \left[\begin{array}{c|c|c|c|c}
 		\hdots & \frac{\partial\vect{g}}{\partial\vect{q}_1}  & \hdots & \frac{\partial\vect{g}}{\partial\vect{q}_2} & \hdots
@@ -142,7 +160,7 @@ Jacobienne de la contrainte par rapport au vecteur d'état est de la forme :
 Elle s'exprime par : 
 
 .. math::
-   :label: JacSphericalValues_2S
+   :label: 3DSpherical_2S_Jac_Val
 
 	\left\{\begin{array}{lr}
 		\frac{\partial\vect{g}}{\partial\vect{q}_1} =& 
@@ -161,9 +179,9 @@ La contribution à la dynamique est :math:`\mat{g}_q^t\vect{\lambda}`, sa jacobi
 
 	\frac{\partial\mat{g}_q^t\vect{\lambda}}{\partial\vect{q}} = \left[\begin{array}{c|c|c|c|c}
 		 & \vdots &  & \vdots & \\\hline
-		\hdots & \frac{\partial}{\partial\vect{q}_1}\left(\frac{\partial\vect{g}}{\partial\vect{q}_1}^t\vect{\lambda}\right) & \hdots & \mat{0} \\\hline
+		\hdots & \frac{\partial}{\partial\vect{q}_1}\left(\frac{\partial\vect{g}}{\partial\vect{q}_1}^t\vect{\lambda}\right) & \hdots & \mat{0}_{7\text{x}7} \\\hline
 		& \vdots &  & \vdots & \\\hline
-		\hdots & \mat{0} & \hdots &  \frac{\partial}{\partial\vect{q}_2}\left(\frac{\partial\vect{g}}{\partial\vect{q}_2}^t\vect{\lambda}\right) & \hdots \\\hline
+		\hdots & \mat{0}_{7\text{x}7} & \hdots &  \frac{\partial}{\partial\vect{q}_2}\left(\frac{\partial\vect{g}}{\partial\vect{q}_2}^t\vect{\lambda}\right) & \hdots \\\hline
 		& \vdots &  & \vdots & 
 	\end{array}\right]
 
@@ -176,13 +194,13 @@ et s'exprime par :
 		\left[\begin{array}{c|c}
 			\mat{0}_{3\text{x}3} & \mat{0}_{3\text{x}4} \\[2ex]\hline
 			\mat{0}_{4\text{x}3} &
-			- \mat{\chi}_q\left(\vect{G_1A}|_1, \lambda\right)
+			- \mat{\chi}_q\left(\lambda, \vect{G_1A}|_1\right)
 		\end{array}\right] \\[4ex]
 		\frac{\partial\vect{g}_{\vect{q}_2}^t\vect{\lambda}}{\partial\vect{q}_2} = &
 		\left[\begin{array}{c|c}
 			\mat{0}_{3\text{x}3} & \mat{0}_{3\text{x}4} \\[2ex]\hline
 			\mat{0}_{4\text{x}3} &
-			\mat{\chi}_q\left(\vect{G_2B}|_2, \lambda\right)
+			\mat{\chi}_q\left(\lambda, \vect{G_2B}|_2\right)
 		\end{array}\right]
 	\end{array}\right.
 
@@ -190,7 +208,7 @@ La jacobienne de :math:`\mat{g}_q\vect{\ddot q}` est donné par :
 
 .. math::
 
-	\frac{\partial\mat{g}_q\vect{\ddot q}}{\vect{q}} = \left[\begin{array}{c|c|c|c|c}
+	\frac{\partial\mat{g}_q\vect{\ddot q}}{\partial\vect{q}} = \left[\begin{array}{c|c|c|c|c}
 		\hdots & \frac{\partial\mat{g}_q\vect{\ddot q}}{\partial\vect{q}_1}  & \hdots & \frac{\partial\mat{g}_q\vect{\ddot q}}{\partial\vect{q}_2} & \hdots \\
 	\end{array}\right]
 
@@ -199,17 +217,17 @@ Elle s'exprime par :
 .. math::
 
 	\left\{\begin{array}{lr}
-		\frac{\partial\vect{g}}{\partial\vect{q}_1} =& 
+		\frac{\partial\mat{g}_q\vect{\ddot q}}{\partial\vect{q}_1} =& 
 		- \left[\begin{array}{l|l}
-			\mat{0} & \mat{\chi}_1\left(\vect{\ddot p}_1, \vect{G_1A}|_1\right)
+			\mat{0}_{3\text{x}3} & \mat{\chi}_1\left(\vect{\ddot p}_1, \vect{G_1A}|_1\right)
 		\end{array}\right] \\[2ex]
-		\frac{\partial\vect{g}}{\partial\vect{q}_2} =& 
+		\frac{\partial\mat{g}_q\vect{\ddot q}}{\partial\vect{q}_2} =& 
 		\left[\begin{array}{l|l}
-			\mat{0} & \mat{\chi}_1\left(\vect{\ddot p}_2, \vect{G_2B}|_2\right)
+			\mat{0}_{3\text{x}3} & \mat{\chi}_1\left(\vect{\ddot p}_2, \vect{G_2B}|_2\right)
 		\end{array}\right]
 	\end{array}\right.
 
-Les contributions aux équations de contrainte sont :math:`\vect{g}` , :math:`\vect{\dot g}` et :math:`\vect{L}` . Les termes :math:`\frac{\partial\vect{g}}{\partial\vect{q}}` , :math:`\frac{\partial\vect{\dot g}}{\partial\vect{\dot q}}` et :math:`\frac{\partial\vect{L}}{\partial\vect{\dot q}}`  sont définis en s'appuyant sur :numref:`Tab. %s  <DerivTabConstrains>` , :math:numref:`Eq. %s  <JacSpherical_2S>` et :math:numref:`Eq. %s  <JacSphericalValues_2S>`. Les termes restants sont défini ci-après :
+Les contributions aux équations de contrainte sont :math:`\vect{g}` , :math:`\vect{\dot g}` et :math:`\vect{L}` . Les termes :math:`\frac{\partial\vect{g}}{\partial\vect{q}}` , :math:`\frac{\partial\vect{\dot g}}{\partial\vect{\dot q}}` et :math:`\frac{\partial\vect{L}}{\partial\vect{\dot q}}`  sont définis en s'appuyant sur :numref:`Tab. %s  <DerivTabConstrains>` , :math:numref:`Eq. %s  <3DSpherical_2S_Jac>` et :math:numref:`Eq. %s  <3DSpherical_2S_Jac_Val>`. Les termes restants sont défini ci-après :
 
 .. math::
 
@@ -227,10 +245,10 @@ Où :math:`\frac{\partial\vect{\dot g}}{\partial\vect{q}}` s'exprime par :
 	\left\{\begin{array}{lr}
 		\frac{\partial\vect{\dot g}}{\partial\vect{q}_1} =& 
 		- \left[\begin{array}{l|l}
-			\mat{0} & \mat{\chi}_1\left(\vect{\dot p}_1, \vect{G_1A}|_1\right)
+			\mat{0}_{3\text{x}3} & \mat{\chi}_1\left(\vect{\dot p}_1, \vect{G_1A}|_1\right)
 		\end{array}\right] \\[2ex]
 		\frac{\partial\vect{\dot g}}{\partial\vect{q}_2} =& 
 		\left[\begin{array}{l|l}
-			\mat{0} & \mat{\chi}_1\left(\vect{\dot p}_2, \vect{G_2B}|_2\right)
+			\mat{0}_{3\text{x}3} & \mat{\chi}_1\left(\vect{\dot p}_2, \vect{G_2B}|_2\right)
 		\end{array}\right]
 	\end{array}\right.

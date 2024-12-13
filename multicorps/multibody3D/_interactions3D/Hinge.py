@@ -59,7 +59,7 @@ class Hinge_1sFix(Interaction):
         Calculate with baumgarte coeficients xi and w0.
     """
 
-    def __init__(self, tag_S="tag_S", tag_F="tag_F", OP_R0=zer3.copy(), R_R0L=zer33.copy()):
+    def __init__(self, tag_S="tag_S", tag_F="tag_F", OP_R0=np.zeros(3), R_R0L=np.zeros((3, 3))):
         super().__init__()
         # Number of contraints equations
         self.n_c   = 5
@@ -146,7 +146,7 @@ class Hinge_1sFix(Interaction):
         # ---------------------------------------------------------------------
         # Translations residue :
         # Indexes of translation
-        ind_c  = self.ind_c[:3]
+        ind_c = self.ind_c[:3]
         # Elongation and derivation terms
         AB   = position(q1, GP_Rs1) - self.OP_R0
         d_AB = velocity(q1, dq1, GP_Rs1)
@@ -159,7 +159,7 @@ class Hinge_1sFix(Interaction):
         # ---------------------------------------------------------------------
         # Matrix assembly
         matrices.C[self.ind_c1_q1] = C1t
-        matrices.D[ind_c]                 = - D - W
+        matrices.D[ind_c]          = - D - W
         # ---------------------------------------------------------------------
         # Rotations residue :
         # Indexes of rotations
@@ -171,7 +171,7 @@ class Hinge_1sFix(Interaction):
         # ---------------------------------------------------------------------
         # Matrix assembly
         matrices.C[self.ind_c2_p1] = C1r
-        matrices.D[ind_c]            = - W
+        matrices.D[ind_c]          = - W
         return matrices
 
     def fun_post(self):
@@ -245,10 +245,10 @@ class Hinge_1sFix(Interaction):
         dg_q = jac_psi_a_3D(dq1, GP_Rs1)
         # ---------------------------------------------------------------------
         # Matrix assembly
-        matrices.jac_q[self.ind_q1_q1]  += jac_psi_f_3D(lamb_, zer3.copy(), GP_Rs1)
-        matrices.C_q[self.ind_c1_q1]   = jac_psi_a_3D(d2q1, GP_Rs1)
-        matrices.D_q[self.ind_c1_q1]   = - self.bmgt_2xiw0 * dg_q - self.bmgt_w02 * C1t
-        matrices.D_dq[self.ind_c1_q1 ] = - self.bmgt_2xiw0 * C1t - 2 * dg_q
+        matrices.jac_q[self.ind_q1_q1] += jac_psi_f_3D(lamb_, zer3.copy(), GP_Rs1)
+        matrices.C_q[self.ind_c1_q1]    = jac_psi_a_3D(d2q1, GP_Rs1)
+        matrices.D_q[self.ind_c1_q1]    = - self.bmgt_2xiw0 * dg_q - self.bmgt_w02 * C1t
+        matrices.D_dq[self.ind_c1_q1 ]  = - self.bmgt_2xiw0 * C1t - 2 * dg_q
         # ---------------------------------------------------------------------
         # Rotations residue :
         # Indexes of rotations
@@ -326,8 +326,8 @@ class Hinge_1sFix(Interaction):
         # Matrix assembly
         matrices.jac_q[self.ind_q1_q1] -= jac_psi_f_3D(lamb_, zer3.copy(), GP_Rs1)
         matrices.C[self.ind_c1_q1]      = C1t
-        matrices.B[ind_q1]               -= C1t.T @ lamb_
-        matrices.D[ind_c]                 = AB
+        matrices.B[ind_q1]             -= C1t.T @ lamb_
+        matrices.D[ind_c]               = AB
         # ---------------------------------------------------------------------
         # Rotations residue :
         # Lagrange multiplier of rotations
@@ -340,8 +340,8 @@ class Hinge_1sFix(Interaction):
         # ---------------------------------------------------------------------
         # Matrix assembly
         matrices.C[self.ind_c2_p1] = C1r
-        matrices.B[ind_q1[3:]]      -= C1r.T @ lamb_
-        matrices.D[ind_c]            = p0l1
+        matrices.B[ind_q1[3:]]    -= C1r.T @ lamb_
+        matrices.D[ind_c]          = p0l1
         return matrices
 
     def newmark(self, t, y, lamb, matrices):
@@ -651,7 +651,7 @@ class Hinge_2s(Interaction):
         # Matrix assembly
         matrices.C[self.ind_c2_p1] = C1r
         matrices.C[self.ind_c2_p2] = C2r
-        matrices.D[ind_c]            = - D - W
+        matrices.D[ind_c]          = - D - W
         return matrices
 
     def fun_post(self):
@@ -743,12 +743,12 @@ class Hinge_2s(Interaction):
         # Matrix assembly
         matrices.jac_q[self.ind_q1_q1]  -= jac_psi_f_3D(lamb_, zer3.copy(), GP_Rs1)
         matrices.jac_q[self.ind_q2_q2]  += jac_psi_f_3D(lamb_, zer3.copy(), GP_Rs2)
-        matrices.C_q[self.ind_c1_q1]   = - jac_psi_a_3D(d2q1, GP_Rs1)
-        matrices.C_q[self.ind_c1_q2]   =   jac_psi_a_3D(d2q2, GP_Rs2)
-        matrices.D_q[self.ind_c1_q1]   = - self.bmgt_2xiw0 * dg_q1 - self.bmgt_w02 * C1t
-        matrices.D_q[self.ind_c1_q2]   = - self.bmgt_2xiw0 * dg_q2 - self.bmgt_w02 * C2t
-        matrices.D_dq[self.ind_c1_q1]  = - self.bmgt_2xiw0 * C1t - 2 * dg_q1
-        matrices.D_dq[self.ind_c1_q2]  = - self.bmgt_2xiw0 * C2t - 2 * dg_q2
+        matrices.C_q[self.ind_c1_q1]     = - jac_psi_a_3D(d2q1, GP_Rs1)
+        matrices.C_q[self.ind_c1_q2]     =   jac_psi_a_3D(d2q2, GP_Rs2)
+        matrices.D_q[self.ind_c1_q1]     = - self.bmgt_2xiw0 * dg_q1 - self.bmgt_w02 * C1t
+        matrices.D_q[self.ind_c1_q2]     = - self.bmgt_2xiw0 * dg_q2 - self.bmgt_w02 * C2t
+        matrices.D_dq[self.ind_c1_q1]    = - self.bmgt_2xiw0 * C1t - 2 * dg_q1
+        matrices.D_dq[self.ind_c1_q2]    = - self.bmgt_2xiw0 * C2t - 2 * dg_q2
         # ---------------------------------------------------------------------
         # Rotations residue :
         # Lagrange multiplier of rotations
@@ -768,12 +768,12 @@ class Hinge_2s(Interaction):
         # Matrix assembly
         matrices.jac_q[self.ind_p1_p2] -= m_qs1l1.T @ quat_minus(E_m_qs2l2.T @ lamb_)
         matrices.jac_q[self.ind_p2_p1] += m_qs2l2.T @ quat_minus(E_m_qs1l1.T @ lamb_)
-        matrices.C_q[self.ind_c2_p1]  = - E_m_qs2l2 @ quat_plus(d2p2).T @ m_qs1l1
-        matrices.C_q[self.ind_c2_p2]  =   E_m_qs1l1 @ quat_plus(d2p1).T @ m_qs2l2
-        matrices.D_q[self.ind_c2_p1]  = - self.bmgt_2xiw0 * dg_q1 - self.bmgt_w02 * C1r
-        matrices.D_q[self.ind_c2_p2]  = - self.bmgt_2xiw0 * dg_q2 - self.bmgt_w02 * C2r
-        matrices.D_dq[self.ind_c2_p1] = - self.bmgt_2xiw0 * C1r - 2 * dg_q1
-        matrices.D_dq[self.ind_c2_p2] = - self.bmgt_2xiw0 * C2r - 2 * dg_q2
+        matrices.C_q[self.ind_c2_p1]    = - E_m_qs2l2 @ quat_plus(d2p2).T @ m_qs1l1
+        matrices.C_q[self.ind_c2_p2]    =   E_m_qs1l1 @ quat_plus(d2p1).T @ m_qs2l2
+        matrices.D_q[self.ind_c2_p1]    = - self.bmgt_2xiw0 * dg_q1 - self.bmgt_w02 * C1r
+        matrices.D_q[self.ind_c2_p2]    = - self.bmgt_2xiw0 * dg_q2 - self.bmgt_w02 * C2r
+        matrices.D_dq[self.ind_c2_p1]   = - self.bmgt_2xiw0 * C1r - 2 * dg_q1
+        matrices.D_dq[self.ind_c2_p2]   = - self.bmgt_2xiw0 * C2r - 2 * dg_q2
         return matrices
 
     def static(self, y, lamb, matrices):
@@ -852,9 +852,9 @@ class Hinge_2s(Interaction):
         matrices.jac_q[self.ind_q2_q2] -= jac_psi_f_3D(lamb_, zer3.copy(), GP_Rs2)
         matrices.C[self.ind_c1_q1]      = C1
         matrices.C[self.ind_c1_q2]      = C2
-        matrices.B[ind_q1]               -= C1.T @ lamb_
-        matrices.B[ind_q2]               -= C2.T @ lamb_
-        matrices.D[ind_c]                 = AB
+        matrices.B[ind_q1]             -= C1.T @ lamb_
+        matrices.B[ind_q2]             -= C2.T @ lamb_
+        matrices.D[ind_c]               = AB
         # ---------------------------------------------------------------------
         # Rotations residue :
         # Lagrange multiplier of rotation
@@ -875,9 +875,9 @@ class Hinge_2s(Interaction):
         matrices.jac_q[self.ind_p2_p1] -= m_qs2l2.T @ quat_minus(lamb_) @ m_qs1l1
         matrices.C[self.ind_c2_p1]      = C1r[:2,:]
         matrices.C[self.ind_c2_p2]      = C2r[:2,:]
-        matrices.B[ind_q1[3:]]           -= C1r[:2,:].T @ lamb_[1:3]
-        matrices.B[ind_q2[3:]]           -= C2r[:2,:].T @ lamb_[1:3]
-        matrices.D[ind_c]                 = C1r[:2,:] @ p1
+        matrices.B[ind_q1[3:]]         -= C1r[:2,:].T @ lamb_[1:3]
+        matrices.B[ind_q2[3:]]         -= C2r[:2,:].T @ lamb_[1:3]
+        matrices.D[ind_c]               = C1r[:2,:] @ p1
         return matrices
 
     def newmark(self, t, y, lamb, matrices):
@@ -952,14 +952,14 @@ class Hinge_2s(Interaction):
         i.GP_Rs2     = self.GP_Rs2
         i.qs2l2      = self.qs2l2
 
-        i.ind_q1_q1 = self.ind_q1_q1
-        i.ind_p1_p2 = self.ind_p1_p2
-        i.ind_p2_p1 = self.ind_p2_p1
-        i.ind_q2_q2 = self.ind_q2_q2
-        i.ind_c1_q1 = self.ind_c1_q1
-        i.ind_c1_q2 = self.ind_c1_q2
-        i.ind_c2_p1 = self.ind_c2_p1
-        i.ind_c2_p2 = self.ind_c2_p2
+        i.ind_q1_q1  = self.ind_q1_q1
+        i.ind_p1_p2  = self.ind_p1_p2
+        i.ind_p2_p1  = self.ind_p2_p1
+        i.ind_q2_q2  = self.ind_q2_q2
+        i.ind_c1_q1  = self.ind_c1_q1
+        i.ind_c1_q2  = self.ind_c1_q2
+        i.ind_c2_p1  = self.ind_c2_p1
+        i.ind_c2_p2  = self.ind_c2_p2
         return i
 
     def __repr__(self):
