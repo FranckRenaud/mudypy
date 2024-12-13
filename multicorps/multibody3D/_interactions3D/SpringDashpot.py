@@ -22,7 +22,9 @@ class SpringDashpot_F_2s(Interaction):
     It's an interaction between frames of distinct bodies.
     If A is atached to the first body and B the second one.
     The dynamic produced is given by :
-        f = R_0L1 ( k.AB_L1 + c.dAB_L1 )
+
+    f = R_0L1 ( k.AB_L1 + c.dAB_L1 )
+
     Where AB_L1 and dAB_L1 are the elongation vector and it derivation in local
     frame of body 1.
     R_0L1 is the rotation matrix between body frame 1 and reference frame.
@@ -514,7 +516,9 @@ class SpringDashpot_F_1sFix(Interaction):
     It's an interaction between frames of distinct bodies.
     If A is atached to the first body and B the second one.
     The dynamic produced is given by :
-        f = R_0L1 ( k.AB_L1 + c.dAB_L1 )
+
+    f = R_0L1 ( k.AB_L1 + c.dAB_L1 )
+
     Where AB_L1 and dAB_L1 are the elongation vector and it derivation in local
     frame of body 1.
     R_0L1 is the rotation matrix between body frame 1 and reference frame.
@@ -905,7 +909,9 @@ class SpringDashpotNL_F_2s(Interaction):
     It's an interaction between frames of distinct bodies.
     If A is atached to the first body and B the second one.
     The dynamic produced is given by :
-        f = R_0L1 ( k.AB_L1 + c.dAB_L1 )
+
+    f = R_0L1 ( k.AB_L1 + c.dAB_L1 )
+
     Where AB_L1 and dAB_L1 are the elongation vector and it derivation in local
     frame of body 1.
     R_0L1 is the rotation matrix between body frame 1 and reference frame.
@@ -1139,7 +1145,7 @@ class SpringDashpotNL_F_2s(Interaction):
         draid = dico_search_aug(self.k_dep, self.k_dF, Norm_AB- self.L0)
         damor = dico_search_aug(self.c_dep, self.c_dF, Proj_dAB_u)
 
-        d_F_raid_x  = draid * ((1 - self.L0 / Norm_AB) * I_3 + self.L0 / Norm_AB * np.outer(u,u))
+        d_F_raid_x  = Force_raid / Norm_AB * I_3 + (draid - Force_raid / Norm_AB) * np.outer(u,u)
         d_F_amor_x  = damor * (np.outer(u, d_AB_0) + Proj_dAB_u * I_3) @ uut
         d_F_amor_dx = damor * np.outer(u,u)
         d_F_q1      = (d_F_raid_x + d_F_amor_x + self.F0 * uut) @ d_AB_q1 + d_F_amor_dx @ d_dAB_q1
@@ -1230,7 +1236,7 @@ class SpringDashpotNL_F_2s(Interaction):
 
         draid      = dico_search_aug(self.k_dep, self.k_dF, Norm_AB- self.L0)
 
-        d_F_raid_x  = draid * ((1 - self.L0 / Norm_AB) * I_3 + self.L0 / Norm_AB * np.outer(u,u))
+        d_F_raid_x  = Force_raid / Norm_AB * I_3 + (draid - Force_raid / Norm_AB) * np.outer(u,u)
         d_F_q1      = (d_F_raid_x + self.F0 * uut) @ d_AB_q1
         d_F_q2      = (d_F_raid_x + self.F0 * uut) @ d_AB_q2
         # Jacobian virtual power
@@ -1322,7 +1328,7 @@ class SpringDashpotNL_F_2s(Interaction):
         draid = dico_search_aug(self.k_dep, self.k_dF, Norm_AB- self.L0)
         damor = dico_search_aug(self.c_dep, self.c_dF, Proj_dAB_u)
 
-        d_F_raid_x  = draid * ((1 - self.L0 / Norm_AB) * I_3 + self.L0 / Norm_AB * np.outer(u,u))
+        d_F_raid_x  = Force_raid / Norm_AB * I_3 + (draid - Force_raid / Norm_AB) * np.outer(u,u)
         d_F_amor_x  = damor * (np.outer(u, d_AB_0) + Proj_dAB_u * I_3) @ uut
         d_F_amor_dx = damor * np.outer(u,u)
         d_F_q1      = (d_F_raid_x + d_F_amor_x + self.F0 * uut) @ d_AB_q1 + d_F_amor_dx @ d_dAB_q1
@@ -1427,7 +1433,9 @@ class SpringDashpotNL_F_1sFix(Interaction):
     It's an interaction between frames of distinct bodies.
     If A is atached to the first body and B the second one.
     The dynamic produced is given by :
-        f = R_0L1 ( k.AB_L1 + c.dAB_L1 )
+
+    f = R_0L1 ( k.AB_L1 + c.dAB_L1 )
+
     Where AB_L1 and dAB_L1 are the elongation vector and it derivation in local
     frame of body 1.
     R_0L1 is the rotation matrix between body frame 1 and reference frame.
@@ -1631,7 +1639,7 @@ class SpringDashpotNL_F_1sFix(Interaction):
         draid = dico_search_aug(self.k_dep, self.k_dF, Norm_AB- self.L0)
         damor = dico_search_aug(self.c_dep, self.c_dF, Proj_dAB_u)
 
-        d_F_raid_x  = draid * ((1 - self.L0 / Norm_AB) * I_3 + self.L0 / Norm_AB * np.outer(u,u))
+        d_F_raid_x  = Force_raid / Norm_AB * I_3 + (draid - Force_raid / Norm_AB) * np.outer(u,u)
         d_F_amor_x  = damor * (np.outer(u, d_AB_0) + Proj_dAB_u * I_3) @ uut
         d_F_amor_dx = damor * np.outer(u,u)
         d_F_q1      = (d_F_raid_x + d_F_amor_x + self.F0 * uut) @ d_AB_q1 + d_F_amor_dx @ d_dAB_q1
@@ -1699,7 +1707,7 @@ class SpringDashpotNL_F_1sFix(Interaction):
 
         draid      = dico_search_aug(self.k_dep, self.k_dF, Norm_AB- self.L0)
 
-        d_F_raid_x  = draid * ((1 - self.L0 / Norm_AB) * I_3 + self.L0 / Norm_AB * np.outer(u,u))
+        d_F_raid_x  = Force_raid / Norm_AB * I_3 + (draid - Force_raid / Norm_AB) * np.outer(u,u)
         d_F_q1      = (d_F_raid_x + self.F0 * uut) @ d_AB_q1
         # Jacobian virtual power
         P1     = virtual_power( F_bushing, zer3, q1, GP_Rs1)
@@ -1771,7 +1779,7 @@ class SpringDashpotNL_F_1sFix(Interaction):
         draid = dico_search_aug(self.k_dep, self.k_dF, Norm_AB- self.L0)
         damor = dico_search_aug(self.c_dep, self.c_dF, Proj_dAB_u)
 
-        d_F_raid_x  = draid * ((1 - self.L0 / Norm_AB) * I_3 + self.L0 / Norm_AB * np.outer(u,u))
+        d_F_raid_x  = Force_raid / Norm_AB * I_3 + (draid - Force_raid / Norm_AB) * np.outer(u,u)
         d_F_amor_x  = damor * (np.outer(u, d_AB_0) + Proj_dAB_u * I_3) @ uut
         d_F_amor_dx = damor * np.outer(u,u)
         d_F_q1      = (d_F_raid_x + d_F_amor_x + self.F0 * uut) @ d_AB_q1 + d_F_amor_dx @ d_dAB_q1
