@@ -86,6 +86,7 @@ class BushingNL_F_2s(Interaction):
         Forces values for the damping law in z direction.
     cz_F    : list of float
         Forces values for the damping law in z direction.
+
     """
 
     def __init__(self, tag_S=["tag_S1", "tag_S2"], tag_F=["tag_F1", "tag_F2"],
@@ -721,6 +722,7 @@ class BushingNL_M_2s(Interaction):
         Tork values for the damping law in z direction.
     cz_F    : list of float
         Tork values for the damping law in z direction.
+
     """
 
     def __init__(self, tag_S=["tag_S1", "tag_S2"], tag_F=["tag_F1", "tag_F2"],
@@ -849,15 +851,15 @@ class BushingNL_M_2s(Interaction):
         q0l2    = quat_product(p2, self.qs2l2)
         q0l1    = quat_product(p1, self.qs1l1)
         R_0L1   = E_quat_plus(q0l1) @ E_quat_minus(q0l1).T
-        ql1l2_L = R_0L1.T @ E_quat_minus(q0l1) @ q0l2
+        theta   = 2 * E_quat_minus(q0l1) @ q0l2
 
         # angular speed
         omega_12RL = 2 * R_0L1.T @ (E_quat_plus(p2) @ dp2 - E_quat_plus(p1) @ dp1)
         # Bushing force
         Moment    = np.zeros((3), dtype=y.dtype)
-        Moment[0] = interpol_aug(self.kx_dep, self.kx_F, ql1l2_L[0]) + interpol_aug(self.cx_dep, self.cx_F, omega_12RL[0])
-        Moment[1] = interpol_aug(self.ky_dep, self.ky_F, ql1l2_L[1]) + interpol_aug(self.cy_dep, self.cy_F, omega_12RL[1])
-        Moment[2] = interpol_aug(self.kz_dep, self.kz_F, ql1l2_L[2]) + interpol_aug(self.cz_dep, self.cz_F, omega_12RL[2])
+        Moment[0] = interpol_aug(self.kx_dep, self.kx_F, theta[0]) + interpol_aug(self.cx_dep, self.cx_F, omega_12RL[0])
+        Moment[1] = interpol_aug(self.ky_dep, self.ky_F, theta[1]) + interpol_aug(self.cy_dep, self.cy_F, omega_12RL[1])
+        Moment[2] = interpol_aug(self.kz_dep, self.kz_F, theta[2]) + interpol_aug(self.cz_dep, self.cz_F, omega_12RL[2])
         M_bushing = R_0L1 @ Moment
         # Virtual power
         P1 = virtual_power(zer3,  M_bushing, q1, GP_Rs1)
@@ -933,10 +935,9 @@ class BushingNL_M_2s(Interaction):
         R_0L1      = E_quat_plus(q0l1) @ E_quat_minus(q0l1).T
         ql1l2_0    = quat_product(quat_conjugate(q0l1), q0l2)
         ql1l2_0[0] = 0
-        ql1l2_L    =  R_0L1.T @ ql1l2_0[1:]
-        d_ql1l2_q1 = -R_0L1.T @ E_quat_minus(q0l2) @ quat_minus( self.qs1l1) + \
-                      2 * E_quat_minus(q0l1) @ quat_plus(ql1l2_0) @ quat_minus(self.qs1l1)
-        d_ql1l2_q2 =  R_0L1.T @ E_quat_minus(q0l1) @ quat_minus(self.qs2l2)
+        theta      =  2 * ql1l2_0[1:]
+        d_theta_q1 = -2 * E_quat_minus(q0l2) @ quat_minus( self.qs1l1)
+        d_theta_q2 =  2 * E_quat_minus(q0l1) @ quat_minus(self.qs2l2)
 
         # Angular speed
         omega_12R0 = 2 * I_43_inf @ (E_quat_plus(p2) @ dp2 - E_quat_plus(p1) @ dp1)
@@ -948,23 +949,23 @@ class BushingNL_M_2s(Interaction):
         d_omega_12RL_dq2 =  2 * R_0L1.T @ E_quat_plus(p2)
         # Bushing force
         Moment    = np.zeros((4))
-        Moment[1] = interpol_aug(self.kx_dep, self.kx_F, ql1l2_L[0]) + interpol_aug(self.cx_dep, self.cx_F, omega_12RL[0])
-        Moment[2] = interpol_aug(self.ky_dep, self.ky_F, ql1l2_L[1]) + interpol_aug(self.cy_dep, self.cy_F, omega_12RL[1])
-        Moment[3] = interpol_aug(self.kz_dep, self.kz_F, ql1l2_L[2]) + interpol_aug(self.cz_dep, self.cz_F, omega_12RL[2])
+        Moment[1] = interpol_aug(self.kx_dep, self.kx_F, theta[0]) + interpol_aug(self.cx_dep, self.cx_F, omega_12RL[0])
+        Moment[2] = interpol_aug(self.ky_dep, self.ky_F, theta[1]) + interpol_aug(self.cy_dep, self.cy_F, omega_12RL[1])
+        Moment[3] = interpol_aug(self.kz_dep, self.kz_F, theta[2]) + interpol_aug(self.cz_dep, self.cz_F, omega_12RL[2])
         M_bushing = R_0L1 @ Moment[1:]
 
         draid    = np.zeros((3))
-        draid[0] = dico_search_aug(self.kx_dep, self.kx_dF, ql1l2_L[0])
-        draid[1] = dico_search_aug(self.ky_dep, self.ky_dF, ql1l2_L[1])
-        draid[2] = dico_search_aug(self.kz_dep, self.kz_dF, ql1l2_L[2])
+        draid[0] = dico_search_aug(self.kx_dep, self.kx_dF, theta[0])
+        draid[1] = dico_search_aug(self.ky_dep, self.ky_dF, theta[1])
+        draid[2] = dico_search_aug(self.kz_dep, self.kz_dF, theta[2])
         damor    = np.zeros((3))
         damor[0] = dico_search_aug(self.cx_dep, self.cx_dF, omega_12RL[0])
         damor[1] = dico_search_aug(self.cy_dep, self.cy_dF, omega_12RL[1])
         damor[2] = dico_search_aug(self.cz_dep, self.cz_dF, omega_12RL[2])
 
-        d_M_q1  = R_0L1 @ (draid * d_ql1l2_q1.T + damor * d_omega_12RL_q1.T).T \
+        d_M_q1  = R_0L1 @ (draid * d_theta_q1.T + damor * d_omega_12RL_q1.T).T \
                 + 2 * E_quat_plus(q0l1) @ quat_minus(Moment) @ quat_minus(self.qs1l1)
-        d_M_q2  = R_0L1 @ (draid * d_ql1l2_q2.T + damor * d_omega_12RL_q2.T).T
+        d_M_q2  = R_0L1 @ (draid * d_theta_q2.T + damor * d_omega_12RL_q2.T).T
         d_M_dq1 = R_0L1 @ (damor * d_omega_12RL_dq1.T).T
         d_M_dq2 = R_0L1 @ (damor * d_omega_12RL_dq2.T).T
 
@@ -1042,28 +1043,27 @@ class BushingNL_M_2s(Interaction):
         q0l2       = quat_product(p2, self.qs2l2)
         q0l1       = quat_product(p1, self.qs1l1)
         R_0L1      = E_quat_plus(q0l1) @ E_quat_minus(q0l1).T
-        ql1l2_0    =  quat_product(quat_conjugate(q0l1), q0l2)
+        ql1l2_0    = quat_product(quat_conjugate(q0l1), q0l2)
         ql1l2_0[0] = 0
-        ql1l2_L    =  R_0L1.T @ ql1l2_0[1:]
-        d_ql1l2_q1 = -R_0L1.T @ E_quat_minus(q0l2) @ quat_minus( self.qs1l1) + \
-                      2 * E_quat_minus(q0l1) @ quat_plus(ql1l2_0) @ quat_minus(self.qs1l1)
-        d_ql1l2_q2 =  R_0L1.T @ E_quat_minus(q0l1) @ quat_minus(self.qs2l2)
+        theta      =  2 * ql1l2_0[1:]
+        d_theta_q1 = -2 * E_quat_minus(q0l2) @ quat_minus( self.qs1l1)
+        d_theta_q2 =  2 * E_quat_minus(q0l1) @ quat_minus(self.qs2l2)
 
         # Bushing force
         Moment        = np.zeros((4), dtype=y.dtype)
-        Moment[1]     = interpol_aug(self.kx_dep, self.kx_F, ql1l2_L[0])
-        Moment[2]     = interpol_aug(self.ky_dep, self.ky_F, ql1l2_L[1])
-        Moment[3]     = interpol_aug(self.kz_dep, self.kz_F, ql1l2_L[2])
+        Moment[1]     = interpol_aug(self.kx_dep, self.kx_F, theta[0])
+        Moment[2]     = interpol_aug(self.ky_dep, self.ky_F, theta[1])
+        Moment[3]     = interpol_aug(self.kz_dep, self.kz_F, theta[2])
         M_bushing     = R_0L1 @ Moment[1:]
 
         draid    = np.zeros((3))
-        draid[0] = dico_search_aug(self.kx_dep, self.kx_dF, ql1l2_L[0])
-        draid[1] = dico_search_aug(self.ky_dep, self.ky_dF, ql1l2_L[1])
-        draid[2] = dico_search_aug(self.kz_dep, self.kz_dF, ql1l2_L[2])
+        draid[0] = dico_search_aug(self.kx_dep, self.kx_dF, theta[0])
+        draid[1] = dico_search_aug(self.ky_dep, self.ky_dF, theta[1])
+        draid[2] = dico_search_aug(self.kz_dep, self.kz_dF, theta[2])
 
-        d_M_q1 = R_0L1 @ (draid * d_ql1l2_q1.T).T \
+        d_M_q1 = R_0L1 @ (draid * d_theta_q1.T).T \
                 + 2 * E_quat_plus(q0l1) @ quat_minus(Moment) @ quat_minus(self.qs1l1)
-        d_M_q2 = R_0L1 @ (draid * d_ql1l2_q2.T).T
+        d_M_q2 = R_0L1 @ (draid * d_theta_q2.T).T
 
         # Virtual power
         P1 = virtual_power(zer3,  M_bushing, q1, GP_Rs1)
@@ -1145,10 +1145,9 @@ class BushingNL_M_2s(Interaction):
         R_0L1   = E_quat_plus(q0l1) @ E_quat_minus(q0l1).T
         ql1l2_0    = quat_product(quat_conjugate(q0l1), q0l2)
         ql1l2_0[0] = 0
-        ql1l2_L    =  R_0L1.T @ ql1l2_0[1:]
-        d_ql1l2_q1 = -R_0L1.T @ E_quat_minus(q0l2) @ quat_minus( self.qs1l1) + \
-                      2 * E_quat_minus(q0l1) @ quat_plus(ql1l2_0) @ quat_minus(self.qs1l1)
-        d_ql1l2_q2 =  R_0L1.T @ E_quat_minus(q0l1) @ quat_minus(self.qs2l2)
+        theta    =  2 * ql1l2_0[1:]
+        d_theta_q1 = -2 * E_quat_minus(q0l2) @ quat_minus( self.qs1l1)
+        d_theta_q2 =  2 * E_quat_minus(q0l1) @ quat_minus(self.qs2l2)
 
         # angular speed
         omega_12R0 = 2 * I_43_inf @ (E_quat_plus(p2) @ dp2 - E_quat_plus(p1) @ dp1)
@@ -1160,23 +1159,23 @@ class BushingNL_M_2s(Interaction):
         d_omega_12RL_dq2 =  2 * R_0L1.T @ E_quat_plus(p2)
         # Bushing force
         Moment    = np.zeros((4))
-        Moment[1] = interpol_aug(self.kx_dep, self.kx_F, ql1l2_L[0]) + interpol_aug(self.cx_dep, self.cx_F, omega_12RL[0])
-        Moment[2] = interpol_aug(self.ky_dep, self.ky_F, ql1l2_L[1]) + interpol_aug(self.cy_dep, self.cy_F, omega_12RL[1])
-        Moment[3] = interpol_aug(self.kz_dep, self.kz_F, ql1l2_L[2]) + interpol_aug(self.cz_dep, self.cz_F, omega_12RL[2])
+        Moment[1] = interpol_aug(self.kx_dep, self.kx_F, theta[0]) + interpol_aug(self.cx_dep, self.cx_F, omega_12RL[0])
+        Moment[2] = interpol_aug(self.ky_dep, self.ky_F, theta[1]) + interpol_aug(self.cy_dep, self.cy_F, omega_12RL[1])
+        Moment[3] = interpol_aug(self.kz_dep, self.kz_F, theta[2]) + interpol_aug(self.cz_dep, self.cz_F, omega_12RL[2])
         M_bushing = R_0L1 @ Moment[1:]
         # Jacobian of bushing tork
         draid    = np.zeros((3))
-        draid[0] = dico_search_aug(self.kx_dep, self.kx_dF, ql1l2_L[0])
-        draid[1] = dico_search_aug(self.ky_dep, self.ky_dF, ql1l2_L[1])
-        draid[2] = dico_search_aug(self.kz_dep, self.kz_dF, ql1l2_L[2])
+        draid[0] = dico_search_aug(self.kx_dep, self.kx_dF, theta[0])
+        draid[1] = dico_search_aug(self.ky_dep, self.ky_dF, theta[1])
+        draid[2] = dico_search_aug(self.kz_dep, self.kz_dF, theta[2])
         damor    = np.zeros((3))
         damor[0] = dico_search_aug(self.cx_dep, self.cx_dF, omega_12RL[0])
         damor[1] = dico_search_aug(self.cy_dep, self.cy_dF, omega_12RL[1])
         damor[2] = dico_search_aug(self.cz_dep, self.cz_dF, omega_12RL[2])
 
-        d_M_q1  = R_0L1 @ (draid * d_ql1l2_q1.T + damor * d_omega_12RL_q1.T).T \
+        d_M_q1  = R_0L1 @ (draid * d_theta_q1.T + damor * d_omega_12RL_q1.T).T \
                 + 2 * E_quat_plus(q0l1) @ quat_minus(Moment) @ quat_minus(self.qs1l1)
-        d_M_q2  = R_0L1 @ (draid * d_ql1l2_q2.T + damor * d_omega_12RL_q2.T).T
+        d_M_q2  = R_0L1 @ (draid * d_theta_q2.T + damor * d_omega_12RL_q2.T).T
         d_M_dq1 = R_0L1 @ (damor * d_omega_12RL_dq1.T).T
         d_M_dq2 = R_0L1 @ (damor * d_omega_12RL_dq2.T).T
         # Virtual power
@@ -1359,6 +1358,7 @@ class BushingNL_F_1sFix(Interaction):
         Forces values for the damping law in z direction.
     cz_F    : list of float
         Forces values for the damping law in z direction.
+
     """
 
     def __init__(self, tag_S="tag_S1", tag_F="tag_F1", OP_R0=zer3, R_0L=I_3, k=Nul_k, c=Nul_c):
@@ -1452,14 +1452,14 @@ class BushingNL_F_1sFix(Interaction):
         GP_Rs1 = self.GP_Rs1
 
         # Position and Velocity term d_AB
-        AB_L   = self.R_0L.T @ (position(q, GP_Rs1) - self.OP_R0)
-        d_AB_L = self.R_0L.T @ velocity(q, dq, GP_Rs1)
+        AB_L   =   self.R_0L.T @ (self.OP_R0 - position(q, GP_Rs1))
+        d_AB_L = - self.R_0L.T @ velocity(q, dq, GP_Rs1)
         # Bushing force
         Force     = np.zeros((3), dtype=y.dtype)
         Force[0]  = interpol_aug(self.kx_dep, self.kx_F, AB_L[0]) + interpol_aug(self.cx_dep, self.cx_F, d_AB_L[0])
         Force[1]  = interpol_aug(self.ky_dep, self.ky_F, AB_L[1]) + interpol_aug(self.cy_dep, self.cy_F, d_AB_L[1])
         Force[2]  = interpol_aug(self.kz_dep, self.kz_F, AB_L[2]) + interpol_aug(self.cz_dep, self.cz_F, d_AB_L[2])
-        F_bushing = -self.R_0L @ Force
+        F_bushing = self.R_0L @ Force
         # Virtual power
         P = virtual_power(F_bushing, zer3, q, GP_Rs1)
         # Matrix assembly
@@ -1516,18 +1516,18 @@ class BushingNL_F_1sFix(Interaction):
         GP_Rs1 = self.GP_Rs1
 
         # Position and Velocity term d_AB
-        AB_L   = self.R_0L.T @ position(q, GP_Rs1) - self.OP_R0
-        d_AB_L = self.R_0L.T @ velocity(q, dq, GP_Rs1)
-
-        d_AB_q  = self.R_0L.T @ psi_v_3D(q, GP_Rs1)
-        d_dAB_q = self.R_0L.T @ jac_psi_a_3D(dq, GP_Rs1)
+        AB_L   =   self.R_0L.T @ ( self.OP_R0 - position(q, GP_Rs1))
+        d_AB_L = - self.R_0L.T @ velocity(q, dq, GP_Rs1)
+        # Jacobian of elongation and derivation
+        d_AB_q  = - self.R_0L.T @ psi_v_3D(q, GP_Rs1)
+        d_dAB_q = - self.R_0L.T @ jac_psi_a_3D(dq, GP_Rs1)
 
         # Bushing force
         Force     = np.zeros((3))
         Force[0]  = interpol_aug(self.kx_dep, self.kx_F, AB_L[0]) + interpol_aug(self.cx_dep, self.cx_F, d_AB_L[0])
         Force[1]  = interpol_aug(self.ky_dep, self.ky_F, AB_L[1]) + interpol_aug(self.cy_dep, self.cy_F, d_AB_L[1])
         Force[2]  = interpol_aug(self.kz_dep, self.kz_F, AB_L[2]) + interpol_aug(self.cz_dep, self.cz_F, d_AB_L[2])
-        F_bushing = -self.R_0L @ Force
+        F_bushing = self.R_0L @ Force
 
         draid    = np.zeros((3))
         draid[0] = dico_search_aug(self.kx_dep, self.kx_dF, AB_L[0])
@@ -1538,8 +1538,8 @@ class BushingNL_F_1sFix(Interaction):
         damor[1] = dico_search_aug(self.cy_dep, self.cy_dF, d_AB_L[1])
         damor[2] = dico_search_aug(self.cz_dep, self.cz_dF, d_AB_L[2])
 
-        d_F_q  = -self.R_0L @ (draid * d_AB_q.T + damor * d_dAB_q.T).T
-        d_F_dq = -self.R_0L @ (damor * d_AB_q.T).T
+        d_F_q  = self.R_0L @ (draid * d_AB_q.T + damor * d_dAB_q.T).T
+        d_F_dq = self.R_0L @ (damor * d_AB_q.T).T
         # Jacobian virtual power
         P_q  = virtual_power( d_F_q, zer37, q, GP_Rs1) \
             + jac_psi_f_3D(F_bushing, zer3, GP_Rs1)
@@ -1593,28 +1593,28 @@ class BushingNL_F_1sFix(Interaction):
         d_AB_q1 = -self.psi_v_3D(q,  GP_Rs1)
 
         # Position and Velocity term d_AB
-        AB_L   = self.R_0L.T @ (position(q, GP_Rs1) - self.OP_R0)
-        d_AB_q = self.R_0L.T @ psi_v_3D(q, GP_Rs1)
+        AB_L   =   self.R_0L.T @ ( self.OP_R0 - position(q, GP_Rs1))
+        d_AB_q  = - self.R_0L.T @ psi_v_3D(q, GP_Rs1)
         # Bushing force
         Force     = np.zeros((3), dtype=y.dtype)
         Force[0]  = interpol_aug(self.kx_dep, self.kx_F, AB_L[0])
         Force[1]  = interpol_aug(self.ky_dep, self.ky_F, AB_L[1])
         Force[2]  = interpol_aug(self.kz_dep, self.kz_F, AB_L[2])
-        F_bushing = -self.R_0L @ Force
+        F_bushing = self.R_0L @ Force
         
         draid    = np.zeros((3))
         draid[0] = dico_search_aug(self.kx_dep, self.kx_dF, AB_L[0])
         draid[1] = dico_search_aug(self.ky_dep, self.ky_dF, AB_L[1])
         draid[2] = dico_search_aug(self.kz_dep, self.kz_dF, AB_L[2])
 
-        d_F_q1 = -self.R_0L @ (draid * d_AB_q.T).T
+        d_F_q1 = self.R_0L @ (draid * d_AB_q.T).T
         # Virtual power
         P1    = virtual_power(F_bushing, zer3, q, GP_Rs1)
         P1_q1 = virtual_power( d_F_q1, zer37, q, GP_Rs1) \
             + jac_psi_f_3D( F_bushing, zer3, GP_Rs1)
 
         # Matrix assembly
-        matrices.B[ind_q1]                += P1
+        matrices.B[ind_q1]              += P1
         matrices.jac_q[self.ind_q1_q1]  += P1_q1
         return matrices
 
@@ -1662,17 +1662,17 @@ class BushingNL_F_1sFix(Interaction):
         GP_Rs1 = self.GP_Rs1
 
         # Position and Velocity term d_AB
-        AB_L   = self.R_0L.T @ (position(q, GP_Rs1) - self.OP_R0)
-        d_AB_L = self.R_0L.T @ velocity(q, dq, GP_Rs1)
+        AB_L   =   self.R_0L.T @ ( self.OP_R0 - position(q, GP_Rs1))
+        d_AB_L = - self.R_0L.T @ velocity(q, dq, GP_Rs1)
         # Jacobian of elongation and derivation
-        d_AB_q  = self.R_0L.T @ psi_v_3D(q, GP_Rs1)
-        d_dAB_q = self.R_0L.T @ jac_psi_a_3D(dq, GP_Rs1)
+        d_AB_q  = - self.R_0L.T @ psi_v_3D(q, GP_Rs1)
+        d_dAB_q = - self.R_0L.T @ jac_psi_a_3D(dq, GP_Rs1)
         # Bushing force
         Force     = np.zeros((3), dtype=y.dtype)
         Force[0]  = interpol_aug(self.kx_dep, self.kx_F, AB_L[0]) + interpol_aug(self.cx_dep, self.cx_F, d_AB_L[0])
         Force[1]  = interpol_aug(self.ky_dep, self.ky_F, AB_L[1]) + interpol_aug(self.cy_dep, self.cy_F, d_AB_L[1])
         Force[2]  = interpol_aug(self.kz_dep, self.kz_F, AB_L[2]) + interpol_aug(self.cz_dep, self.cz_F, d_AB_L[2])
-        F_bushing = -self.R_0L @ Force
+        F_bushing = self.R_0L @ Force
         # Jacobian of forces
         draid    = np.zeros((3))
         draid[0] = dico_search_aug(self.kx_dep, self.kx_dF, AB_L[0])
@@ -1683,8 +1683,8 @@ class BushingNL_F_1sFix(Interaction):
         damor[1] = dico_search_aug(self.cy_dep, self.cy_dF, d_AB_L[1])
         damor[2] = dico_search_aug(self.cz_dep, self.cz_dF, d_AB_L[2])
 
-        d_F_q  = -self.R_0L @ (draid * d_AB_q.T + damor * d_dAB_q.T).T
-        d_F_dq = -self.R_0L @ (damor * d_AB_q.T).T
+        d_F_q  = self.R_0L @ (draid * d_AB_q.T + damor * d_dAB_q.T).T
+        d_F_dq = self.R_0L @ (damor * d_AB_q.T).T
         # Virtual power
         P = virtual_power(F_bushing, zer3, q, GP_Rs1)
         # Jacobian virtual power
@@ -1830,6 +1830,7 @@ class BushingNL_M_1sFix(Interaction):
         Tork values for the damping law in z direction.
     cz_F    : list of float
         Tork values for the damping law in z direction.
+
     """
 
     def __init__(self, tag_S="tag_S1", tag_F="tag_F1", R_0L=I_3, k=Nul_k, c=Nul_c):
@@ -1927,16 +1928,16 @@ class BushingNL_M_1sFix(Interaction):
 
         p1    = q[3:]
         dp1   = dq[3:]
-        q0l1_L = self.R_0L.T @ E_quat_plus(self.q0L) @ quat_product(p1, self.qs1l1)
+        theta = - 2 * E_quat_minus(self.q0L) @ quat_product(p1, self.qs1l1)
 
         # angular speed
-        omega_12RL = 2 * self.R_0L.T @ E_quat_plus(p1) @ dp1
+        omega_12RL = - 2 * E_quat_minus(p1) @ dp1
         # Bushing force
         Moment    = np.zeros((3), dtype=y.dtype)
-        Moment[0] = interpol_aug(self.kx_dep, self.kx_F, q0l1_L[0]) + interpol_aug(self.cx_dep, self.cx_F, omega_12RL[0])
-        Moment[1] = interpol_aug(self.ky_dep, self.ky_F, q0l1_L[1]) + interpol_aug(self.cy_dep, self.cy_F, omega_12RL[1])
-        Moment[2] = interpol_aug(self.kz_dep, self.kz_F, q0l1_L[2]) + interpol_aug(self.cz_dep, self.cz_F, omega_12RL[2])
-        M_bushing = -self.R_0L @ Moment
+        Moment[0] = interpol_aug(self.kx_dep, self.kx_F, theta[0]) + interpol_aug(self.cx_dep, self.cx_F, omega_12RL[0])
+        Moment[1] = interpol_aug(self.ky_dep, self.ky_F, theta[1]) + interpol_aug(self.cy_dep, self.cy_F, omega_12RL[1])
+        Moment[2] = interpol_aug(self.kz_dep, self.kz_F, theta[2]) + interpol_aug(self.cz_dep, self.cz_F, omega_12RL[2])
+        M_bushing = self.R_0L @ Moment
         # Virtual power
         P = virtual_power(zer3, M_bushing, q, GP_Rs1)
         # Matrix assembly
@@ -1994,33 +1995,33 @@ class BushingNL_M_1sFix(Interaction):
 
         p1       = q[3:]
         dp1      = dq[3:]
-        d_q0l1_q1 = self.R_0L.T @ E_quat_plus(self.q0L) @ quat_minus(self.qs1l1)
-        q0l1_L    = d_q0l1_q1 @ p1
+        d_q0l1_q1 = - 2 * E_quat_minus(self.q0L) @ quat_minus(self.qs1l1)
+        theta     = d_q0l1_q1 @ p1
 
 
         # Angular speed
-        d_omega_12R0_q1  = -2 * self.R_0L.T @ self.E_quat_plus(dp1)
-        d_omega_12R0_dq1 =  2 * self.R_0L.T @ self.E_quat_plus(p1)
+        d_omega_12R0_q1  =  2 * self.R_0L.T @ self.E_quat_plus(dp1)
+        d_omega_12R0_dq1 = -2 * self.R_0L.T @ self.E_quat_plus(p1)
         omega_12RL       = d_omega_12R0_dq1 @ dp1
 
 
         # Bushing force
         Moment    = np.zeros((3))
-        Moment[0] = interpol_aug(self.kx_dep, self.kx_F, q0l1_L[0]) + interpol_aug(self.cx_dep, self.cx_F, omega_12RL[0])
-        Moment[1] = interpol_aug(self.ky_dep, self.ky_F, q0l1_L[1]) + interpol_aug(self.cy_dep, self.cy_F, omega_12RL[1])
-        Moment[2] = interpol_aug(self.kz_dep, self.kz_F, q0l1_L[2]) + interpol_aug(self.cz_dep, self.cz_F, omega_12RL[2])
-        M_bushing = -self.R_0L @ Moment
+        Moment[0] = interpol_aug(self.kx_dep, self.kx_F, theta[0]) + interpol_aug(self.cx_dep, self.cx_F, omega_12RL[0])
+        Moment[1] = interpol_aug(self.ky_dep, self.ky_F, theta[1]) + interpol_aug(self.cy_dep, self.cy_F, omega_12RL[1])
+        Moment[2] = interpol_aug(self.kz_dep, self.kz_F, theta[2]) + interpol_aug(self.cz_dep, self.cz_F, omega_12RL[2])
+        M_bushing = self.R_0L @ Moment
 
         draid    = np.zeros((3))
-        draid[0] = dico_search_aug(self.kx_dep, self.kx_dF, q0l1_L[0])
-        draid[1] = dico_search_aug(self.ky_dep, self.ky_dF, q0l1_L[1])
-        draid[2] = dico_search_aug(self.kz_dep, self.kz_dF, q0l1_L[2])
+        draid[0] = dico_search_aug(self.kx_dep, self.kx_dF, theta[0])
+        draid[1] = dico_search_aug(self.ky_dep, self.ky_dF, theta[1])
+        draid[2] = dico_search_aug(self.kz_dep, self.kz_dF, theta[2])
         damor    = np.zeros((3))
         damor[0] = dico_search_aug(self.cx_dep, self.cx_dF, omega_12RL[0])
         damor[1] = dico_search_aug(self.cy_dep, self.cy_dF, omega_12RL[1])
         damor[2] = dico_search_aug(self.cz_dep, self.cz_dF, omega_12RL[2])
-        d_M_q1   = -self.R_0L @ (draid * d_q0l1_q1.T + damor * d_omega_12R0_q1.T).T
-        d_M_dq1  = -self.R_0L @ (damor * d_omega_12R0_dq1.T).T
+        d_M_q1   = self.R_0L @ (draid * d_q0l1_q1.T + damor * d_omega_12R0_q1.T).T
+        d_M_dq1  = self.R_0L @ (damor * d_omega_12R0_dq1.T).T
 
         # Jacobian virtual power
         P1_q1         = jac_psi_f_3D(zer3, M_bushing, GP_Rs1)
@@ -2075,21 +2076,21 @@ class BushingNL_M_1sFix(Interaction):
 
         # Quaternion
         p1       = q1[3:]
-        d_q0l1_q1 = self.R_0L.T @ E_quat_plus(self.q0L) @ quat_minus(self.qs1l1)
-        q0l1_L    = d_q0l1_q1 @ p1
+        d_q0l1_q1 = - 2 * E_quat_minus(self.q0L) @ quat_minus(self.qs1l1)
+        theta     = d_q0l1_q1 @ p1
 
         # Bushing force
         Moment        = np.zeros((3), dtype=y.dtype)
-        Moment[0]     = interpol_aug(self.kx_dep, self.kx_F, q0l1_L[0])
-        Moment[1]     = interpol_aug(self.ky_dep, self.ky_F, q0l1_L[1])
-        Moment[2]     = interpol_aug(self.kz_dep, self.kz_F, q0l1_L[2])
+        Moment[0]     = interpol_aug(self.kx_dep, self.kx_F, theta[0])
+        Moment[1]     = interpol_aug(self.ky_dep, self.ky_F, theta[1])
+        Moment[2]     = interpol_aug(self.kz_dep, self.kz_F, theta[2])
         M_bushing     = -self.R_0L @ Moment
 
         draid    = np.zeros((3))
-        draid[0] = dico_search_aug(self.kx_dep, self.kx_dF, q0l1_L[0])
-        draid[1] = dico_search_aug(self.ky_dep, self.ky_dF, q0l1_L[1])
-        draid[2] = dico_search_aug(self.kz_dep, self.kz_dF, q0l1_L[2])
-        d_M_q1   = -self.R_0L @ (draid * d_q0l1_q1.T).T
+        draid[0] = dico_search_aug(self.kx_dep, self.kx_dF, theta[0])
+        draid[1] = dico_search_aug(self.ky_dep, self.ky_dF, theta[1])
+        draid[2] = dico_search_aug(self.kz_dep, self.kz_dF, theta[2])
+        d_M_q1   = self.R_0L @ (draid * d_q0l1_q1.T).T
         # Virtual power
         P1 = virtual_power(zer3,  M_bushing, q1, GP_Rs1)
 
@@ -2146,32 +2147,32 @@ class BushingNL_M_1sFix(Interaction):
 
         p1    = q[3:]
         dp1   = dq[3:]
-        d_q0l1_q1 = self.R_0L.T @ E_quat_plus(self.q0L) @ quat_minus(self.qs1l1)
-        q0l1_L    = d_q0l1_q1 @ p1
+        d_q0l1_q1 = - 2 * E_quat_minus(self.q0L) @ quat_minus(self.qs1l1)
+        theta     = d_q0l1_q1 @ p1
 
         # angular speed
-        d_omega_12R0_q1  = -2 * self.R_0L.T @ E_quat_plus(dp1)
-        d_omega_12R0_dq1 =  2 * self.R_0L.T @ E_quat_plus(p1)
+        d_omega_12R0_q1  =  2 * self.R_0L.T @ self.E_quat_plus(dp1)
+        d_omega_12R0_dq1 = -2 * self.R_0L.T @ self.E_quat_plus(p1)
         omega_12RL       = d_omega_12R0_dq1 @ dp1
         # Bushing force
         Moment    = np.zeros((3), dtype=y.dtype)
-        Moment[0] = interpol_aug(self.kx_dep, self.kx_F, q0l1_L[0]) + interpol_aug(self.cx_dep, self.cx_F, omega_12RL[0])
-        Moment[1] = interpol_aug(self.ky_dep, self.ky_F, q0l1_L[1]) + interpol_aug(self.cy_dep, self.cy_F, omega_12RL[1])
-        Moment[2] = interpol_aug(self.kz_dep, self.kz_F, q0l1_L[2]) + interpol_aug(self.cz_dep, self.cz_F, omega_12RL[2])
-        M_bushing = -self.R_0L @ Moment
+        Moment[0] = interpol_aug(self.kx_dep, self.kx_F, theta[0]) + interpol_aug(self.cx_dep, self.cx_F, omega_12RL[0])
+        Moment[1] = interpol_aug(self.ky_dep, self.ky_F, theta[1]) + interpol_aug(self.cy_dep, self.cy_F, omega_12RL[1])
+        Moment[2] = interpol_aug(self.kz_dep, self.kz_F, theta[2]) + interpol_aug(self.cz_dep, self.cz_F, omega_12RL[2])
+        M_bushing = self.R_0L @ Moment
         # Jacobian of bushing tork
         draid    = np.zeros((3))
-        draid[0] = dico_search_aug(self.kx_dep, self.kx_dF, q0l1_L[0])
-        draid[1] = dico_search_aug(self.ky_dep, self.ky_dF, q0l1_L[1])
-        draid[2] = dico_search_aug(self.kz_dep, self.kz_dF, q0l1_L[2])
+        draid[0] = dico_search_aug(self.kx_dep, self.kx_dF, theta[0])
+        draid[1] = dico_search_aug(self.ky_dep, self.ky_dF, theta[1])
+        draid[2] = dico_search_aug(self.kz_dep, self.kz_dF, theta[2])
 
         damor    = np.zeros((3))
         damor[0] = dico_search_aug(self.cx_dep, self.cx_dF, omega_12RL[0])
         damor[1] = dico_search_aug(self.cy_dep, self.cy_dF, omega_12RL[1])
         damor[2] = dico_search_aug(self.cz_dep, self.cz_dF, omega_12RL[2])
 
-        d_M_q1   = -self.R_0L @ (draid * d_q0l1_q1.T + damor * d_omega_12R0_q1.T).T
-        d_M_dq1  = -self.R_0L @ (damor * d_omega_12R0_dq1.T).T
+        d_M_q1   = self.R_0L @ (draid * d_q0l1_q1.T + damor * d_omega_12R0_q1.T).T
+        d_M_dq1  = self.R_0L @ (damor * d_omega_12R0_dq1.T).T
         # Virtual power
         P = virtual_power(zer3, M_bushing, q, GP_Rs1)
         # Jacobian virtual power

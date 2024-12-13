@@ -13,7 +13,7 @@ Nul_k = {'dep': np.array([-1, 1]), 'F': np.zeros((2))}
 Nul_c = {'dep': np.array([-1, 1]), 'F': np.zeros((2))}
 
 
-class Spring_Dashpot_F_2s(Interaction):
+class SpringDashpot_F_2s(Interaction):
     """
     An interaction propagate forces between two solids.
 
@@ -64,10 +64,11 @@ class Spring_Dashpot_F_2s(Interaction):
         Displacement values for the damping law in x direction.
     c_F    : list of float
         Forces values for the damping law in z direction.
+
     """
 
     def __init__(self, tag_S=["tag_S1", "tag_S2"], tag_F=["tag_F1", "tag_F2"],
-                 k=0, c=0):
+                 k=0, c=0, L0=0, F0=0):
         super().__init__()
         # Number of contraints equations
         self.n_c   = 0
@@ -91,6 +92,8 @@ class Spring_Dashpot_F_2s(Interaction):
 
         self.k_dF  = []
         self.c_dF  = []
+        self.F0    = F0
+        self.L0    = L0
 
     def _build(self, solids, param, info):
         # Solid 1
@@ -102,10 +105,10 @@ class Spring_Dashpot_F_2s(Interaction):
         f2 = s2.frames[self.tag_F[1]]
         self.GP_Rs2  = f2.position
         # Indexes initialization
-        self.ind_q1  = s1.ind_q
-        self.ind_dq1 = s1.ind_dq
-        self.ind_q2  = s2.ind_q
-        self.ind_dq2 = s2.ind_dq
+        self.ind_q1    = s1.ind_q
+        self.ind_dq1   = s1.ind_dq
+        self.ind_q2    = s2.ind_q
+        self.ind_dq2   = s2.ind_dq
         self.ind_q1_q1 = np.ix_(self.ind_q1[:7], self.ind_q1[:7])
         self.ind_q1_q2 = np.ix_(self.ind_q1[:7], self.ind_q2[:7])
         self.ind_q2_q1 = np.ix_(self.ind_q2[:7], self.ind_q1[:7])
@@ -113,7 +116,7 @@ class Spring_Dashpot_F_2s(Interaction):
 
     def fun(self, t, y, matrices):
         """
-        Terms from Spring_Dashpot_F_2s (dynamic) for ivp solver.
+        Terms from SpringDashpot_F_2s (dynamic) for ivp solver.
 
         Complete the term B,C and D of matrices to the multibody model.
         B for the dynamic term and C, D for kinematic.
@@ -156,9 +159,10 @@ class Spring_Dashpot_F_2s(Interaction):
         AB_0    = self.position(q2, GP_Rs2) - self.position(q1, GP_Rs1)
         Norm_AB = np.linalg.norm(AB_0)
         d_AB_0  = self.velocity(q2, dq2, GP_Rs2) - self.velocity(q1, dq1, GP_Rs1)
+        u       = AB_0 / Norm_AB
         # Bushing force
-        Force     = self.k * Norm_AB + self.c * d_AB_0 @ AB_0 / Norm_AB
-        F_bushing = Force / Norm_AB * AB_0
+        Force     = self.k * (Norm_AB - self.L0) + self.c * d_AB_0 @ u
+        F_bushing = (self.F0 + Force) * u
         # Virtual power
         P1 = self.virtual_power( F_bushing, zer3, q1, GP_Rs1)
         P2 = self.virtual_power(-F_bushing, zer3, q2, GP_Rs2)
@@ -172,7 +176,7 @@ class Spring_Dashpot_F_2s(Interaction):
 
     def jac(self, t, y, d2q, lamb, matrices):
         """
-        Jacobian of terms B, C and D from Spring_Dashpot_F_2s (dynamic) for the ivp solver.
+        Jacobian of terms B, C and D from SpringDashpot_F_2s (dynamic) for the ivp solver.
 
         jac_q, jac_dq for dynamic temr B.
         A_q, C_q, D_q for kinematic term C and D.
@@ -235,12 +239,14 @@ class Spring_Dashpot_F_2s(Interaction):
         d_dAB_q1 = - self.jac_psi_a_3D(dq1, GP_Rs1)
         d_dAB_q2 =   self.jac_psi_a_3D(dq2, GP_Rs2)
         # Bushing force
-        F_bushing  = (self.k * Norm_AB + self.c * Proj_dAB_u) * u
+        Force     = self.k * (Norm_AB - self.L0) + self.c * d_AB_0 @ u
+        F_bushing = (self.F0 + Force) * u
 
-        d_F_amor_x  = self.c * (u @ d_AB_0.T - Proj_dAB_u * I_3) * (I_3 - u @ u.T) / Norm_AB
+        d_F_raid_x  = self.k * ((1 - self.L0) * I_3 + self.L0 * u @ u.T)
+        d_F_amor_x  = self.c * (u @ d_AB_0.T - Proj_dAB_u * I_3) @ (I_3 - u @ u.T) / Norm_AB
         d_F_amor_dx = self.c * u @ u.T
-        d_F_q1      = self.k @ d_AB_q1 + d_F_amor_x @ d_dAB_q1
-        d_F_q2      = self.k @ d_AB_q2 + d_F_amor_x @ d_dAB_q2
+        d_F_q1      = (d_F_raid_x + d_F_amor_x + self.F0 * (I_3 - u @ u.T)) @ d_AB_q1 + d_F_amor_x @ d_dAB_q1
+        d_F_q2      = (d_F_raid_x + d_F_amor_x + self.F0 * (I_3 - u @ u.T)) @ d_AB_q2 + d_F_amor_x @ d_dAB_q2
         d_F_dq1     = d_F_amor_dx @ d_AB_q1
         d_F_dq2     = d_F_amor_dx @ d_AB_q2
         # Jacobian virtual power
@@ -269,7 +275,7 @@ class Spring_Dashpot_F_2s(Interaction):
 
     def static(self, y, lamb, matrices):
         """
-        Terms from Spring_Dashpot_F_2s (dynamic) for static solver.
+        Terms from SpringDashpot_F_2s (dynamic) for static solver.
 
         B, C and D to the multibody model and their jacobians.
         B for the dynamic term and C, D for kinematic.
@@ -314,14 +320,18 @@ class Spring_Dashpot_F_2s(Interaction):
 
         # Position and Velocity term d_AB
         AB_0    = self.position(q2, GP_Rs2) - self.position(q1, GP_Rs1)
+        Norm_AB     = np.linalg.norm(AB_0)
+        u           = AB_0 / Norm_AB
 
         d_AB_q1 = - self.psi_v_3D(q1,  GP_Rs1)
         d_AB_q2 = - self.psi_v_3D(q2,  GP_Rs2)
         # Bushing force
-        F_bushing  = self.k * AB_0
+        Force     = self.k * (Norm_AB - self.L0)
+        F_bushing = (self.F0 + Force) * u
 
-        d_F_q1     = self.k @ d_AB_q1
-        d_F_q2     = self.k @ d_AB_q2
+        d_F_raid_x  = self.k * ((1 - self.L0) * I_3 + self.L0 * u @ u.T)
+        d_F_q1      = (d_F_raid_x + self.F0 * (I_3 - u @ u.T)) @ d_AB_q1
+        d_F_q2      = (d_F_raid_x + self.F0 * (I_3 - u @ u.T)) @ d_AB_q2
         # Jacobian virtual power
         P1     = self.virtual_power( F_bushing, zer3, q1, GP_Rs1)
         P2     = self.virtual_power(-F_bushing, zer3, q2, GP_Rs2)
@@ -343,7 +353,7 @@ class Spring_Dashpot_F_2s(Interaction):
 
     def newmark(self, t, y, lamb, matrices):                                    # Pas défini
         """
-        Terms from Spring_Dashpot_F_2s (dynamic) for newmark solver.
+        Terms from SpringDashpot_F_2s (dynamic) for newmark solver.
 
         B, C and D to the multibody model and their jacobians.
         B for the dynamic term and C, D for kinematic.
@@ -391,9 +401,9 @@ class Spring_Dashpot_F_2s(Interaction):
         GP_Rs2 = self.GP_Rs2
 
         # Position and Velocity term d_AB
-        AB_0    = self.position(q2, GP_Rs2) - self.position(q1, GP_Rs1)
-        Norm_AB = np.linalg.norm(AB_0)
-        d_AB_0  = self.velocity(q2, dq2, GP_Rs2) - self.velocity(q1, dq1, GP_Rs1)
+        AB_0        = self.position(q2, GP_Rs2) - self.position(q1, GP_Rs1)
+        Norm_AB     = np.linalg.norm(AB_0)
+        d_AB_0      = self.velocity(q2, dq2, GP_Rs2) - self.velocity(q1, dq1, GP_Rs1)
         u           = AB_0 / Norm_AB
         Proj_dAB_u  = d_AB_0 @ u
         # Jacobian of elongation and derivation
@@ -402,13 +412,15 @@ class Spring_Dashpot_F_2s(Interaction):
         d_dAB_q1 = - self.jac_psi_a_3D(dq1, GP_Rs1)
         d_dAB_q2 =   self.jac_psi_a_3D(dq2, GP_Rs2)
         # Bushing force
-        F_bushing  = (self.k * Norm_AB + self.c * Proj_dAB_u) * u
+        Force     = self.k * (Norm_AB - self.L0) + self.c * d_AB_0 @ u
+        F_bushing = (self.F0 + Force) * u
         # Jacobian of forces
 
-        d_F_amor_x  = self.c * (u @ d_AB_0.T - Proj_dAB_u * I_3) * (I_3 - u @ u.T) / Norm_AB
+        d_F_raid_x  = self.k * ((1 - self.L0) * I_3 + self.L0 * u @ u.T)
+        d_F_amor_x  = self.c * (u @ d_AB_0.T - Proj_dAB_u * I_3) @ (I_3 - u @ u.T) / Norm_AB
         d_F_amor_dx = self.c * u @ u.T
-        d_F_q1      = self.k @ d_AB_q1 + d_F_amor_x @ d_dAB_q1
-        d_F_q2      = self.k @ d_AB_q2 + d_F_amor_x @ d_dAB_q2
+        d_F_q1      = (d_F_raid_x + d_F_amor_x + self.F0 * (I_3 - u @ u.T)) @ d_AB_q1 + d_F_amor_x @ d_dAB_q1
+        d_F_q2      = (d_F_raid_x + d_F_amor_x + self.F0 * (I_3 - u @ u.T)) @ d_AB_q2 + d_F_amor_x @ d_dAB_q2
         d_F_dq1     = d_F_amor_dx @ d_AB_q1
         d_F_dq2     = d_F_amor_dx @ d_AB_q2
         # Virtual power
@@ -445,7 +457,7 @@ class Spring_Dashpot_F_2s(Interaction):
         pass
 
     def copy(self):
-        i = Spring_Dashpot_F_2s()
+        i = SpringDashpot_F_2s()
         i._copy(self)
         i.ind_c   = self.ind_c
 
@@ -457,6 +469,8 @@ class Spring_Dashpot_F_2s(Interaction):
 
         i.k     = self.k
         i.c     = self.c
+        i.L0     = self.L0
+        i.F0     = self.F0
 
         i.ind_q1_q1 = self.ind_q1_q1
         i.ind_q1_q2 = self.ind_q1_q2
@@ -478,6 +492,8 @@ class Spring_Dashpot_F_2s(Interaction):
 
         s += ".k = {}\n".format(self.k)
         s += ".c = {}\n".format(self.c)
+        s += ".L0 = {}\n".format(self.L0)
+        s += ".F0 = {}\n".format(self.F0)
 
         s += ".c.ind_q1_q1  = {}\n".format(self.ind_q1_q1)
         s += ".c.ind_q1_q2  = {}\n".format(self.ind_q1_q2)
@@ -486,7 +502,7 @@ class Spring_Dashpot_F_2s(Interaction):
         return s
 
 
-class Spring_Dashpot_F_1sFix(Interaction):
+class SpringDashpot_F_1sFix(Interaction):
     """
     This interaction propagate forces between two solids.
 
@@ -539,10 +555,11 @@ class Spring_Dashpot_F_1sFix(Interaction):
         Displacement values for the damping law in x direction.
     c_F     : list of float
         Tork values for the damping law in z direction.
+
     """
 
-    def __init__(self, tag_S="tag_S1", tag_F="tag_F1", OP_R0=zer3,
-                 k=0, c=0):
+    def __init__(self, tag_S="tag_S1", tag_F="tag_F1", OP_R0=np.zeros(3),
+                 k=0, c=0, L0=0, F0=0):
         super().__init__()
         # Number of contraints equations
         self.n_c   = 0
@@ -562,6 +579,8 @@ class Spring_Dashpot_F_1sFix(Interaction):
 
         self.k_dF  = []
         self.c_dF  = []
+        self.F0    = F0
+        self.L0    = L0
 
     def _build(self, solids, param, info):
         # Solid 1
@@ -575,7 +594,7 @@ class Spring_Dashpot_F_1sFix(Interaction):
 
     def fun(self, t, y, matrices):
         """
-        Terms from Spring_Dashpot_F_1sFix (dynamic) for ivp solver.
+        Terms from SpringDashpot_F_1sFix (dynamic) for ivp solver.
 
         Complete the term B,C and D of matrices to the multibody model.
         B for the dynamic term and C, D for kinematic.
@@ -612,9 +631,10 @@ class Spring_Dashpot_F_1sFix(Interaction):
         AB_0    = self.OP_R0 - self.position(q1, GP_Rs1)
         Norm_AB = np.linalg.norm(AB_0)
         d_AB_0  = - self.velocity(q1, dq1, GP_Rs1)
+        u       = AB_0 / Norm_AB
         # Bushing force
-        Force     = self.k * Norm_AB + self.c * d_AB_0 @ AB_0 / Norm_AB
-        F_bushing = Force / Norm_AB * AB_0
+        Force     = self.k * (Norm_AB - self.L0) + self.c * d_AB_0 @ u
+        F_bushing = (self.F0 + Force) * u
         # Virtual power
         P1 = self.virtual_power( F_bushing, zer3, q1, GP_Rs1)
         # Matrix assembly
@@ -626,7 +646,7 @@ class Spring_Dashpot_F_1sFix(Interaction):
 
     def jac(self, t, y, d2q, lamb, matrices):
         """
-        Jacobian of terms B, C and D from Spring_Dashpot_F_1sFix (dynamic) for the ivp solver.
+        Jacobian of terms B, C and D from SpringDashpot_F_1sFix (dynamic) for the ivp solver.
 
         jac_q, jac_dq for dynamic temr B.
         A_q, C_q, D_q for kinematic term C and D.
@@ -680,11 +700,14 @@ class Spring_Dashpot_F_1sFix(Interaction):
         d_AB_q1  = - self.psi_v_3D(q1,  GP_Rs1)
         d_dAB_q1 = - self.jac_psi_a_3D(dq1, GP_Rs1)
         # Bushing force
-        F_bushing = (self.k * Norm_AB + self.c * Proj_dAB_u) * u
+        Force     = self.k * (Norm_AB - self.L0) + self.c * d_AB_0 @ u
+        F_bushing = (self.F0 + Force) * u
 
-        d_F_amor_x  = self.c * (u @ d_AB_0.T - Proj_dAB_u * I_3) * (I_3 - u @ u.T) / Norm_AB
+
+        d_F_raid_x  = self.k * ((1 - self.L0) * I_3 + self.L0 * u @ u.T)
+        d_F_amor_x  = self.c * (u @ d_AB_0.T - Proj_dAB_u * I_3) @ (I_3 - u @ u.T) / Norm_AB
         d_F_amor_dx = self.c * u @ u.T
-        d_F_q1      = self.k @ d_AB_q1 + d_F_amor_x @ d_dAB_q1
+        d_F_q1      = (d_F_raid_x + d_F_amor_x + self.F0 * (I_3 - u @ u.T)) @ d_AB_q1 + d_F_amor_x @ d_dAB_q1
         d_F_dq1     = d_F_amor_dx @ d_AB_q1
         # Jacobian virtual power
         P1_q1  = self.virtual_power( d_F_q1, zer37, q1, GP_Rs1) \
@@ -698,7 +721,7 @@ class Spring_Dashpot_F_1sFix(Interaction):
 
     def static(self, y, lamb, matrices):
         """
-        Terms from Spring_Dashpot_F_1sFix (dynamic) for static solver.
+        Terms from SpringDashpot_F_1sFix (dynamic) for static solver.
 
         B, C and D to the multibody model and their jacobians.
         B for the dynamic term and C, D for kinematic.
@@ -738,12 +761,16 @@ class Spring_Dashpot_F_1sFix(Interaction):
         GP_Rs1 = self.GP_Rs1
         # Position and Velocity term d_AB
         AB_0       = self.OP_R0 - self.position(q1, GP_Rs1)
+        Norm_AB    = np.linalg.norm(AB_0)
+        u          = AB_0 / Norm_AB
 
-        d_AB_q1  = - self.psi_v_3D(q1,  GP_Rs1)
+        d_AB_q1    = - self.psi_v_3D(q1,  GP_Rs1)
         # Bushing force
-        F_bushing  = self.k * AB_0
+        Force     = self.k * (Norm_AB - self.L0)
+        F_bushing = (self.F0 + Force) * u
 
-        d_F_q1      = self.k @ d_AB_q1
+        d_F_raid_x  = self.k * ((1 - self.L0) * I_3 + self.L0 * u @ u.T)
+        d_F_q1     = self.k @ d_AB_q1
         # Jacobian virtual power
         P1     = self.virtual_power( F_bushing, zer3, q1, GP_Rs1)
         P1_q1  = self.virtual_power( d_F_q1, zer37, q1, GP_Rs1) \
@@ -755,7 +782,7 @@ class Spring_Dashpot_F_1sFix(Interaction):
 
     def newmark(self, t, y, lamb, matrices):                                    # Pas défini
         """
-        Terms from Spring_Dashpot_F_1sFix (dynamic) for newmark solver.
+        Terms from SpringDashpot_F_1sFix (dynamic) for newmark solver.
 
         B, C and D to the multibody model and their jacobians.
         B for the dynamic term and C, D for kinematic.
@@ -797,21 +824,23 @@ class Spring_Dashpot_F_1sFix(Interaction):
         GP_Rs1 = self.GP_Rs1
 
         # Position and Velocity term d_AB
-        AB_0    = self.OP_R0 - self.position(q1, GP_Rs1)
-        Norm_AB = np.linalg.norm(AB_0)
-        d_AB_0  = - self.velocity(q1, dq1, GP_Rs1)
-        u       = AB_0 / Norm_AB
+        AB_0       = self.OP_R0 - self.position(q1, GP_Rs1)
+        Norm_AB    = np.linalg.norm(AB_0)
+        d_AB_0     = - self.velocity(q1, dq1, GP_Rs1)
+        u          = AB_0 / Norm_AB
         Proj_dAB_u = d_AB_0 @ u
         # Jacobian of elongation
         d_AB_q1  = - self.psi_v_3D(q1,  GP_Rs1)
         d_dAB_q1 = - self.jac_psi_a_3D(dq1, GP_Rs1)
         # Bushing force
-        F_bushing = (self.k * Norm_AB + self.c * Proj_dAB_u) * u
+        Force     = self.k * (Norm_AB - self.L0) + self.c * d_AB_0 @ u
+        F_bushing = (self.F0 + Force) * u
         # Jacobian of forces
 
-        d_F_amor_x  = self.c * (u @ d_AB_0.T - Proj_dAB_u * I_3) * (I_3 - u @ u.T) / Norm_AB
+        d_F_raid_x  = self.k * ((1 - self.L0) * I_3 + self.L0 * u @ u.T)
+        d_F_amor_x  = self.c * (u @ d_AB_0.T - Proj_dAB_u * I_3) @ (I_3 - u @ u.T) / Norm_AB
         d_F_amor_dx = self.c * u @ u.T
-        d_F_q1      = self.k @ d_AB_q1 + d_F_amor_x @ d_dAB_q1
+        d_F_q1      = (d_F_raid_x + d_F_amor_x + self.F0 * (I_3 - u @ u.T)) @ d_AB_q1 + d_F_amor_x @ d_dAB_q1
         d_F_dq1     = d_F_amor_dx @ d_AB_q1
         # Virtual power
         P1 = self.virtual_power( F_bushing, zer3, q1, GP_Rs1)
@@ -830,7 +859,7 @@ class Spring_Dashpot_F_1sFix(Interaction):
         pass
 
     def copy(self):
-        i = Spring_Dashpot_F_1sFix()
+        i = SpringDashpot_F_1sFix()
         i._copy(self)
         i.ind_c   = self.ind_c
 
@@ -842,6 +871,8 @@ class Spring_Dashpot_F_1sFix(Interaction):
 
         i.k       = self.k
         i.c       = self.c
+        i.L0     = self.L0
+        i.F0     = self.F0
 
         i.ind_q1_q1 = self.ind_q1_q1
         return i
@@ -860,12 +891,14 @@ class Spring_Dashpot_F_1sFix(Interaction):
 
         s += ".k = {}\n".format(self.k)
         s += ".c = {}\n".format(self.c)
+        s += ".L0 = {}\n".format(self.L0)
+        s += ".F0 = {}\n".format(self.F0)
 
         s += ".c.ind_q1_q1  = {}\n".format(self.ind_q1_q1)
         return s
 
 
-class Spring_DashpotNL_F_2s(Interaction):
+class SpringDashpotNL_F_2s(Interaction):
     """
     An interaction propagate forces between two solids.
 
@@ -916,10 +949,11 @@ class Spring_DashpotNL_F_2s(Interaction):
         Displacement values for the damping law in x direction.
     c_F    : list of float
         Forces values for the damping law in z direction.
+
     """
 
     def __init__(self, tag_S=["tag_S1", "tag_S2"], tag_F=["tag_F1", "tag_F2"],
-                 k=Nul_k, c=Nul_c):
+                 k=Nul_k, c=Nul_c, L0=0, F0=0):
         super().__init__()
         # Number of contraints equations
         self.n_c   = 0
@@ -946,6 +980,8 @@ class Spring_DashpotNL_F_2s(Interaction):
 
         self.k_dF  = []
         self.c_dF  = []
+        self.F0    = F0
+        self.L0    = L0
 
     def _build(self, solids, param, info):
         # Solid 1
@@ -971,7 +1007,7 @@ class Spring_DashpotNL_F_2s(Interaction):
 
     def fun(self, t, y, matrices):
         """
-        Terms from Spring_Dashpot_F_2s (dynamic) for ivp solver.
+        Terms from SpringDashpot_F_2s (dynamic) for ivp solver.
 
         Complete the term B,C and D of matrices to the multibody model.
         B for the dynamic term and C, D for kinematic.
@@ -1014,9 +1050,10 @@ class Spring_DashpotNL_F_2s(Interaction):
         AB_0    = self.position(q2, GP_Rs2) - self.position(q1, GP_Rs1)
         Norm_AB = np.linalg.norm(AB_0)
         d_AB_0  = self.velocity(q2, dq2, GP_Rs2) - self.velocity(q1, dq1, GP_Rs1)
+        u       = AB_0 / Norm_AB
         # Bushing force
-        Force     = self.interpol_aug(self.k_dep, self.k_F, Norm_AB) + self.interpol_aug(self.c_dep, self.c_F, d_AB_0 @ AB_0 / Norm_AB)
-        F_bushing = Force / Norm_AB * AB_0
+        Force     = self.interpol_aug(self.k_dep, self.k_F, Norm_AB - self.L0) + self.interpol_aug(self.c_dep, self.c_F, d_AB_0 @ u)
+        F_bushing = (self.F0 + Force) * u
         # Virtual power
         P1 = self.virtual_power( F_bushing, zer3, q1, GP_Rs1)
         P2 = self.virtual_power(-F_bushing, zer3, q2, GP_Rs2)
@@ -1030,7 +1067,7 @@ class Spring_DashpotNL_F_2s(Interaction):
 
     def jac(self, t, y, d2q, lamb, matrices):
         """
-        Jacobian of terms B, C and D from Spring_Dashpot_F_2s (dynamic) for the ivp solver.
+        Jacobian of terms B, C and D from SpringDashpot_F_2s (dynamic) for the ivp solver.
 
         jac_q, jac_dq for dynamic temr B.
         A_q, C_q, D_q for kinematic term C and D.
@@ -1094,18 +1131,18 @@ class Spring_DashpotNL_F_2s(Interaction):
         d_dAB_q1 = - self.jac_psi_a_3D(dq1, GP_Rs1)
         d_dAB_q2 =   self.jac_psi_a_3D(dq2, GP_Rs2)
         # Bushing force
-        Force_raid = self.interpol_aug(self.k_dep, self.k_F, Norm_AB)
-        Force_amor = self.interpol_aug(self.c_dep, self.c_F, Proj_dAB_u)
-        F_bushing  = (Force_raid + Force_amor) * u
+        Force_raid = self.interpol_aug(self.k_dep, self.k_F, Norm_AB - self.L0)
+        Force_amor = self.interpol_aug(self.c_dep, self.c_F, d_AB_0 @ u)
+        F_bushing  = (self.F0 + Force_raid + Force_amor) * u
 
-        draid = self.dico_search_aug(self.kx_dep, self.kx_dF, Norm_AB)
+        draid = self.dico_search_aug(self.kx_dep, self.kx_dF, Norm_AB- self.L0)
         damor = self.dico_search_aug(self.cx_dep, self.cx_dF, Proj_dAB_u)
 
-        d_F_raid_x  = (draid - Force_raid / Norm_AB) * u @ u.T + Force_raid / Norm_AB * I_3
-        d_F_amor_x  = (damor * u @ d_AB_0.T - Force_amor * I_3) * (I_3 - u @ u.T) / Norm_AB
-        d_F_amor_dx = damor * u @ u.T
-        d_F_q1      = d_F_raid_x @ d_AB_q1 + d_F_amor_x @ d_dAB_q1
-        d_F_q2      = d_F_raid_x @ d_AB_q2 + d_F_amor_x @ d_dAB_q2
+        d_F_raid_x  = self.k * ((1 - self.L0) * I_3 + self.L0 * u @ u.T)
+        d_F_amor_x  = self.c * (u @ d_AB_0.T - Proj_dAB_u * I_3) @ (I_3 - u @ u.T) / Norm_AB
+        d_F_amor_dx = self.c * u @ u.T
+        d_F_q1      = (d_F_raid_x + d_F_amor_x + self.F0 * (I_3 - u @ u.T)) @ d_AB_q1 + d_F_amor_x @ d_dAB_q1
+        d_F_q2      = (d_F_raid_x + d_F_amor_x + self.F0 * (I_3 - u @ u.T)) @ d_AB_q2 + d_F_amor_x @ d_dAB_q2
         d_F_dq1     = d_F_amor_dx @ d_AB_q1
         d_F_dq2     = d_F_amor_dx @ d_AB_q2
         # Jacobian virtual power
@@ -1134,7 +1171,7 @@ class Spring_DashpotNL_F_2s(Interaction):
 
     def static(self, y, lamb, matrices):
         """
-        Terms from Spring_Dashpot_F_2s (dynamic) for static solver.
+        Terms from SpringDashpot_F_2s (dynamic) for static solver.
 
         B, C and D to the multibody model and their jacobians.
         B for the dynamic term and C, D for kinematic.
@@ -1186,14 +1223,14 @@ class Spring_DashpotNL_F_2s(Interaction):
         d_AB_q1 = - self.psi_v_3D(q1,  GP_Rs1)
         d_AB_q2 = - self.psi_v_3D(q2,  GP_Rs2)
         # Bushing force
-        Force_raid = self.interpol_aug(self.k_dep, self.k_F, Norm_AB)
-        F_bushing  = Force_raid * u
+        Force_raid = self.interpol_aug(self.k_dep, self.k_F, Norm_AB - self.L0)
+        F_bushing  = (self.F0 + Force_raid) * u
 
-        draid      = self.dico_search_aug(self.kx_dep, self.kx_dF, Norm_AB)
+        draid      = self.dico_search_aug(self.kx_dep, self.kx_dF, Norm_AB- self.L0)
 
-        d_F_raid_x = (draid - Force_raid / Norm_AB) * u @ u.T + Force_raid / Norm_AB * I_3
-        d_F_q1     = d_F_raid_x @ d_AB_q1
-        d_F_q2     = d_F_raid_x @ d_AB_q2
+        d_F_raid_x  = self.k * ((1 - self.L0) * I_3 + self.L0 * u @ u.T)
+        d_F_q1      = (d_F_raid_x + self.F0 * (I_3 - u @ u.T)) @ d_AB_q1
+        d_F_q2      = (d_F_raid_x + self.F0 * (I_3 - u @ u.T)) @ d_AB_q2
         # Jacobian virtual power
         P1     = self.virtual_power( F_bushing, zer3, q1, GP_Rs1)
         P2     = self.virtual_power(-F_bushing, zer3, q2, GP_Rs2)
@@ -1215,7 +1252,7 @@ class Spring_DashpotNL_F_2s(Interaction):
 
     def newmark(self, t, y, lamb, matrices):                                    # Pas défini
         """
-        Terms from Spring_Dashpot_F_2s (dynamic) for newmark solver.
+        Terms from SpringDashpot_F_2s (dynamic) for newmark solver.
 
         B, C and D to the multibody model and their jacobians.
         B for the dynamic term and C, D for kinematic.
@@ -1275,18 +1312,18 @@ class Spring_DashpotNL_F_2s(Interaction):
         d_dAB_q1 = - self.jac_psi_a_3D(dq1, GP_Rs1)
         d_dAB_q2 =   self.jac_psi_a_3D(dq2, GP_Rs2)
         # Bushing force
-        Force_raid = self.interpol_aug(self.k_dep, self.k_F, Norm_AB)
-        Force_amor = self.interpol_aug(self.c_dep, self.c_F, Proj_dAB_u)
-        F_bushing  = (Force_raid + Force_amor) * u
+        Force_raid = self.interpol_aug(self.k_dep, self.k_F, Norm_AB - self.L0)
+        Force_amor = self.interpol_aug(self.c_dep, self.c_F, d_AB_0 @ u)
+        F_bushing  = (self.F0 + Force_raid + Force_amor) * u
         # Jacobian of forces
-        draid = self.dico_search_aug(self.kx_dep, self.kx_dF, Norm_AB)
+        draid = self.dico_search_aug(self.kx_dep, self.kx_dF, Norm_AB- self.L0)
         damor = self.dico_search_aug(self.cx_dep, self.cx_dF, Proj_dAB_u)
 
-        d_F_raid_x  = (draid - Force_raid / Norm_AB) * u @ u.T + Force_raid / Norm_AB * I_3
-        d_F_amor_x  = (damor * u @ d_AB_0.T - Force_amor * I_3) * (I_3 - u @ u.T) / Norm_AB
-        d_F_amor_dx = damor * u @ u.T
-        d_F_q1      = d_F_raid_x @ d_AB_q1 + d_F_amor_x @ d_dAB_q1
-        d_F_q2      = d_F_raid_x @ d_AB_q2 + d_F_amor_x @ d_dAB_q2
+        d_F_raid_x  = self.k * ((1 - self.L0) * I_3 + self.L0 * u @ u.T)
+        d_F_amor_x  = self.c * (u @ d_AB_0.T - Proj_dAB_u * I_3) @ (I_3 - u @ u.T) / Norm_AB
+        d_F_amor_dx = self.c * u @ u.T
+        d_F_q1      = (d_F_raid_x + d_F_amor_x + self.F0 * (I_3 - u @ u.T)) @ d_AB_q1 + d_F_amor_x @ d_dAB_q1
+        d_F_q2      = (d_F_raid_x + d_F_amor_x + self.F0 * (I_3 - u @ u.T)) @ d_AB_q2 + d_F_amor_x @ d_dAB_q2
         d_F_dq1     = d_F_amor_dx @ d_AB_q1
         d_F_dq2     = d_F_amor_dx @ d_AB_q2
         # Virtual power
@@ -1323,7 +1360,7 @@ class Spring_DashpotNL_F_2s(Interaction):
         pass
 
     def copy(self):
-        i = Spring_DashpotNL_F_2s()
+        i = SpringDashpotNL_F_2s()
         i._copy(self)
         i.ind_c   = self.ind_c
 
@@ -1340,6 +1377,9 @@ class Spring_DashpotNL_F_2s(Interaction):
         i.c_dep   = self.c_dep.copy()
         i.c_F     = self.c_F.copy()
         i.c_dF    = self.c_dF.copy()
+
+        i.L0     = self.L0
+        i.F0     = self.F0
 
         i.ind_q1_q1 = self.ind_q1_q1
         i.ind_q1_q2 = self.ind_q1_q2
@@ -1367,6 +1407,9 @@ class Spring_DashpotNL_F_2s(Interaction):
         s += ".c.x_F  = {}\n".format(self.c_F)
         s += ".c.x_dF  = {}\n".format(self.c_dF)
 
+        s += ".L0 = {}\n".format(self.L0)
+        s += ".F0 = {}\n".format(self.F0)
+
         s += ".c.ind_q1_q1  = {}\n".format(self.ind_q1_q1)
         s += ".c.ind_q1_q2  = {}\n".format(self.ind_q1_q2)
         s += ".c.ind_q2_q1  = {}\n".format(self.ind_q2_q1)
@@ -1374,7 +1417,7 @@ class Spring_DashpotNL_F_2s(Interaction):
         return s
 
 
-class Spring_DashpotNL_F_1sFix(Interaction):
+class SpringDashpotNL_F_1sFix(Interaction):
     """
     This interaction propagate forces between two solids.
 
@@ -1427,10 +1470,11 @@ class Spring_DashpotNL_F_1sFix(Interaction):
         Displacement values for the damping law in x direction.
     c_F     : list of float
         Tork values for the damping law in z direction.
+
     """
 
-    def __init__(self, tag_S="tag_S1", tag_F="tag_F1", OP_R0=zer3,
-                 k=Nul_k, c=Nul_c):
+    def __init__(self, tag_S="tag_S1", tag_F="tag_F1", OP_R0=np.zeros(3),
+                 k=Nul_k, c=Nul_c, L0=0, F0=0):
         super().__init__()
         # Number of contraints equations
         self.n_c   = 0
@@ -1452,6 +1496,8 @@ class Spring_DashpotNL_F_1sFix(Interaction):
 
         self.k_dF  = []
         self.c_dF  = []
+        self.F0    = F0
+        self.L0    = L0
 
     def _build(self, solids, param, info):
         # Solid 1
@@ -1468,7 +1514,7 @@ class Spring_DashpotNL_F_1sFix(Interaction):
 
     def fun(self, t, y, matrices):
         """
-        Terms from Spring_Dashpot_F_1sFix (dynamic) for ivp solver.
+        Terms from SpringDashpot_F_1sFix (dynamic) for ivp solver.
 
         Complete the term B,C and D of matrices to the multibody model.
         B for the dynamic term and C, D for kinematic.
@@ -1505,9 +1551,10 @@ class Spring_DashpotNL_F_1sFix(Interaction):
         AB_0    = self.OP_R0 - self.position(q1, GP_Rs1)
         Norm_AB = np.linalg.norm(AB_0)
         d_AB_0  = - self.velocity(q1, dq1, GP_Rs1)
+        u       = AB_0 / Norm_AB
         # Bushing force
-        Force     = self.interpol_aug(self.k_dep, self.k_F, Norm_AB) + self.interpol_aug(self.c_dep, self.c_F, d_AB_0 @ AB_0 / Norm_AB)
-        F_bushing = Force / Norm_AB * AB_0
+        Force     = self.interpol_aug(self.k_dep, self.k_F, Norm_AB - self.L0) + self.interpol_aug(self.c_dep, self.c_F, d_AB_0 @ u)
+        F_bushing = (self.F0 + Force) * u
         # Virtual power
         P1 = self.virtual_power( F_bushing, zer3, q1, GP_Rs1)
         # Matrix assembly
@@ -1519,7 +1566,7 @@ class Spring_DashpotNL_F_1sFix(Interaction):
 
     def jac(self, t, y, d2q, lamb, matrices):
         """
-        Jacobian of terms B, C and D from Spring_Dashpot_F_1sFix (dynamic) for the ivp solver.
+        Jacobian of terms B, C and D from SpringDashpot_F_1sFix (dynamic) for the ivp solver.
 
         jac_q, jac_dq for dynamic temr B.
         A_q, C_q, D_q for kinematic term C and D.
@@ -1573,17 +1620,17 @@ class Spring_DashpotNL_F_1sFix(Interaction):
         d_AB_q1  = - self.psi_v_3D(q1,  GP_Rs1)
         d_dAB_q1 = - self.jac_psi_a_3D(dq1, GP_Rs1)
         # Bushing force
-        Force_raid = self.interpol_aug(self.k_dep, self.k_F, Norm_AB)
-        Force_amor = self.interpol_aug(self.c_dep, self.c_F, Proj_dAB_u)
-        F_bushing = (Force_raid + Force_amor) * u
+        Force_raid = self.interpol_aug(self.k_dep, self.k_F, Norm_AB - self.L0)
+        Force_amor = self.interpol_aug(self.c_dep, self.c_F, d_AB_0 @ u)
+        F_bushing  = (self.F0 + Force_raid + Force_amor) * u
 
-        draid = self.dico_search_aug(self.kx_dep, self.kx_dF, Norm_AB)
+        draid = self.dico_search_aug(self.kx_dep, self.kx_dF, Norm_AB- self.L0)
         damor = self.dico_search_aug(self.cx_dep, self.cx_dF, Proj_dAB_u)
 
-        d_F_raid_x  = (draid - Force_raid / Norm_AB) * u @ u.T + Force_raid / Norm_AB * I_3
-        d_F_amor_x  = (damor * u @ d_AB_0.T - Force_amor * I_3) * (I_3 - u @ u.T) / Norm_AB
-        d_F_amor_dx = damor * u @ u.T
-        d_F_q1      = d_F_raid_x @ d_AB_q1 + d_F_amor_x @ d_dAB_q1
+        d_F_raid_x  = self.k * ((1 - self.L0) * I_3 + self.L0 * u @ u.T)
+        d_F_amor_x  = self.c * (u @ d_AB_0.T - Proj_dAB_u * I_3) @ (I_3 - u @ u.T) / Norm_AB
+        d_F_amor_dx = self.c * u @ u.T
+        d_F_q1      = (d_F_raid_x + d_F_amor_x + self.F0 * (I_3 - u @ u.T)) @ d_AB_q1 + d_F_amor_x @ d_dAB_q1
         d_F_dq1     = d_F_amor_dx @ d_AB_q1
         # Jacobian virtual power
         P1_q1  = self.virtual_power( d_F_q1, zer37, q1, GP_Rs1) \
@@ -1597,7 +1644,7 @@ class Spring_DashpotNL_F_1sFix(Interaction):
 
     def static(self, y, lamb, matrices):
         """
-        Terms from Spring_Dashpot_F_1sFix (dynamic) for static solver.
+        Terms from SpringDashpot_F_1sFix (dynamic) for static solver.
 
         B, C and D to the multibody model and their jacobians.
         B for the dynamic term and C, D for kinematic.
@@ -1642,13 +1689,13 @@ class Spring_DashpotNL_F_1sFix(Interaction):
 
         d_AB_q1  = - self.psi_v_3D(q1,  GP_Rs1)
         # Bushing force
-        Force_raid = self.interpol_aug(self.k_dep, self.k_F, Norm_AB)
-        F_bushing  = Force_raid * u
+        Force_raid = self.interpol_aug(self.k_dep, self.k_F, Norm_AB - self.L0)
+        F_bushing  = (self.F0 + Force_raid) * u
 
-        draid = self.dico_search_aug(self.kx_dep, self.kx_dF, Norm_AB)
+        draid      = self.dico_search_aug(self.kx_dep, self.kx_dF, Norm_AB- self.L0)
 
-        d_F_raid_x  = (draid - Force_raid / Norm_AB) * u @ u.T + Force_raid / Norm_AB * I_3
-        d_F_q1      = d_F_raid_x @ d_AB_q1
+        d_F_raid_x  = self.k * ((1 - self.L0) * I_3 + self.L0 * u @ u.T)
+        d_F_q1      = (d_F_raid_x + self.F0 * (I_3 - u @ u.T)) @ d_AB_q1
         # Jacobian virtual power
         P1     = self.virtual_power( F_bushing, zer3, q1, GP_Rs1)
         P1_q1  = self.virtual_power( d_F_q1, zer37, q1, GP_Rs1) \
@@ -1660,7 +1707,7 @@ class Spring_DashpotNL_F_1sFix(Interaction):
 
     def newmark(self, t, y, lamb, matrices):                                    # Pas défini
         """
-        Terms from Spring_Dashpot_F_1sFix (dynamic) for newmark solver.
+        Terms from SpringDashpot_F_1sFix (dynamic) for newmark solver.
 
         B, C and D to the multibody model and their jacobians.
         B for the dynamic term and C, D for kinematic.
@@ -1711,17 +1758,17 @@ class Spring_DashpotNL_F_1sFix(Interaction):
         d_AB_q1  = - self.psi_v_3D(q1,  GP_Rs1)
         d_dAB_q1 = - self.jac_psi_a_3D(dq1, GP_Rs1)
         # Bushing force
-        Force_raid = self.interpol_aug(self.k_dep, self.k_F, Norm_AB)
-        Force_amor = self.interpol_aug(self.c_dep, self.c_F, Proj_dAB_u)
-        F_bushing = (Force_raid + Force_amor) * u
+        Force_raid = self.interpol_aug(self.k_dep, self.k_F, Norm_AB - self.L0)
+        Force_amor = self.interpol_aug(self.c_dep, self.c_F, d_AB_0 @ u)
+        F_bushing  = (self.F0 + Force_raid + Force_amor) * u
         # Jacobian of forces
-        draid = self.dico_search_aug(self.kx_dep, self.kx_dF, Norm_AB)
+        draid = self.dico_search_aug(self.kx_dep, self.kx_dF, Norm_AB- self.L0)
         damor = self.dico_search_aug(self.cx_dep, self.cx_dF, Proj_dAB_u)
 
-        d_F_raid_x  = (draid - Force_raid / Norm_AB) * u @ u.T + Force_raid / Norm_AB * I_3
-        d_F_amor_x  = (damor * u @ d_AB_0.T - Force_amor * I_3) * (I_3 - u @ u.T) / Norm_AB
-        d_F_amor_dx = damor * u @ u.T
-        d_F_q1      = d_F_raid_x @ d_AB_q1 + d_F_amor_x @ d_dAB_q1
+        d_F_raid_x  = self.k * ((1 - self.L0) * I_3 + self.L0 * u @ u.T)
+        d_F_amor_x  = self.c * (u @ d_AB_0.T - Proj_dAB_u * I_3) @ (I_3 - u @ u.T) / Norm_AB
+        d_F_amor_dx = self.c * u @ u.T
+        d_F_q1      = (d_F_raid_x + d_F_amor_x + self.F0 * (I_3 - u @ u.T)) @ d_AB_q1 + d_F_amor_x @ d_dAB_q1
         d_F_dq1     = d_F_amor_dx @ d_AB_q1
         # Virtual power
         P1 = self.virtual_power( F_bushing, zer3, q1, GP_Rs1)
@@ -1740,7 +1787,7 @@ class Spring_DashpotNL_F_1sFix(Interaction):
         pass
 
     def copy(self):
-        i = Spring_DashpotNL_F_1sFix()
+        i = SpringDashpotNL_F_1sFix()
         i._copy(self)
         i.ind_c   = self.ind_c
 
@@ -1757,6 +1804,9 @@ class Spring_DashpotNL_F_1sFix(Interaction):
         i.c_dep   = self.c_dep.copy()
         i.c_F     = self.c_F.copy()
         i.c_dF    = self.c_dF.copy()
+
+        i.L0     = self.L0
+        i.F0     = self.F0
 
         i.ind_q1_q1 = self.ind_q1_q1
         return i
@@ -1780,6 +1830,9 @@ class Spring_DashpotNL_F_1sFix(Interaction):
         s += ".c.x_dep  = {}\n".format(self.c_dep)
         s += ".c.x_F  = {}\n".format(self.c_F)
         s += ".c.x_dF  = {}\n".format(self.c_dF)
+
+        s += ".L0 = {}\n".format(self.L0)
+        s += ".F0 = {}\n".format(self.F0)
 
         s += ".c.ind_q1_q1  = {}\n".format(self.ind_q1_q1)
         return s

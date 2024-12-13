@@ -130,7 +130,7 @@ class Interaction(ABC):
 # List of available interactions
 from ._interactions3D.Bushing import Bushing_F_2s, Bushing_M_2s, Bushing_F_1sFix, Bushing_M_1sFix
 from ._interactions3D.BushingNL import BushingNL_F_2s, BushingNL_M_2s, BushingNL_F_1sFix, BushingNL_M_1sFix
-from ._interactions3D.SpringDashpot import Spring_Dashpot_F_2s, Spring_Dashpot_F_1sFix, Spring_DashpotNL_F_2s, Spring_DashpotNL_F_1sFix
+from ._interactions3D.SpringDashpot import SpringDashpot_F_2s, SpringDashpot_F_1sFix, SpringDashpotNL_F_2s, SpringDashpotNL_F_1sFix
 from ._interactions3D.Spherical import Spherical_1sFix, Spherical_2s
 from ._interactions3D.Equidistance import Equidistance_1sFix, Equidistance_2s
 from ._interactions3D.Hinge import Hinge_1sFix, Hinge_2s
@@ -148,10 +148,10 @@ def interaction_factory(kind, **kwargs):
         return Bushing_F_1sFix(**kwargs)
     elif kind == "Bushing_M_1sFix":
         return Bushing_M_1sFix(**kwargs)
-    elif kind == "Spring_Dashpot_F_2s":
-        return Spring_Dashpot_F_2s(**kwargs)
-    elif kind == "Spring_Dashpot_F_1sFix":
-        return Spring_Dashpot_F_1sFix(**kwargs)
+    elif kind == "SpringDashpot_F_2s":
+        return SpringDashpot_F_2s(**kwargs)
+    elif kind == "SpringDashpot_F_1sFix":
+        return SpringDashpot_F_1sFix(**kwargs)
 
     elif kind == "BushingNL_F_2s":
         return BushingNL_F_2s(**kwargs)
@@ -161,10 +161,10 @@ def interaction_factory(kind, **kwargs):
         return BushingNL_F_1sFix(**kwargs)
     elif kind == "BushingNL_M_1sFix":
         return BushingNL_M_1sFix(**kwargs)
-    elif kind == "Spring_DashpotNL_F_2s":
-        return Spring_DashpotNL_F_2s(**kwargs)
-    elif kind == "Spring_DashpotNL_F_1sFix":
-        return Spring_DashpotNL_F_1sFix(**kwargs)
+    elif kind == "SpringDashpotNL_F_2s":
+        return SpringDashpotNL_F_2s(**kwargs)
+    elif kind == "SpringDashpotNL_F_1sFix":
+        return SpringDashpotNL_F_1sFix(**kwargs)
 
     elif kind == "Spherical_1sFix":
         return Spherical_1sFix(**kwargs)

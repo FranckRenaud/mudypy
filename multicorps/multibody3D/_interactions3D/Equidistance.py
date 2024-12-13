@@ -51,7 +51,7 @@ class Equidistance_1sFix(Interaction):
         Calculate with baumgarte coeficients xi and w0
     """
 
-    def __init__(self, tag_S="tag_S", tag_F="tag_F", OP_R0=zer3.copy(), dist=0):
+    def __init__(self, tag_S="tag_S", tag_F="tag_F", OP_R0=np.zeros(3), dist=0):
         super().__init__()
         # Number of contraints equations and initialize some parameters
         self.n_c   = 1
@@ -61,9 +61,9 @@ class Equidistance_1sFix(Interaction):
         self.tag_F = tag_F
         # Position and distance of center of kinematic link
         self.OP_R0 = OP_R0
-        self.dist = dist
+        self.dist  = dist
         # Parameters set by the ._build() method
-        self.GP_Rs1     = []
+        self.GP_Rs1    = []
 
         self.ind_q1_q1 = []
         self.ind_c_q1  = []
@@ -77,9 +77,9 @@ class Equidistance_1sFix(Interaction):
         f = s.frames[self.tag_F]
         self.GP_Rs1  = f.position
         # Indexes initialization
-        self.ind_c       = info.n_c + np.arange(0, self.n_c)
-        self.ind_q1      = s.ind_q
-        self.ind_dq1     = s.ind_dq
+        self.ind_c     = info.n_c + np.arange(0, self.n_c)
+        self.ind_q1    = s.ind_q
+        self.ind_dq1   = s.ind_dq
         self.ind_q1_q1 = np.ix_(self.ind_q1[:7], self.ind_q1[:7])
         self.ind_c_q1  = np.ix_(self.ind_c, self.ind_q1[:7])
         # Initialization parameters
@@ -137,19 +137,19 @@ class Equidistance_1sFix(Interaction):
         AB   = position(q1, GP_Rs1) - self.OP_R0
         d_AB = velocity(q1, dq1, GP_Rs1)
         # Residue and derivation terms
-        r  = (AB @ AB)**0.5
-        dr = AB @ d_AB / r
+        r  = AB @ AB
+        dr = AB @ d_AB
         L  = psi_a_3D(dq1, GP_Rs1) @ dq1
         # jacobian of residue term
-        C1 = AB @ psi_v_3D(q1, GP_Rs1) / r
+        C1 = AB @ psi_v_3D(q1, GP_Rs1)
         # Acceleration term
-        D = (AB @ L + d_AB @ d_AB - dr**2) / r
+        D = AB @ L + d_AB @ d_AB
         # Stabilization term
         W = self.bmgt_2xiw0 * dr + self.bmgt_w02 * (r - self.dist)
         # ---------------------------------------------------------------------
         # Matrix assembly
         matrices.C[self.ind_c_q1] = C1
-        matrices.D[ind_c]           = - D - W
+        matrices.D[ind_c]         = - D - W
         return matrices
 
     def fun_post(self):
@@ -204,7 +204,7 @@ class Equidistance_1sFix(Interaction):
         # Indexes
         ind_q1  = self.ind_q1[:7]
         ind_dq1 = self.ind_dq1[:7]
-        ind_c  = self.ind_c
+        ind_c   = self.ind_c
         # Position, velocity, acceleration and quaternion of the Solid tag_S
         q1   = y[ind_q1]
         dq1  = y[ind_dq1]
@@ -224,22 +224,20 @@ class Equidistance_1sFix(Interaction):
         d_dAB_q = jac_psi_a_3D(dq1, GP_Rs1)
         D2_AB_q = jac_psi_a_3D(d2q1, GP_Rs1)
         # Residue and derivation terms
-        r   = (AB @ AB)**0.5
-        dr  = AB @ d_AB / r
-        ddr = (AB @ khi_2(dp1, GP_Rs1) @ dp1 + d_AB @ d_AB - dr**2) / r
+        r   = AB @ AB
+        dr  = AB @ d_AB
+        ddr = AB @ khi_2(dp1, GP_Rs1) @ dp1 + d_AB @ d_AB
         # Jacobian of residue term
-        C1   = (AB @ AB_q / r)
+        C1   = AB @ AB_q
         C1.shape = (1, 7)
-        dg_q = (d_AB @ AB_q + AB @ d_dAB_q - dr * C1) / r
-        D_q  = (2 * d_AB @ d_dAB_q + (khi_2(dp1, GP_Rs1) @ dp1).T @ AB_q
-               - 2 * dr * dg_q - ddr * C1) / r
+        dg_q = d_AB @ AB_q + AB @ d_dAB_q
+        D_q  = 2 * d_AB @ d_dAB_q + (khi_2(dp1, GP_Rs1) @ dp1).T @ AB_q
         # ---------------------------------------------------------------------
         # Matrix assembly
-        matrices.jac_q[self.ind_q1_q1] += lamb * ( AB_q.T @ AB_q - C1.T @ C1
-                                                  + jac_psi_f_3D(AB, zer3.copy(), GP_Rs1)) / r
-        matrices.C_q[self.ind_c_q1]   = ((AB_q @ d2q1).T @ AB_q + AB.T @ D2_AB_q - (d2q1 @ C1.T) * C1) / r
-        matrices.D_q[self.ind_c_q1]   = - self.bmgt_w02 * C1 - self.bmgt_2xiw0 * dg_q - D_q
-        matrices.D_dq[self.ind_c_q1]  = - self.bmgt_2xiw0 * C1 - 2 * dg_q
+        matrices.jac_q[self.ind_q1_q1] += lamb * ( AB_q.T @ AB_q + jac_psi_f_3D(AB, zer3.copy(), GP_Rs1))
+        matrices.C_q[self.ind_c_q1]     = (AB_q @ d2q1).T @ AB_q + AB.T @ D2_AB_q
+        matrices.D_q[self.ind_c_q1]     = - self.bmgt_w02 * C1 - self.bmgt_2xiw0 * dg_q - D_q
+        matrices.D_dq[self.ind_c_q1]    = - self.bmgt_2xiw0 * C1 - 2 * dg_q
         return matrices
 
 
@@ -302,17 +300,16 @@ class Equidistance_1sFix(Interaction):
         # Jacobian of elongation term
         AB_q = psi_v_3D(q, GP_Rs1)
         # Residue term
-        r = (AB @ AB)**0.5
+        r = AB @ AB
         # jacobian of residue term
-        C1   = (AB @ AB_q / r)
+        C1   = AB @ AB_q
         # ---------------------------------------------------------------------
         # Matrix assembly
         matrices.C[self.ind_c_q1]       = C1
-        matrices.B[ind_q1]               -= C1.T * lamb_
-        matrices.D[ind_c]                 = r - self.dist
+        matrices.B[ind_q1]             -= C1.T * lamb_
+        matrices.D[ind_c]               = r - self.dist
         C1.shape = (1, 7)
-        matrices.jac_q[self.ind_q1_q1] -= lamb * ( AB_q.T @ AB_q - C1.T @ C1
-                                                    + jac_psi_f_3D(AB, zer3.copy(), GP_Rs1)) / r
+        matrices.jac_q[self.ind_q1_q1] -= lamb * ( AB_q.T @ AB_q + jac_psi_f_3D(AB, zer3.copy(), GP_Rs1))
         return matrices
 
     def newmark(self, t, y, lamb, matrices):
@@ -452,14 +449,14 @@ class Equidistance_2s(Interaction):
         Calculate with baumgarte coeficients xi and w0
     """
     def __init__(self, tag_S=["tag_S1", "tag_S2"],
-                 tag_F=["tag_F1", "tag_F2"], OP_R0=zer3.copy(), dist=0):
+                 tag_F=["tag_F1", "tag_F2"], dist2=0):
         super().__init__()
         # Number of contraints equations and initialize some parameters
         self.n_c   = 1
         self.ind_c = []
         self.tag_S = tag_S
         self.tag_F = tag_F
-        self.dist = dist
+        self.dist2 = dist2
         # Parameters set by the ._build() method
         self.GP_Rs1  = []
 
@@ -557,21 +554,21 @@ class Equidistance_2s(Interaction):
         AB   = position(q2, GP_Rs2)      - position(q1, GP_Rs1)
         d_AB = velocity(q2, dq2, GP_Rs2) - velocity(q1, dq1, GP_Rs1)
         # Residue and derivation terms
-        r  = (AB @ AB)**0.5
-        dr = AB @ d_AB / r
+        r  = AB @ AB
+        dr = AB @ d_AB
         L  = psi_a_3D(dq2, GP_Rs2) @ dq2 - psi_a_3D(dq1, GP_Rs1) @ dq1
         # jacobian of residue term
-        C1 = -AB @ psi_v_3D(q1, GP_Rs1) / r
-        C2 =  AB @ psi_v_3D(q2, GP_Rs2) / r
+        C1 = -AB @ psi_v_3D(q1, GP_Rs1)
+        C2 =  AB @ psi_v_3D(q2, GP_Rs2)
         # Acceleration term
-        D =  (AB @ L + d_AB @ d_AB - dr**2) / r
+        D =  AB @ L + d_AB @ d_AB
         # Stabilization term
-        W = self.bmgt_2xiw0 * dr + self.bmgt_w02 * (r - self.dist)
+        W = self.bmgt_2xiw0 * dr + self.bmgt_w02 * (r - self.dist2)
         # ---------------------------------------------------------------------
         # Matrix assembly
         matrices.C[self.ind_c_q1] = C1
         matrices.C[self.ind_c_q2] = C2
-        matrices.D[ind_c]           = - D - W
+        matrices.D[ind_c]         = - D - W
         return matrices
 
     def fun_post(self):
@@ -658,33 +655,31 @@ class Equidistance_2s(Interaction):
         d_dAB_q2 = jac_psi_a_3D(dq2, GP_Rs2)
         d2_AB_q2 = jac_psi_a_3D(d2q2, GP_Rs2)
         # Residue and derivation terms
-        r   = (AB @ AB)**0.5
-        dr  = AB @ d_AB / r
+        r   = AB @ AB
+        dr  = AB @ d_AB
         L  = psi_a_3D(dq2, GP_Rs2) @ dq2 - psi_a_3D(dq1, GP_Rs1) @ dq1
-        ddr = (AB @ L + d_AB @ d_AB - dr**2) / r
+        ddr = AB @ L + d_AB @ d_AB
         # Jacobian of residue terms
-        C1       = (AB @ AB_q1 / r)
-        C2       = (AB @ AB_q2 / r)
+        C1       = AB @ AB_q1
+        C2       = AB @ AB_q2
         C1.shape = (1, 7)
         C2.shape = (1, 7)
-        dg_q1    = (d_AB @ AB_q1 + AB @ d_dAB_q1 - dr * C1) / r
-        dg_q2    = (d_AB @ AB_q2 + AB @ d_dAB_q2 - dr * C2) / r
-        D_q1     = (2 * d_AB @ d_dAB_q1 + L.T @ AB_q1 - 2 * dr * dg_q1 - ddr * C1) / r
-        D_q2     = (2 * d_AB @ d_dAB_q2 + L.T @ AB_q2 - 2 * dr * dg_q2 - ddr * C2) / r
+        dg_q1    = d_AB @ AB_q1 + AB @ d_dAB_q1
+        dg_q2    = d_AB @ AB_q2 + AB @ d_dAB_q2
+        D_q1     = 2 * d_AB @ d_dAB_q1 + L.T @ AB_q1
+        D_q2     = 2 * d_AB @ d_dAB_q2 + L.T @ AB_q2
         # Other vectors
         AB_q_ddq = AB_q1 @ d2q1 + AB_q2 @ d2q2
         Cddq     = C1 @ d2q1 + C2 @ d2q2
         # ---------------------------------------------------------------------
         # Matrix assembly
-        matrices.jac_q[self.ind_q1_q1] += lamb_ * ( AB_q1.T @ AB_q1 - C1.T @ C1
-                                                   - jac_psi_f_3D(AB, zer3.copy(), GP_Rs1)) / r
-        matrices.jac_q[self.ind_q1_q2] += lamb_ * ( AB_q1.T @ AB_q2 - C1.T @ C2) / r
-        matrices.jac_q[self.ind_q2_q1] += lamb_ * ( AB_q2.T @ AB_q1 - C2.T @ C1) / r
-        matrices.jac_q[self.ind_q2_q2] += lamb_ * ( AB_q2.T @ AB_q2 - C2.T @ C2
-                                                   + jac_psi_f_3D(AB, zer3.copy(), GP_Rs2)) / r
+        matrices.jac_q[self.ind_q1_q1] += lamb_ * ( AB_q1.T @ AB_q1 - jac_psi_f_3D(AB, zer3.copy(), GP_Rs1))
+        matrices.jac_q[self.ind_q1_q2] += lamb_ * AB_q1.T @ AB_q2
+        matrices.jac_q[self.ind_q2_q1] += lamb_ * AB_q2.T @ AB_q1
+        matrices.jac_q[self.ind_q2_q2] += lamb_ * ( AB_q2.T @ AB_q2 + jac_psi_f_3D(AB, zer3.copy(), GP_Rs2))
 
-        matrices.C_q[self.ind_c_q1]   = (AB_q_ddq.T @ (AB_q1) + AB.T @ d2_AB_q1 - Cddq * C1) / r
-        matrices.C_q[self.ind_c_q2]   = (AB_q_ddq.T @ (AB_q2) + AB.T @ d2_AB_q2 - Cddq * C2) / r
+        matrices.C_q[self.ind_c_q1]   = AB_q_ddq.T @ (AB_q1) + AB.T @ d2_AB_q1
+        matrices.C_q[self.ind_c_q2]   = AB_q_ddq.T @ (AB_q2) + AB.T @ d2_AB_q2
 
         matrices.D_q[self.ind_c_q1]   = - self.bmgt_w02 * C1 - self.bmgt_2xiw0 * dg_q1 - D_q1
         matrices.D_q[self.ind_c_q2]   = - self.bmgt_w02 * C2 - self.bmgt_2xiw0 * dg_q2 - D_q2
@@ -757,24 +752,22 @@ class Equidistance_2s(Interaction):
         AB_q1 = - self.psi_v_3D(q1, GP_Rs1)
         AB_q2 =   self.psi_v_3D(q2, GP_Rs2)
         # Residue term
-        r = (AB @ AB)**0.5
+        r = AB @ AB
         # Jacobian of residu term
-        C1 = (AB @ AB_q1 / r)
-        C2 = (AB @ AB_q2 / r)
+        C1 = AB @ AB_q1
+        C2 = AB @ AB_q2
         C1.shape = (1, 7)
         C2.shape = (1, 7)
         # ---------------------------------------------------------------------
         # Matrix assembly
-        matrices.jac_q[self.ind_q1_q1] -= lamb_ * ( AB_q1.T @ AB_q1 - jac_psi_f_3D(AB, zer3.copy(), GP_Rs1)
-                    - C1.T @ C1) / r
-        matrices.jac_q[self.ind_q1_q2] -= lamb_ * ( AB_q1.T @ AB_q2 - C1.T @ C2) / r
-        matrices.jac_q[self.ind_q2_q1] -= lamb_ * ( AB_q2.T @ AB_q1 - C2.T @ C1) / r
-        matrices.jac_q[self.ind_q2_q2] -= lamb_ * ( AB_q2.T @ AB_q2 + jac_psi_f_3D(AB, zer3.copy(), GP_Rs2)
-                    - C2.T @ C2) / r
+        matrices.jac_q[self.ind_q1_q1] -= lamb_ * ( AB_q1.T @ AB_q1 - jac_psi_f_3D(AB, zer3.copy(), GP_Rs1))
+        matrices.jac_q[self.ind_q1_q2] -= lamb_ * AB_q1.T @ AB_q2
+        matrices.jac_q[self.ind_q2_q1] -= lamb_ * AB_q2.T @ AB_q1
+        matrices.jac_q[self.ind_q2_q2] -= lamb_ * ( AB_q2.T @ AB_q2 + jac_psi_f_3D(AB, zer3.copy(), GP_Rs2))
         matrices.B[ind_q1]             -= C1.T @ lamb_
         matrices.B[ind_q2]             -= C2.T @ lamb_
-        matrices.C[self.ind_c_q1]     = C1
-        matrices.C[self.ind_c_q2]     = C2
+        matrices.C[self.ind_c_q1]       = C1
+        matrices.C[self.ind_c_q2]       = C2
         matrices.D[ind_c]               = r - self.dist
         return matrices
 

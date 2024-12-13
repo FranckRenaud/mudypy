@@ -50,7 +50,7 @@ class Spherical_1sFix(Interaction):
     Method
     ------
     """
-    def __init__(self, tag_S="tag_S", tag_F="tag_F", OP_R0=zer3.copy()):
+    def __init__(self, tag_S="tag_S", tag_F="tag_F", OP_R0=np.zeros(3)):
         super().__init__()
         # Number of contraints equations and initialize some parameters
         self.n_c   = 3
@@ -74,9 +74,9 @@ class Spherical_1sFix(Interaction):
         f = s.frames[self.tag_F]
         self.GP_Rs1  = f.position
         # Indexes initialization
-        self.ind_c       = info.n_c + np.arange(0, self.n_c)
-        self.ind_q1      = s.ind_q
-        self.ind_dq1     = s.ind_dq
+        self.ind_c     = info.n_c + np.arange(0, self.n_c)
+        self.ind_q1    = s.ind_q
+        self.ind_dq1   = s.ind_dq
         self.ind_q1_q1 = np.ix_(self.ind_q1[:7], self.ind_q1[:7])
         self.ind_c_q1  = np.ix_(self.ind_c, self.ind_q1[:7])
         # Initialization parameters
@@ -141,7 +141,7 @@ class Spherical_1sFix(Interaction):
         # ---------------------------------------------------------------------
         # Matrix assembly
         matrices.C[self.ind_c_q1] = C1
-        matrices.D[ind_c]           = - D - W
+        matrices.D[ind_c]         = - D - W
         return matrices
 
     def fun_post(self):
@@ -213,9 +213,9 @@ class Spherical_1sFix(Interaction):
         # ---------------------------------------------------------------------
         # Matrix assembly
         matrices.jac_q[self.ind_q1_q1] = jac_psi_f_3D(lamb_, zer3.copy(), GP_Rs1)
-        matrices.C_q[self.ind_c_q1]  = jac_psi_a_3D(d2q1, GP_Rs1)
-        matrices.D_q[self.ind_c_q1]  = - self.bmgt_2xiw0 * dg_q - self.bmgt_w02 * C1
-        matrices.D_dq[self.ind_c_q1] = - self.bmgt_2xiw0 * C1 - 2 * dg_q
+        matrices.C_q[self.ind_c_q1]    = jac_psi_a_3D(d2q1, GP_Rs1)
+        matrices.D_q[self.ind_c_q1]    = - self.bmgt_2xiw0 * dg_q - self.bmgt_w02 * C1
+        matrices.D_dq[self.ind_c_q1]   = - self.bmgt_2xiw0 * C1 - 2 * dg_q
         return matrices
 
     def static(self, y, lamb, matrices):
@@ -280,8 +280,8 @@ class Spherical_1sFix(Interaction):
         # Matrix assembly
         matrices.jac_q[self.ind_q1_q1] -= jac_psi_f_3D(lamb_, zer3.copy(), GP_Rs1)
         matrices.C[self.ind_c_q1]       = Ca
-        matrices.B[ind_q1]               -= Ca.T @ lamb_
-        matrices.D[ind_c]                 = AB
+        matrices.B[ind_q1]             -= Ca.T @ lamb_
+        matrices.D[ind_c]               = AB
         return matrices
 
     def newmark(self, t, y, lamb, matrices):
@@ -450,15 +450,15 @@ class Spherical_2s(Interaction):
         f2 = s2.frames[self.tag_F[1]]
         self.GP_Rs2  = f2.position
         # Indexes initialization
-        self.ind_c   = info.n_c + np.arange(0, self.n_c)
-        self.ind_q1  = s1.ind_q
-        self.ind_dq1 = s1.ind_dq
-        self.ind_q2  = s2.ind_q
-        self.ind_dq2 = s2.ind_dq
+        self.ind_c     = info.n_c + np.arange(0, self.n_c)
+        self.ind_q1    = s1.ind_q
+        self.ind_dq1   = s1.ind_dq
+        self.ind_q2    = s2.ind_q
+        self.ind_dq2   = s2.ind_dq
         self.ind_q1_q1 = np.ix_(self.ind_q1[:7], self.ind_q1[:7])
         self.ind_q2_q2 = np.ix_(self.ind_q2[:7], self.ind_q2[:7])
-        self.ind_c_q1 = np.ix_(self.ind_c, self.ind_q1[:7])
-        self.ind_c_q2 = np.ix_(self.ind_c, self.ind_q2[:7])
+        self.ind_c_q1  = np.ix_(self.ind_c, self.ind_q1[:7])
+        self.ind_c_q2  = np.ix_(self.ind_c, self.ind_q2[:7])
         # Initialization parameters
         self.bmgt_2xiw0 = param.bmgt._2xiw0
         self.bmgt_w02   = param.bmgt._w02
@@ -528,7 +528,7 @@ class Spherical_2s(Interaction):
         # Matrix assembly
         matrices.C[self.ind_c_q1] = C1
         matrices.C[self.ind_c_q2] = C2
-        matrices.D[ind_c]           = - D - W
+        matrices.D[ind_c]         = - D - W
         return matrices
 
     def fun_post(self):
@@ -609,12 +609,12 @@ class Spherical_2s(Interaction):
         # Matrix assembly
         matrices.jac_q[self.ind_q1_q1] -= jac_psi_f_3D(lamb_, zer3.copy(), GP_Rs1)
         matrices.jac_q[self.ind_q2_q2] += jac_psi_f_3D(lamb_, zer3.copy(), GP_Rs2)
-        matrices.C_q[self.ind_c_q1]   = - jac_psi_a_3D(d2q1, GP_Rs1)
-        matrices.C_q[self.ind_c_q2]   =   jac_psi_a_3D(d2q2, GP_Rs2)
-        matrices.D_q[self.ind_c_q1]   = - self.bmgt_2xiw0 * dg_q1 - self.bmgt_w02 * C1
-        matrices.D_q[self.ind_c_q2]   = - self.bmgt_2xiw0 * dg_q2 - self.bmgt_w02 * C2
-        matrices.D_dq[self.ind_c_q1]  = - 2 * dg_q1 - self.bmgt_2xiw0 * C1
-        matrices.D_dq[self.ind_c_q2]  = - 2 * dg_q2 - self.bmgt_2xiw0 * C2
+        matrices.C_q[self.ind_c_q1]     = - jac_psi_a_3D(d2q1, GP_Rs1)
+        matrices.C_q[self.ind_c_q2]     =   jac_psi_a_3D(d2q2, GP_Rs2)
+        matrices.D_q[self.ind_c_q1]     = - self.bmgt_2xiw0 * dg_q1 - self.bmgt_w02 * C1
+        matrices.D_q[self.ind_c_q2]     = - self.bmgt_2xiw0 * dg_q2 - self.bmgt_w02 * C2
+        matrices.D_dq[self.ind_c_q1]    = - 2 * dg_q1 - self.bmgt_2xiw0 * C1
+        matrices.D_dq[self.ind_c_q2]    = - 2 * dg_q2 - self.bmgt_2xiw0 * C2
         return matrices
 
     def static(self, y, lamb, matrices):
@@ -685,9 +685,9 @@ class Spherical_2s(Interaction):
         matrices.jac_q[self.ind_q2_q2] -= jac_psi_f_3D(lamb_, zer3.copy(), GP_Rs2)
         matrices.C[self.ind_c_q1]       = Ca
         matrices.C[self.ind_c_q2]       = Cb
-        matrices.B[ind_q1]               -= Ca.T @ lamb_
-        matrices.B[ind_q2]               -= Cb.T @ lamb_
-        matrices.D[ind_c]                 = AB
+        matrices.B[ind_q1]             -= Ca.T @ lamb_
+        matrices.B[ind_q2]             -= Cb.T @ lamb_
+        matrices.D[ind_c]               = AB
         return matrices
 
     def newmark(self, t, y, lamb, matrices):

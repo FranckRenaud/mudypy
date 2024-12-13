@@ -156,7 +156,7 @@ class Embedding_1sFix(Interaction):
         # ---------------------------------------------------------------------
         # Matrix assembly
         matrices.C[self.ind_c1_q1] = C1
-        matrices.D[ind_c]                 = - D - W
+        matrices.D[ind_c]          = - D - W
         # ---------------------------------------------------------------------
         # Rotations residue :
         # Indexes of rotations
@@ -171,7 +171,7 @@ class Embedding_1sFix(Interaction):
         # ---------------------------------------------------------------------
         # Matrix assembly
         matrices.C[self.ind_c2_p1] = C1
-        matrices.D[ind_c]            = - W
+        matrices.D[ind_c]          = - W
         return matrices
 
     def fun_post(self):
@@ -246,9 +246,9 @@ class Embedding_1sFix(Interaction):
         # ---------------------------------------------------------------------
         # Matrix assembly
         matrices.jac_q[self.ind_q1_q1] += jac_psi_f_3D(lamb_, zer3.copy(), GP_Rs1)
-        matrices.C_q[self.ind_c1_q1]   = jac_psi_a_3D(d2q1, GP_Rs1)
-        matrices.D_q[self.ind_c1_q1]   = - self.bmgt_2xiw0 * dg_q - self.bmgt_w02 * C1t
-        matrices.D_dq[self.ind_c1_q1] = - self.bmgt_2xiw0 * C1t - 2 * dg_q
+        matrices.C_q[self.ind_c1_q1]    = jac_psi_a_3D(d2q1, GP_Rs1)
+        matrices.D_q[self.ind_c1_q1]    = - self.bmgt_2xiw0 * dg_q - self.bmgt_w02 * C1t
+        matrices.D_dq[self.ind_c1_q1]   = - self.bmgt_2xiw0 * C1t - 2 * dg_q
         # ---------------------------------------------------------------------
         # Rotations residue :
         # Indexes of rotations
@@ -326,8 +326,8 @@ class Embedding_1sFix(Interaction):
         # Matrix assembly
         matrices.jac_q[self.ind_q1_q1] -= jac_psi_f_3D(lamb_, zer3.copy(), GP_Rs1)
         matrices.C[self.ind_c1_q1]      = C1
-        matrices.B[ind_q1]               -= C1.T @ lamb_
-        matrices.D[ind_c]                 = AB
+        matrices.B[ind_q1]             -= C1.T @ lamb_
+        matrices.D[ind_c]               = AB
         # ---------------------------------------------------------------------
         # Rotations residue :
         # Lagrange multiplier of rotations
@@ -339,8 +339,8 @@ class Embedding_1sFix(Interaction):
         # ---------------------------------------------------------------------
         # Matrix assembly
         matrices.C[self.ind_c2_p1]  = C1
-        matrices.B[ind_q1[3:]]       -= C1.T @ lamb_
-        matrices.D[ind_c]             = p0l1
+        matrices.B[ind_q1[3:]]     -= C1.T @ lamb_
+        matrices.D[ind_c]           = p0l1
         return matrices
 
     def newmark(self, t, y, lamb, matrices):
@@ -617,7 +617,7 @@ class Embedding_2s(Interaction):
         # Matrix assembly
         matrices.C[self.ind_c1_q1] = C1
         matrices.C[self.ind_c1_q2] = C2
-        matrices.D[ind_c]                 = -D - W
+        matrices.D[ind_c]          = -D - W
         # ---------------------------------------------------------------------
         # Rotations residue :
         # Indexes of rotations
@@ -811,9 +811,9 @@ class Embedding_2s(Interaction):
         matrices.jac_q[self.ind_q2_q2] -= jac_psi_f_3D(lamb_, zer3.copy(), GP_Rs2)
         matrices.C[self.ind_c1_q1]      = Ca.copy()
         matrices.C[self.ind_c1_q2]      = Cb.copy()
-        matrices.B[ind_q1]               -= Ca.T @ lamb_
-        matrices.B[ind_q2]               -= Cb.T @ lamb_
-        matrices.D[ind_c]                 = AB.copy()
+        matrices.B[ind_q1]             -= Ca.T @ lamb_
+        matrices.B[ind_q2]             -= Cb.T @ lamb_
+        matrices.D[ind_c]               = AB.copy()
         # ---------------------------------------------------------------------
         # Translations residue :
         # Lagrange multiplier of rotations
@@ -826,9 +826,9 @@ class Embedding_2s(Interaction):
         # Matrix assembly
         matrices.C[self.ind_c2_p1] = Ca[1:]
         matrices.C[self.ind_c2_p2] = Cb[1:]
-        matrices.B[ind_q1[3:]]               -= Ca[1:].T @ lamb_
-        matrices.B[ind_q2[3:]]               -= Cb[1:].T @ lamb_
-        matrices.D[ind_c]                     = Cb[1:,:] @ p2 + Ca[1:,:] @ p1
+        matrices.B[ind_q1[3:]]    -= Ca[1:].T @ lamb_
+        matrices.B[ind_q2[3:]]    -= Cb[1:].T @ lamb_
+        matrices.D[ind_c]          = Cb[1:,:] @ p2 + Ca[1:,:] @ p1
         return matrices
 
     def newmark(self, t, y, lamb, matrices):
