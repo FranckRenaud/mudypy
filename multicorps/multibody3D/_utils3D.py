@@ -464,7 +464,7 @@ def projection_inv(Rot):
     Rot : np.array of dimension 3 x 3
         A Rotation matrix
     """
-    M = np.zeros((7, 7))
+    M = np.zeros((7, 7), dtype=Rot.dtype)
     M[:3, :3] = Rot.T.copy()
     M[3:, 3:] = MatConj.copy()
     return M

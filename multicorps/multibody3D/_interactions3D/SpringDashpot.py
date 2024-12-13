@@ -6,7 +6,9 @@ Created on Fri Dec 15 15:00:32 2023
 """
 
 import numpy as np
-from .._utils3D import I_3, I_4, zer3, zer33, zer34, zer37, MatConj, zer4, I_43_inf
+from .._utils3D import I_3, zer3, zer37, \
+    projection_inv, position, velocity, psi_v_3D, \
+    jac_psi_a_3D, jac_psi_f_3D, virtual_power, interpol_aug, dico_search_aug
 from .._interaction3D import Interaction
 
 Nul_k = {'dep': np.array([-1, 1]), 'F': np.zeros((2))}
@@ -156,16 +158,16 @@ class SpringDashpot_F_2s(Interaction):
         GP_Rs2 = self.GP_Rs2
 
         # Position and Velocity term d_AB
-        AB_0    = self.position(q2, GP_Rs2) - self.position(q1, GP_Rs1)
-        Norm_AB = np.linalg.norm(AB_0)
-        d_AB_0  = self.velocity(q2, dq2, GP_Rs2) - self.velocity(q1, dq1, GP_Rs1)
+        AB_0    = position(q2, GP_Rs2) - position(q1, GP_Rs1)
+        Norm_AB = (AB_0 @ AB_0)**0.5
+        d_AB_0  = velocity(q2, dq2, GP_Rs2) - velocity(q1, dq1, GP_Rs1)
         u       = AB_0 / Norm_AB
         # Bushing force
         Force     = self.k * (Norm_AB - self.L0) + self.c * d_AB_0 @ u
         F_bushing = (self.F0 + Force) * u
         # Virtual power
-        P1 = self.virtual_power( F_bushing, zer3, q1, GP_Rs1)
-        P2 = self.virtual_power(-F_bushing, zer3, q2, GP_Rs2)
+        P1 = virtual_power( F_bushing, zer3, q1, GP_Rs1)
+        P2 = virtual_power(-F_bushing, zer3, q2, GP_Rs2)
         # Matrix assembly
         matrices.B[ind_q1] += P1
         matrices.B[ind_q2] += P2
@@ -228,39 +230,40 @@ class SpringDashpot_F_2s(Interaction):
         GP_Rs2 = self.GP_Rs2
 
         # Position and Velocity term d_AB
-        AB_0        = self.position(q2, GP_Rs2) - self.position(q1, GP_Rs1)
-        Norm_AB     = np.linalg.norm(AB_0)
-        d_AB_0      = self.velocity(q2, dq2, GP_Rs2) - self.velocity(q1, dq1, GP_Rs1)
+        AB_0        = position(q2, GP_Rs2) - position(q1, GP_Rs1)
+        Norm_AB     = (AB_0 @ AB_0)**0.5
+        d_AB_0      = velocity(q2, dq2, GP_Rs2) - velocity(q1, dq1, GP_Rs1)
         u           = AB_0 / Norm_AB
+        uut         = (I_3 - np.outer(u,u)) / Norm_AB
         Proj_dAB_u  = d_AB_0 @ u
 
-        d_AB_q1  = - self.psi_v_3D(q1,  GP_Rs1)
-        d_AB_q2  =   self.psi_v_3D(q2,  GP_Rs2)
-        d_dAB_q1 = - self.jac_psi_a_3D(dq1, GP_Rs1)
-        d_dAB_q2 =   self.jac_psi_a_3D(dq2, GP_Rs2)
+        d_AB_q1  = - psi_v_3D(q1,  GP_Rs1)
+        d_AB_q2  =   psi_v_3D(q2,  GP_Rs2)
+        d_dAB_q1 = - jac_psi_a_3D(dq1, GP_Rs1)
+        d_dAB_q2 =   jac_psi_a_3D(dq2, GP_Rs2)
         # Bushing force
         Force     = self.k * (Norm_AB - self.L0) + self.c * d_AB_0 @ u
         F_bushing = (self.F0 + Force) * u
 
-        d_F_raid_x  = self.k * ((1 - self.L0) * I_3 + self.L0 * u @ u.T)
-        d_F_amor_x  = self.c * (u @ d_AB_0.T - Proj_dAB_u * I_3) @ (I_3 - u @ u.T) / Norm_AB
-        d_F_amor_dx = self.c * u @ u.T
-        d_F_q1      = (d_F_raid_x + d_F_amor_x + self.F0 * (I_3 - u @ u.T)) @ d_AB_q1 + d_F_amor_x @ d_dAB_q1
-        d_F_q2      = (d_F_raid_x + d_F_amor_x + self.F0 * (I_3 - u @ u.T)) @ d_AB_q2 + d_F_amor_x @ d_dAB_q2
+        d_F_raid_x  = self.k * ((1 - self.L0 / Norm_AB) * I_3 + self.L0 / Norm_AB * np.outer(u,u))
+        d_F_amor_x  = self.c * (np.outer(u, d_AB_0) + Proj_dAB_u * I_3) @ uut
+        d_F_amor_dx = self.c * np.outer(u,u)
+        d_F_q1      = (d_F_raid_x + d_F_amor_x + self.F0 * uut) @ d_AB_q1 + d_F_amor_dx @ d_dAB_q1
+        d_F_q2      = (d_F_raid_x + d_F_amor_x + self.F0 * uut) @ d_AB_q2 + d_F_amor_dx @ d_dAB_q2
         d_F_dq1     = d_F_amor_dx @ d_AB_q1
         d_F_dq2     = d_F_amor_dx @ d_AB_q2
         # Jacobian virtual power
-        P1_q1  = self.virtual_power( d_F_q1, zer37, q1, GP_Rs1) \
-            + self.jac_psi_f_3D( F_bushing, zer3, GP_Rs1)
-        P1_q2  = self.virtual_power( d_F_q2, zer37, q1, GP_Rs1)
-        P2_q1  = self.virtual_power(-d_F_q1, zer37, q2, GP_Rs2)
-        P2_q2  = self.virtual_power(-d_F_q2, zer37, q2, GP_Rs2) \
-            + self.jac_psi_f_3D(-F_bushing, zer3, GP_Rs2)
+        P1_q1  = virtual_power( d_F_q1, zer37, q1, GP_Rs1) \
+            + jac_psi_f_3D( F_bushing, zer3, GP_Rs1)
+        P1_q2  = virtual_power( d_F_q2, zer37, q1, GP_Rs1)
+        P2_q1  = virtual_power(-d_F_q1, zer37, q2, GP_Rs2)
+        P2_q2  = virtual_power(-d_F_q2, zer37, q2, GP_Rs2) \
+            + jac_psi_f_3D(-F_bushing, zer3, GP_Rs2)
 
-        P1_dq1 = self.virtual_power( d_F_dq1, zer37, q1, GP_Rs1)
-        P1_dq2 = self.virtual_power( d_F_dq2, zer37, q1, GP_Rs1)
-        P2_dq1 = self.virtual_power(-d_F_dq1, zer37, q2, GP_Rs2)
-        P2_dq2 = self.virtual_power(-d_F_dq2, zer37, q2, GP_Rs2)
+        P1_dq1 = virtual_power( d_F_dq1, zer37, q1, GP_Rs1)
+        P1_dq2 = virtual_power( d_F_dq2, zer37, q1, GP_Rs1)
+        P2_dq1 = virtual_power(-d_F_dq1, zer37, q2, GP_Rs2)
+        P2_dq2 = virtual_power(-d_F_dq2, zer37, q2, GP_Rs2)
         # Matrix assembly
         matrices.jac_q[self.ind_q1_q1]   += P1_q1
         matrices.jac_q[self.ind_q1_q2]   += P1_q2
@@ -319,28 +322,29 @@ class SpringDashpot_F_2s(Interaction):
         GP_Rs2 = self.GP_Rs2
 
         # Position and Velocity term d_AB
-        AB_0    = self.position(q2, GP_Rs2) - self.position(q1, GP_Rs1)
-        Norm_AB     = np.linalg.norm(AB_0)
+        AB_0    = position(q2, GP_Rs2) - position(q1, GP_Rs1)
+        Norm_AB     = (AB_0 @ AB_0)**0.5
         u           = AB_0 / Norm_AB
+        uut         = (I_3 - np.outer(u,u)) / Norm_AB
 
-        d_AB_q1 = - self.psi_v_3D(q1,  GP_Rs1)
-        d_AB_q2 = - self.psi_v_3D(q2,  GP_Rs2)
+        d_AB_q1 = - psi_v_3D(q1,  GP_Rs1)
+        d_AB_q2 =   psi_v_3D(q2,  GP_Rs2)
         # Bushing force
         Force     = self.k * (Norm_AB - self.L0)
         F_bushing = (self.F0 + Force) * u
 
-        d_F_raid_x  = self.k * ((1 - self.L0) * I_3 + self.L0 * u @ u.T)
-        d_F_q1      = (d_F_raid_x + self.F0 * (I_3 - u @ u.T)) @ d_AB_q1
-        d_F_q2      = (d_F_raid_x + self.F0 * (I_3 - u @ u.T)) @ d_AB_q2
+        d_F_raid_x  = self.k * ((1 - self.L0 / Norm_AB) * I_3 + self.L0 / Norm_AB * np.outer(u,u))
+        d_F_q1      = (d_F_raid_x + self.F0 * uut) @ d_AB_q1
+        d_F_q2      = (d_F_raid_x + self.F0 * uut) @ d_AB_q2
         # Jacobian virtual power
-        P1     = self.virtual_power( F_bushing, zer3, q1, GP_Rs1)
-        P2     = self.virtual_power(-F_bushing, zer3, q2, GP_Rs2)
-        P1_q1  = self.virtual_power( d_F_q1, zer37, q1, GP_Rs1) \
-            + self.jac_psi_f_3D( F_bushing, zer3, GP_Rs1)
-        P1_q2  = self.virtual_power( d_F_q2, zer37, q1, GP_Rs1)
-        P2_q1  = self.virtual_power(-d_F_q1, zer37, q2, GP_Rs2)
-        P2_q2  = self.virtual_power(-d_F_q2, zer37, q2, GP_Rs2) \
-            + self.jac_psi_f_3D(-F_bushing, zer3, GP_Rs2)
+        P1     = virtual_power( F_bushing, zer3, q1, GP_Rs1)
+        P2     = virtual_power(-F_bushing, zer3, q2, GP_Rs2)
+        P1_q1  = virtual_power( d_F_q1, zer37, q1, GP_Rs1) \
+            + jac_psi_f_3D( F_bushing, zer3, GP_Rs1)
+        P1_q2  = virtual_power( d_F_q2, zer37, q1, GP_Rs1)
+        P2_q1  = virtual_power(-d_F_q1, zer37, q2, GP_Rs2)
+        P2_q2  = virtual_power(-d_F_q2, zer37, q2, GP_Rs2) \
+            + jac_psi_f_3D(-F_bushing, zer3, GP_Rs2)
 
         # Matrix assembly
         matrices.B[ind_q1]                += P1
@@ -401,43 +405,44 @@ class SpringDashpot_F_2s(Interaction):
         GP_Rs2 = self.GP_Rs2
 
         # Position and Velocity term d_AB
-        AB_0        = self.position(q2, GP_Rs2) - self.position(q1, GP_Rs1)
-        Norm_AB     = np.linalg.norm(AB_0)
-        d_AB_0      = self.velocity(q2, dq2, GP_Rs2) - self.velocity(q1, dq1, GP_Rs1)
+        AB_0        = position(q2, GP_Rs2) - position(q1, GP_Rs1)
+        Norm_AB     = (AB_0 @ AB_0)**0.5
+        d_AB_0      = velocity(q2, dq2, GP_Rs2) - velocity(q1, dq1, GP_Rs1)
         u           = AB_0 / Norm_AB
+        uut         = (I_3 - np.outer(u,u)) / Norm_AB
         Proj_dAB_u  = d_AB_0 @ u
         # Jacobian of elongation and derivation
-        d_AB_q1  = - self.psi_v_3D(q1,  GP_Rs1)
-        d_AB_q2  =   self.psi_v_3D(q2,  GP_Rs2)
-        d_dAB_q1 = - self.jac_psi_a_3D(dq1, GP_Rs1)
-        d_dAB_q2 =   self.jac_psi_a_3D(dq2, GP_Rs2)
+        d_AB_q1  = - psi_v_3D(q1,  GP_Rs1)
+        d_AB_q2  =   psi_v_3D(q2,  GP_Rs2)
+        d_dAB_q1 = - jac_psi_a_3D(dq1, GP_Rs1)
+        d_dAB_q2 =   jac_psi_a_3D(dq2, GP_Rs2)
         # Bushing force
         Force     = self.k * (Norm_AB - self.L0) + self.c * d_AB_0 @ u
         F_bushing = (self.F0 + Force) * u
         # Jacobian of forces
 
-        d_F_raid_x  = self.k * ((1 - self.L0) * I_3 + self.L0 * u @ u.T)
-        d_F_amor_x  = self.c * (u @ d_AB_0.T - Proj_dAB_u * I_3) @ (I_3 - u @ u.T) / Norm_AB
-        d_F_amor_dx = self.c * u @ u.T
-        d_F_q1      = (d_F_raid_x + d_F_amor_x + self.F0 * (I_3 - u @ u.T)) @ d_AB_q1 + d_F_amor_x @ d_dAB_q1
-        d_F_q2      = (d_F_raid_x + d_F_amor_x + self.F0 * (I_3 - u @ u.T)) @ d_AB_q2 + d_F_amor_x @ d_dAB_q2
+        d_F_raid_x  = self.k * ((1 - self.L0 / Norm_AB) * I_3 + self.L0 / Norm_AB * np.outer(u,u))
+        d_F_amor_x  = self.c * (np.outer(u, d_AB_0) + Proj_dAB_u * I_3) @ uut
+        d_F_amor_dx = self.c * np.outer(u,u)
+        d_F_q1      = (d_F_raid_x + d_F_amor_x + self.F0 * uut) @ d_AB_q1 + d_F_amor_dx @ d_dAB_q1
+        d_F_q2      = (d_F_raid_x + d_F_amor_x + self.F0 * uut) @ d_AB_q2 + d_F_amor_dx @ d_dAB_q2
         d_F_dq1     = d_F_amor_dx @ d_AB_q1
         d_F_dq2     = d_F_amor_dx @ d_AB_q2
         # Virtual power
-        P1 = self.virtual_power( F_bushing, zer3, q1, GP_Rs1)
-        P2 = self.virtual_power(-F_bushing, zer3, q2, GP_Rs2)
+        P1 = virtual_power( F_bushing, zer3, q1, GP_Rs1)
+        P2 = virtual_power(-F_bushing, zer3, q2, GP_Rs2)
         # Jacobian virtual power
-        P1_q1  = self.virtual_power( d_F_q1, zer37, q1, GP_Rs1) \
-            + self.jac_psi_f_3D( F_bushing, zer3, GP_Rs1)
-        P1_q2  = self.virtual_power( d_F_q2, zer37, q1, GP_Rs1)
-        P2_q1  = self.virtual_power(-d_F_q1, zer37, q2, GP_Rs2)
-        P2_q2  = self.virtual_power(-d_F_q2, zer37, q2, GP_Rs2) \
-            + self.jac_psi_f_3D(-F_bushing, zer3, GP_Rs2)
+        P1_q1  = virtual_power( d_F_q1, zer37, q1, GP_Rs1) \
+            + jac_psi_f_3D( F_bushing, zer3, GP_Rs1)
+        P1_q2  = virtual_power( d_F_q2, zer37, q1, GP_Rs1)
+        P2_q1  = virtual_power(-d_F_q1, zer37, q2, GP_Rs2)
+        P2_q2  = virtual_power(-d_F_q2, zer37, q2, GP_Rs2) \
+            + jac_psi_f_3D(-F_bushing, zer3, GP_Rs2)
 
-        P1_dq1 = self.virtual_power( d_F_dq1, zer37, q1, GP_Rs1)
-        P1_dq2 = self.virtual_power( d_F_dq2, zer37, q1, GP_Rs1)
-        P2_dq1 = self.virtual_power(-d_F_dq1, zer37, q2, GP_Rs2)
-        P2_dq2 = self.virtual_power(-d_F_dq2, zer37, q2, GP_Rs2)
+        P1_dq1 = virtual_power( d_F_dq1, zer37, q1, GP_Rs1)
+        P1_dq2 = virtual_power( d_F_dq2, zer37, q1, GP_Rs1)
+        P2_dq1 = virtual_power(-d_F_dq1, zer37, q2, GP_Rs2)
+        P2_dq2 = virtual_power(-d_F_dq2, zer37, q2, GP_Rs2)
         # Matrix assembly
         matrices.B[ind_q1]                += P1
         matrices.B[ind_q2]                += P2
@@ -584,8 +589,8 @@ class SpringDashpot_F_1sFix(Interaction):
 
     def _build(self, solids, param, info):
         # Solid 1
-        s1 = solids[self.tag_S[0]]
-        f1 = s1.frames[self.tag_F[0]]
+        s1 = solids[self.tag_S]
+        f1 = s1.frames[self.tag_F]
         self.GP_Rs1  = f1.position
         # Indexes initialization
         self.ind_q1  = s1.ind_q
@@ -628,15 +633,15 @@ class SpringDashpot_F_1sFix(Interaction):
         GP_Rs1 = self.GP_Rs1
 
         # Position and Velocity term d_AB
-        AB_0    = self.OP_R0 - self.position(q1, GP_Rs1)
-        Norm_AB = np.linalg.norm(AB_0)
-        d_AB_0  = - self.velocity(q1, dq1, GP_Rs1)
+        AB_0    = self.OP_R0 - position(q1, GP_Rs1)
+        Norm_AB = (AB_0 @ AB_0)**0.5
+        d_AB_0  = - velocity(q1, dq1, GP_Rs1)
         u       = AB_0 / Norm_AB
         # Bushing force
         Force     = self.k * (Norm_AB - self.L0) + self.c * d_AB_0 @ u
         F_bushing = (self.F0 + Force) * u
         # Virtual power
-        P1 = self.virtual_power( F_bushing, zer3, q1, GP_Rs1)
+        P1 = virtual_power( F_bushing, zer3, q1, GP_Rs1)
         # Matrix assembly
         matrices.B[ind_q1] += P1
         return matrices
@@ -691,29 +696,30 @@ class SpringDashpot_F_1sFix(Interaction):
         GP_Rs1 = self.GP_Rs1
 
         # Position and Velocity term d_AB
-        AB_0        = self.OP_R0 - self.position(q1, GP_Rs1)
-        Norm_AB     = np.linalg.norm(AB_0)
-        d_AB_0      = - self.velocity(q1, dq1, GP_Rs1)
+        AB_0        = self.OP_R0 - position(q1, GP_Rs1)
+        Norm_AB     = (AB_0 @ AB_0)**0.5
+        d_AB_0      = - velocity(q1, dq1, GP_Rs1)
         u           = AB_0 / Norm_AB
+        uut         = (I_3 - np.outer(u,u)) / Norm_AB
         Proj_dAB_u = d_AB_0 @ u
 
-        d_AB_q1  = - self.psi_v_3D(q1,  GP_Rs1)
-        d_dAB_q1 = - self.jac_psi_a_3D(dq1, GP_Rs1)
+        d_AB_q1  = - psi_v_3D(q1,  GP_Rs1)
+        d_dAB_q1 = - jac_psi_a_3D(dq1, GP_Rs1)
         # Bushing force
         Force     = self.k * (Norm_AB - self.L0) + self.c * d_AB_0 @ u
         F_bushing = (self.F0 + Force) * u
 
 
-        d_F_raid_x  = self.k * ((1 - self.L0) * I_3 + self.L0 * u @ u.T)
-        d_F_amor_x  = self.c * (u @ d_AB_0.T - Proj_dAB_u * I_3) @ (I_3 - u @ u.T) / Norm_AB
-        d_F_amor_dx = self.c * u @ u.T
-        d_F_q1      = (d_F_raid_x + d_F_amor_x + self.F0 * (I_3 - u @ u.T)) @ d_AB_q1 + d_F_amor_x @ d_dAB_q1
+        d_F_raid_x  = self.k * ((1 - self.L0 / Norm_AB) * I_3 + self.L0 / Norm_AB * np.outer(u,u))
+        d_F_amor_x  = self.c * (np.outer(u, d_AB_0) + Proj_dAB_u * I_3) @ uut
+        d_F_amor_dx = self.c * np.outer(u,u)
+        d_F_q1      = (d_F_raid_x + d_F_amor_x + self.F0 * uut) @ d_AB_q1 + d_F_amor_dx @ d_dAB_q1
         d_F_dq1     = d_F_amor_dx @ d_AB_q1
         # Jacobian virtual power
-        P1_q1  = self.virtual_power( d_F_q1, zer37, q1, GP_Rs1) \
-            + self.jac_psi_f_3D( F_bushing, zer3, GP_Rs1)
+        P1_q1  = virtual_power( d_F_q1, zer37, q1, GP_Rs1) \
+            + jac_psi_f_3D( F_bushing, zer3, GP_Rs1)
 
-        P1_dq1 = self.virtual_power( d_F_dq1, zer37, q1, GP_Rs1)
+        P1_dq1 = virtual_power( d_F_dq1, zer37, q1, GP_Rs1)
         # Matrix assembly
         matrices.jac_q[self.ind_q1_q1]  += P1_q1
         matrices.jac_dq[self.ind_q1_q1] += P1_dq1
@@ -760,21 +766,22 @@ class SpringDashpot_F_1sFix(Interaction):
         # Solid 2
         GP_Rs1 = self.GP_Rs1
         # Position and Velocity term d_AB
-        AB_0       = self.OP_R0 - self.position(q1, GP_Rs1)
-        Norm_AB    = np.linalg.norm(AB_0)
+        AB_0       = self.OP_R0 - position(q1, GP_Rs1)
+        Norm_AB    = (AB_0 @ AB_0)**0.5
         u          = AB_0 / Norm_AB
+        uut         = (I_3 - np.outer(u,u)) / Norm_AB
 
-        d_AB_q1    = - self.psi_v_3D(q1,  GP_Rs1)
+        d_AB_q1    = - psi_v_3D(q1,  GP_Rs1)
         # Bushing force
         Force     = self.k * (Norm_AB - self.L0)
         F_bushing = (self.F0 + Force) * u
 
-        d_F_raid_x  = self.k * ((1 - self.L0) * I_3 + self.L0 * u @ u.T)
-        d_F_q1     = self.k @ d_AB_q1
+        d_F_raid_x  = self.k * ((1 - self.L0 / Norm_AB) * I_3 + self.L0 / Norm_AB * np.outer(u,u))
+        d_F_q1      = (d_F_raid_x + self.F0 * uut) @ d_AB_q1
         # Jacobian virtual power
-        P1     = self.virtual_power( F_bushing, zer3, q1, GP_Rs1)
-        P1_q1  = self.virtual_power( d_F_q1, zer37, q1, GP_Rs1) \
-            + self.jac_psi_f_3D( F_bushing, zer3, GP_Rs1)
+        P1     = virtual_power( F_bushing, zer3, q1, GP_Rs1)
+        P1_q1  = virtual_power( d_F_q1, zer37, q1, GP_Rs1) \
+            + jac_psi_f_3D( F_bushing, zer3, GP_Rs1)
         # Matrix assembly
         matrices.B[ind_q1]              += P1
         matrices.jac_q[self.ind_q1_q1]  += P1_q1
@@ -824,31 +831,32 @@ class SpringDashpot_F_1sFix(Interaction):
         GP_Rs1 = self.GP_Rs1
 
         # Position and Velocity term d_AB
-        AB_0       = self.OP_R0 - self.position(q1, GP_Rs1)
-        Norm_AB    = np.linalg.norm(AB_0)
-        d_AB_0     = - self.velocity(q1, dq1, GP_Rs1)
+        AB_0       = self.OP_R0 - position(q1, GP_Rs1)
+        Norm_AB    = (AB_0 @ AB_0)**0.5
+        d_AB_0     = - velocity(q1, dq1, GP_Rs1)
         u          = AB_0 / Norm_AB
+        uut         = (I_3 - np.outer(u,u)) / Norm_AB
         Proj_dAB_u = d_AB_0 @ u
         # Jacobian of elongation
-        d_AB_q1  = - self.psi_v_3D(q1,  GP_Rs1)
-        d_dAB_q1 = - self.jac_psi_a_3D(dq1, GP_Rs1)
+        d_AB_q1  = - psi_v_3D(q1,  GP_Rs1)
+        d_dAB_q1 = - jac_psi_a_3D(dq1, GP_Rs1)
         # Bushing force
         Force     = self.k * (Norm_AB - self.L0) + self.c * d_AB_0 @ u
         F_bushing = (self.F0 + Force) * u
         # Jacobian of forces
 
-        d_F_raid_x  = self.k * ((1 - self.L0) * I_3 + self.L0 * u @ u.T)
-        d_F_amor_x  = self.c * (u @ d_AB_0.T - Proj_dAB_u * I_3) @ (I_3 - u @ u.T) / Norm_AB
-        d_F_amor_dx = self.c * u @ u.T
-        d_F_q1      = (d_F_raid_x + d_F_amor_x + self.F0 * (I_3 - u @ u.T)) @ d_AB_q1 + d_F_amor_x @ d_dAB_q1
+        d_F_raid_x  = self.k * ((1 - self.L0 / Norm_AB) * I_3 + self.L0 / Norm_AB * np.outer(u,u))
+        d_F_amor_x  = self.c * (np.outer(u, d_AB_0) + Proj_dAB_u * I_3) @ uut
+        d_F_amor_dx = self.c * np.outer(u,u)
+        d_F_q1      = (d_F_raid_x + d_F_amor_x + self.F0 * uut) @ d_AB_q1 + d_F_amor_dx @ d_dAB_q1
         d_F_dq1     = d_F_amor_dx @ d_AB_q1
         # Virtual power
-        P1 = self.virtual_power( F_bushing, zer3, q1, GP_Rs1)
+        P1 = virtual_power( F_bushing, zer3, q1, GP_Rs1)
         # Jacobian virtual power
-        P1_q1  = self.virtual_power( d_F_q1, zer37, q1, GP_Rs1) \
-            + self.jac_psi_f_3D( F_bushing, zer3, GP_Rs1)
+        P1_q1  = virtual_power( d_F_q1, zer37, q1, GP_Rs1) \
+            + jac_psi_f_3D( F_bushing, zer3, GP_Rs1)
 
-        P1_dq1 = self.virtual_power( d_F_dq1, zer37, q1, GP_Rs1)
+        P1_dq1 = virtual_power( d_F_dq1, zer37, q1, GP_Rs1)
         # Matrix assembly
         matrices.B[ind_q1]              += P1
         matrices.jac_q[self.ind_q1_q1]  += P1_q1
@@ -865,10 +873,6 @@ class SpringDashpot_F_1sFix(Interaction):
 
         i.GP_Rs1  = self.GP_Rs1
 
-        i.ind_q2  = self.ind_q2
-        i.ind_dq2 = self.ind_dq2
-        i.GP_Rs2  = self.GP_Rs2
-
         i.k       = self.k
         i.c       = self.c
         i.L0     = self.L0
@@ -884,10 +888,6 @@ class SpringDashpot_F_1sFix(Interaction):
         s += ".ind_q1 \t = {}\n".format(self.ind_q1)
         s += ".ind_dq1  = {}\n".format(self.ind_dq1)
         s += ".GP_Rs1  = {}\n".format(self.GP_Rs1)
-
-        s += ".ind_q2 \t = {}\n".format(self.ind_q2)
-        s += ".ind_dq2  = {}\n".format(self.ind_dq2)
-        s += ".GP_Rs2  = {}\n".format(self.GP_Rs2)
 
         s += ".k = {}\n".format(self.k)
         s += ".c = {}\n".format(self.c)
@@ -1047,16 +1047,16 @@ class SpringDashpotNL_F_2s(Interaction):
         GP_Rs2 = self.GP_Rs2
 
         # Position and Velocity term d_AB
-        AB_0    = self.position(q2, GP_Rs2) - self.position(q1, GP_Rs1)
-        Norm_AB = np.linalg.norm(AB_0)
-        d_AB_0  = self.velocity(q2, dq2, GP_Rs2) - self.velocity(q1, dq1, GP_Rs1)
+        AB_0    = position(q2, GP_Rs2) - position(q1, GP_Rs1)
+        Norm_AB = (AB_0 @ AB_0)**0.5
+        d_AB_0  = velocity(q2, dq2, GP_Rs2) - velocity(q1, dq1, GP_Rs1)
         u       = AB_0 / Norm_AB
         # Bushing force
-        Force     = self.interpol_aug(self.k_dep, self.k_F, Norm_AB - self.L0) + self.interpol_aug(self.c_dep, self.c_F, d_AB_0 @ u)
+        Force     = interpol_aug(self.k_dep, self.k_F, Norm_AB - self.L0) + interpol_aug(self.c_dep, self.c_F, d_AB_0 @ u)
         F_bushing = (self.F0 + Force) * u
         # Virtual power
-        P1 = self.virtual_power( F_bushing, zer3, q1, GP_Rs1)
-        P2 = self.virtual_power(-F_bushing, zer3, q2, GP_Rs2)
+        P1 = virtual_power( F_bushing, zer3, q1, GP_Rs1)
+        P2 = virtual_power(-F_bushing, zer3, q2, GP_Rs2)
         # Matrix assembly
         matrices.B[ind_q1] += P1
         matrices.B[ind_q2] += P2
@@ -1109,7 +1109,7 @@ class SpringDashpotNL_F_2s(Interaction):
         ind_dq2 = self.ind_dq2[:7]
         # Solid 1
         q1    = y[ind_q1]
-        q1_et = self.projection_inv(I_3) @ q1
+        q1_et = projection_inv(I_3) @ q1
 
         dq1   = y[ind_dq1]
         # Solid 2
@@ -1120,43 +1120,44 @@ class SpringDashpotNL_F_2s(Interaction):
         GP_Rs2 = self.GP_Rs2
 
         # Position and Velocity term d_AB
-        AB_0        = self.position(q2, GP_Rs2) - self.position(q1, GP_Rs1)
-        Norm_AB     = np.linalg.norm(AB_0)
-        d_AB_0      = self.velocity(q2, dq2, GP_Rs2) - self.velocity(q1, dq1, GP_Rs1)
+        AB_0        = position(q2, GP_Rs2) - position(q1, GP_Rs1)
+        Norm_AB     = (AB_0 @ AB_0)**0.5
+        d_AB_0      = velocity(q2, dq2, GP_Rs2) - velocity(q1, dq1, GP_Rs1)
         u           = AB_0 / Norm_AB
+        uut         = (I_3 - np.outer(u,u)) / Norm_AB
         Proj_dAB_u  = d_AB_0 @ u
 
-        d_AB_q1  = - self.psi_v_3D(q1,  GP_Rs1)
-        d_AB_q2  =   self.psi_v_3D(q2,  GP_Rs2)
-        d_dAB_q1 = - self.jac_psi_a_3D(dq1, GP_Rs1)
-        d_dAB_q2 =   self.jac_psi_a_3D(dq2, GP_Rs2)
+        d_AB_q1  = - psi_v_3D(q1,  GP_Rs1)
+        d_AB_q2  =   psi_v_3D(q2,  GP_Rs2)
+        d_dAB_q1 = - jac_psi_a_3D(dq1, GP_Rs1)
+        d_dAB_q2 =   jac_psi_a_3D(dq2, GP_Rs2)
         # Bushing force
-        Force_raid = self.interpol_aug(self.k_dep, self.k_F, Norm_AB - self.L0)
-        Force_amor = self.interpol_aug(self.c_dep, self.c_F, d_AB_0 @ u)
+        Force_raid = interpol_aug(self.k_dep, self.k_F, Norm_AB - self.L0)
+        Force_amor = interpol_aug(self.c_dep, self.c_F, d_AB_0 @ u)
         F_bushing  = (self.F0 + Force_raid + Force_amor) * u
 
-        draid = self.dico_search_aug(self.kx_dep, self.kx_dF, Norm_AB- self.L0)
-        damor = self.dico_search_aug(self.cx_dep, self.cx_dF, Proj_dAB_u)
+        draid = dico_search_aug(self.k_dep, self.k_dF, Norm_AB- self.L0)
+        damor = dico_search_aug(self.c_dep, self.c_dF, Proj_dAB_u)
 
-        d_F_raid_x  = self.k * ((1 - self.L0) * I_3 + self.L0 * u @ u.T)
-        d_F_amor_x  = self.c * (u @ d_AB_0.T - Proj_dAB_u * I_3) @ (I_3 - u @ u.T) / Norm_AB
-        d_F_amor_dx = self.c * u @ u.T
-        d_F_q1      = (d_F_raid_x + d_F_amor_x + self.F0 * (I_3 - u @ u.T)) @ d_AB_q1 + d_F_amor_x @ d_dAB_q1
-        d_F_q2      = (d_F_raid_x + d_F_amor_x + self.F0 * (I_3 - u @ u.T)) @ d_AB_q2 + d_F_amor_x @ d_dAB_q2
+        d_F_raid_x  = draid * ((1 - self.L0 / Norm_AB) * I_3 + self.L0 / Norm_AB * np.outer(u,u))
+        d_F_amor_x  = damor * (np.outer(u, d_AB_0) + Proj_dAB_u * I_3) @ uut
+        d_F_amor_dx = damor * np.outer(u,u)
+        d_F_q1      = (d_F_raid_x + d_F_amor_x + self.F0 * uut) @ d_AB_q1 + d_F_amor_dx @ d_dAB_q1
+        d_F_q2      = (d_F_raid_x + d_F_amor_x + self.F0 * uut) @ d_AB_q2 + d_F_amor_dx @ d_dAB_q2
         d_F_dq1     = d_F_amor_dx @ d_AB_q1
         d_F_dq2     = d_F_amor_dx @ d_AB_q2
         # Jacobian virtual power
-        P1_q1  = self.virtual_power( d_F_q1, zer37, q1, GP_Rs1) \
-            + self.jac_psi_f_3D( F_bushing, zer3, GP_Rs1)
-        P1_q2  = self.virtual_power( d_F_q2, zer37, q1, GP_Rs1)
-        P2_q1  = self.virtual_power(-d_F_q1, zer37, q2, GP_Rs2)
-        P2_q2  = self.virtual_power(-d_F_q2, zer37, q2, GP_Rs2) \
-            + self.jac_psi_f_3D(-F_bushing, zer3, GP_Rs2)
+        P1_q1  = virtual_power( d_F_q1, zer37, q1, GP_Rs1) \
+            + jac_psi_f_3D( F_bushing, zer3, GP_Rs1)
+        P1_q2  = virtual_power( d_F_q2, zer37, q1, GP_Rs1)
+        P2_q1  = virtual_power(-d_F_q1, zer37, q2, GP_Rs2)
+        P2_q2  = virtual_power(-d_F_q2, zer37, q2, GP_Rs2) \
+            + jac_psi_f_3D(-F_bushing, zer3, GP_Rs2)
 
-        P1_dq1 = self.virtual_power( d_F_dq1, zer37, q1, GP_Rs1)
-        P1_dq2 = self.virtual_power( d_F_dq2, zer37, q1, GP_Rs1)
-        P2_dq1 = self.virtual_power(-d_F_dq1, zer37, q2, GP_Rs2)
-        P2_dq2 = self.virtual_power(-d_F_dq2, zer37, q2, GP_Rs2)
+        P1_dq1 = virtual_power( d_F_dq1, zer37, q1, GP_Rs1)
+        P1_dq2 = virtual_power( d_F_dq2, zer37, q1, GP_Rs1)
+        P2_dq1 = virtual_power(-d_F_dq1, zer37, q2, GP_Rs2)
+        P2_dq2 = virtual_power(-d_F_dq2, zer37, q2, GP_Rs2)
         # Matrix assembly
         matrices.jac_q[self.ind_q1_q1]   += P1_q1
         matrices.jac_q[self.ind_q1_q2]   += P1_q2
@@ -1208,7 +1209,7 @@ class SpringDashpotNL_F_2s(Interaction):
         ind_q2  = self.ind_q2[:7]
         # Solid 1
         q1    = y[ind_q1]
-        q1_et = self.projection_inv(I_3) @ q1
+        q1_et = projection_inv(I_3) @ q1
         # Solid 2
         q2    = y[ind_q2]
 
@@ -1216,30 +1217,31 @@ class SpringDashpotNL_F_2s(Interaction):
         GP_Rs2 = self.GP_Rs2
 
         # Position and Velocity term d_AB
-        AB_0    = self.position(q2, GP_Rs2) - self.position(q1, GP_Rs1)
-        Norm_AB = np.linalg.norm(AB_0)
+        AB_0    = position(q2, GP_Rs2) - position(q1, GP_Rs1)
+        Norm_AB = (AB_0 @ AB_0)**0.5
         u       = AB_0 / Norm_AB
+        uut         = (I_3 - np.outer(u,u)) / Norm_AB
 
-        d_AB_q1 = - self.psi_v_3D(q1,  GP_Rs1)
-        d_AB_q2 = - self.psi_v_3D(q2,  GP_Rs2)
+        d_AB_q1 = - psi_v_3D(q1,  GP_Rs1)
+        d_AB_q2 =   psi_v_3D(q2,  GP_Rs2)
         # Bushing force
-        Force_raid = self.interpol_aug(self.k_dep, self.k_F, Norm_AB - self.L0)
+        Force_raid = interpol_aug(self.k_dep, self.k_F, Norm_AB - self.L0)
         F_bushing  = (self.F0 + Force_raid) * u
 
-        draid      = self.dico_search_aug(self.kx_dep, self.kx_dF, Norm_AB- self.L0)
+        draid      = dico_search_aug(self.k_dep, self.k_dF, Norm_AB- self.L0)
 
-        d_F_raid_x  = self.k * ((1 - self.L0) * I_3 + self.L0 * u @ u.T)
-        d_F_q1      = (d_F_raid_x + self.F0 * (I_3 - u @ u.T)) @ d_AB_q1
-        d_F_q2      = (d_F_raid_x + self.F0 * (I_3 - u @ u.T)) @ d_AB_q2
+        d_F_raid_x  = draid * ((1 - self.L0 / Norm_AB) * I_3 + self.L0 / Norm_AB * np.outer(u,u))
+        d_F_q1      = (d_F_raid_x + self.F0 * uut) @ d_AB_q1
+        d_F_q2      = (d_F_raid_x + self.F0 * uut) @ d_AB_q2
         # Jacobian virtual power
-        P1     = self.virtual_power( F_bushing, zer3, q1, GP_Rs1)
-        P2     = self.virtual_power(-F_bushing, zer3, q2, GP_Rs2)
-        P1_q1  = self.virtual_power( d_F_q1, zer37, q1, GP_Rs1) \
-            + self.jac_psi_f_3D( F_bushing, zer3, GP_Rs1)
-        P1_q2  = self.virtual_power( d_F_q2, zer37, q1, GP_Rs1)
-        P2_q1  = self.virtual_power(-d_F_q1, zer37, q2, GP_Rs2)
-        P2_q2  = self.virtual_power(-d_F_q2, zer37, q2, GP_Rs2) \
-            + self.jac_psi_f_3D(-F_bushing, zer3, GP_Rs2)
+        P1     = virtual_power( F_bushing, zer3, q1, GP_Rs1)
+        P2     = virtual_power(-F_bushing, zer3, q2, GP_Rs2)
+        P1_q1  = virtual_power( d_F_q1, zer37, q1, GP_Rs1) \
+            + jac_psi_f_3D( F_bushing, zer3, GP_Rs1)
+        P1_q2  = virtual_power( d_F_q2, zer37, q1, GP_Rs1)
+        P2_q1  = virtual_power(-d_F_q1, zer37, q2, GP_Rs2)
+        P2_q2  = virtual_power(-d_F_q2, zer37, q2, GP_Rs2) \
+            + jac_psi_f_3D(-F_bushing, zer3, GP_Rs2)
 
         # Matrix assembly
         matrices.B[ind_q1]                += P1
@@ -1291,7 +1293,7 @@ class SpringDashpotNL_F_2s(Interaction):
         ind_dq2 = self.ind_dq2[:7]
         # Solid 1
         q1  = y[ind_q1]
-        q1_et = self.projection_inv(I_3) @ q1
+        q1_et = projection_inv(I_3) @ q1
         dq1 = y[ind_dq1]
         # Solid 2
         q2  = y[ind_q2]
@@ -1301,46 +1303,47 @@ class SpringDashpotNL_F_2s(Interaction):
         GP_Rs2 = self.GP_Rs2
 
         # Position and Velocity term d_AB
-        AB_0    = self.position(q2, GP_Rs2) - self.position(q1, GP_Rs1)
-        Norm_AB = np.linalg.norm(AB_0)
-        d_AB_0  = self.velocity(q2, dq2, GP_Rs2) - self.velocity(q1, dq1, GP_Rs1)
+        AB_0    = position(q2, GP_Rs2) - position(q1, GP_Rs1)
+        Norm_AB = (AB_0 @ AB_0)**0.5
+        d_AB_0  = velocity(q2, dq2, GP_Rs2) - velocity(q1, dq1, GP_Rs1)
         u           = AB_0 / Norm_AB
+        uut         = (I_3 - np.outer(u,u)) / Norm_AB
         Proj_dAB_u  = d_AB_0 @ u
         # Jacobian of elongation and derivation
-        d_AB_q1  = - self.psi_v_3D(q1,  GP_Rs1)
-        d_AB_q2  =   self.psi_v_3D(q2,  GP_Rs2)
-        d_dAB_q1 = - self.jac_psi_a_3D(dq1, GP_Rs1)
-        d_dAB_q2 =   self.jac_psi_a_3D(dq2, GP_Rs2)
+        d_AB_q1  = - psi_v_3D(q1,  GP_Rs1)
+        d_AB_q2  =   psi_v_3D(q2,  GP_Rs2)
+        d_dAB_q1 = - jac_psi_a_3D(dq1, GP_Rs1)
+        d_dAB_q2 =   jac_psi_a_3D(dq2, GP_Rs2)
         # Bushing force
-        Force_raid = self.interpol_aug(self.k_dep, self.k_F, Norm_AB - self.L0)
-        Force_amor = self.interpol_aug(self.c_dep, self.c_F, d_AB_0 @ u)
+        Force_raid = interpol_aug(self.k_dep, self.k_F, Norm_AB - self.L0)
+        Force_amor = interpol_aug(self.c_dep, self.c_F, d_AB_0 @ u)
         F_bushing  = (self.F0 + Force_raid + Force_amor) * u
         # Jacobian of forces
-        draid = self.dico_search_aug(self.kx_dep, self.kx_dF, Norm_AB- self.L0)
-        damor = self.dico_search_aug(self.cx_dep, self.cx_dF, Proj_dAB_u)
+        draid = dico_search_aug(self.k_dep, self.k_dF, Norm_AB- self.L0)
+        damor = dico_search_aug(self.c_dep, self.c_dF, Proj_dAB_u)
 
-        d_F_raid_x  = self.k * ((1 - self.L0) * I_3 + self.L0 * u @ u.T)
-        d_F_amor_x  = self.c * (u @ d_AB_0.T - Proj_dAB_u * I_3) @ (I_3 - u @ u.T) / Norm_AB
-        d_F_amor_dx = self.c * u @ u.T
-        d_F_q1      = (d_F_raid_x + d_F_amor_x + self.F0 * (I_3 - u @ u.T)) @ d_AB_q1 + d_F_amor_x @ d_dAB_q1
-        d_F_q2      = (d_F_raid_x + d_F_amor_x + self.F0 * (I_3 - u @ u.T)) @ d_AB_q2 + d_F_amor_x @ d_dAB_q2
+        d_F_raid_x  = draid * ((1 - self.L0 / Norm_AB) * I_3 + self.L0 / Norm_AB * np.outer(u,u))
+        d_F_amor_x  = damor * (np.outer(u, d_AB_0) + Proj_dAB_u * I_3) @ uut
+        d_F_amor_dx = damor * np.outer(u,u)
+        d_F_q1      = (d_F_raid_x + d_F_amor_x + self.F0 * uut) @ d_AB_q1 + d_F_amor_dx @ d_dAB_q1
+        d_F_q2      = (d_F_raid_x + d_F_amor_x + self.F0 * uut) @ d_AB_q2 + d_F_amor_dx @ d_dAB_q2
         d_F_dq1     = d_F_amor_dx @ d_AB_q1
         d_F_dq2     = d_F_amor_dx @ d_AB_q2
         # Virtual power
-        P1 = self.virtual_power( F_bushing, zer3, q1, GP_Rs1)
-        P2 = self.virtual_power(-F_bushing, zer3, q2, GP_Rs2)
+        P1 = virtual_power( F_bushing, zer3, q1, GP_Rs1)
+        P2 = virtual_power(-F_bushing, zer3, q2, GP_Rs2)
         # Jacobian virtual power
-        P1_q1  = self.virtual_power( d_F_q1, zer37, q1, GP_Rs1) \
-            + self.jac_psi_f_3D( F_bushing, zer3, GP_Rs1)
-        P1_q2  = self.virtual_power( d_F_q2, zer37, q1, GP_Rs1)
-        P2_q1  = self.virtual_power(-d_F_q1, zer37, q2, GP_Rs2)
-        P2_q2  = self.virtual_power(-d_F_q2, zer37, q2, GP_Rs2) \
-            + self.jac_psi_f_3D(-F_bushing, zer3, GP_Rs2)
+        P1_q1  = virtual_power( d_F_q1, zer37, q1, GP_Rs1) \
+            + jac_psi_f_3D( F_bushing, zer3, GP_Rs1)
+        P1_q2  = virtual_power( d_F_q2, zer37, q1, GP_Rs1)
+        P2_q1  = virtual_power(-d_F_q1, zer37, q2, GP_Rs2)
+        P2_q2  = virtual_power(-d_F_q2, zer37, q2, GP_Rs2) \
+            + jac_psi_f_3D(-F_bushing, zer3, GP_Rs2)
 
-        P1_dq1 = self.virtual_power( d_F_dq1, zer37, q1, GP_Rs1)
-        P1_dq2 = self.virtual_power( d_F_dq2, zer37, q1, GP_Rs1)
-        P2_dq1 = self.virtual_power(-d_F_dq1, zer37, q2, GP_Rs2)
-        P2_dq2 = self.virtual_power(-d_F_dq2, zer37, q2, GP_Rs2)
+        P1_dq1 = virtual_power( d_F_dq1, zer37, q1, GP_Rs1)
+        P1_dq2 = virtual_power( d_F_dq2, zer37, q1, GP_Rs1)
+        P2_dq1 = virtual_power(-d_F_dq1, zer37, q2, GP_Rs2)
+        P2_dq2 = virtual_power(-d_F_dq2, zer37, q2, GP_Rs2)
         # Matrix assembly
         matrices.B[ind_q1]                += P1
         matrices.B[ind_q2]                += P2
@@ -1399,13 +1402,13 @@ class SpringDashpotNL_F_2s(Interaction):
         s += ".ind_dq2  = {}\n".format(self.ind_dq2)
         s += ".GP_Rs2  = {}\n".format(self.GP_Rs2)
 
-        s += ".k.x_dep  = {}\n".format(self.k_dep)
-        s += ".k.x_F  = {}\n".format(self.k_F)
-        s += ".k.x_dF  = {}\n".format(self.k_dF)
+        s += ".k.dep  = {}\n".format(self.k_dep)
+        s += ".k.F  = {}\n".format(self.k_F)
+        s += ".k.dF  = {}\n".format(self.k_dF)
 
-        s += ".c.x_dep  = {}\n".format(self.c_dep)
-        s += ".c.x_F  = {}\n".format(self.c_F)
-        s += ".c.x_dF  = {}\n".format(self.c_dF)
+        s += ".c.dep  = {}\n".format(self.c_dep)
+        s += ".c.F  = {}\n".format(self.c_F)
+        s += ".c.dF  = {}\n".format(self.c_dF)
 
         s += ".L0 = {}\n".format(self.L0)
         s += ".F0 = {}\n".format(self.F0)
@@ -1501,8 +1504,8 @@ class SpringDashpotNL_F_1sFix(Interaction):
 
     def _build(self, solids, param, info):
         # Solid 1
-        s1 = solids[self.tag_S[0]]
-        f1 = s1.frames[self.tag_F[0]]
+        s1 = solids[self.tag_S]
+        f1 = s1.frames[self.tag_F]
         self.GP_Rs1  = f1.position
         # Indexes initialization
         self.ind_q1  = s1.ind_q
@@ -1548,15 +1551,15 @@ class SpringDashpotNL_F_1sFix(Interaction):
         GP_Rs1 = self.GP_Rs1
 
         # Position and Velocity term d_AB
-        AB_0    = self.OP_R0 - self.position(q1, GP_Rs1)
-        Norm_AB = np.linalg.norm(AB_0)
-        d_AB_0  = - self.velocity(q1, dq1, GP_Rs1)
+        AB_0    = self.OP_R0 - position(q1, GP_Rs1)
+        Norm_AB = (AB_0 @ AB_0)**0.5
+        d_AB_0  = - velocity(q1, dq1, GP_Rs1)
         u       = AB_0 / Norm_AB
         # Bushing force
-        Force     = self.interpol_aug(self.k_dep, self.k_F, Norm_AB - self.L0) + self.interpol_aug(self.c_dep, self.c_F, d_AB_0 @ u)
+        Force     = interpol_aug(self.k_dep, self.k_F, Norm_AB - self.L0) + interpol_aug(self.c_dep, self.c_F, d_AB_0 @ u)
         F_bushing = (self.F0 + Force) * u
         # Virtual power
-        P1 = self.virtual_power( F_bushing, zer3, q1, GP_Rs1)
+        P1 = virtual_power( F_bushing, zer3, q1, GP_Rs1)
         # Matrix assembly
         matrices.B[ind_q1] += P1
         return matrices
@@ -1611,32 +1614,33 @@ class SpringDashpotNL_F_1sFix(Interaction):
         GP_Rs1 = self.GP_Rs1
 
         # Position and Velocity term d_AB
-        AB_0        = self.OP_R0 - self.position(q1, GP_Rs1)
-        Norm_AB     = np.linalg.norm(AB_0)
-        d_AB_0      = - self.velocity(q1, dq1, GP_Rs1)
+        AB_0        = self.OP_R0 - position(q1, GP_Rs1)
+        Norm_AB     = (AB_0 @ AB_0)**0.5
+        d_AB_0      = - velocity(q1, dq1, GP_Rs1)
         u           = AB_0 / Norm_AB
+        uut         = (I_3 - np.outer(u,u)) / Norm_AB
         Proj_dAB_u = d_AB_0 @ u
 
-        d_AB_q1  = - self.psi_v_3D(q1,  GP_Rs1)
-        d_dAB_q1 = - self.jac_psi_a_3D(dq1, GP_Rs1)
+        d_AB_q1  = - psi_v_3D(q1,  GP_Rs1)
+        d_dAB_q1 = - jac_psi_a_3D(dq1, GP_Rs1)
         # Bushing force
-        Force_raid = self.interpol_aug(self.k_dep, self.k_F, Norm_AB - self.L0)
-        Force_amor = self.interpol_aug(self.c_dep, self.c_F, d_AB_0 @ u)
+        Force_raid = interpol_aug(self.k_dep, self.k_F, Norm_AB - self.L0)
+        Force_amor = interpol_aug(self.c_dep, self.c_F, d_AB_0 @ u)
         F_bushing  = (self.F0 + Force_raid + Force_amor) * u
 
-        draid = self.dico_search_aug(self.kx_dep, self.kx_dF, Norm_AB- self.L0)
-        damor = self.dico_search_aug(self.cx_dep, self.cx_dF, Proj_dAB_u)
+        draid = dico_search_aug(self.k_dep, self.k_dF, Norm_AB- self.L0)
+        damor = dico_search_aug(self.c_dep, self.c_dF, Proj_dAB_u)
 
-        d_F_raid_x  = self.k * ((1 - self.L0) * I_3 + self.L0 * u @ u.T)
-        d_F_amor_x  = self.c * (u @ d_AB_0.T - Proj_dAB_u * I_3) @ (I_3 - u @ u.T) / Norm_AB
-        d_F_amor_dx = self.c * u @ u.T
-        d_F_q1      = (d_F_raid_x + d_F_amor_x + self.F0 * (I_3 - u @ u.T)) @ d_AB_q1 + d_F_amor_x @ d_dAB_q1
+        d_F_raid_x  = draid * ((1 - self.L0 / Norm_AB) * I_3 + self.L0 / Norm_AB * np.outer(u,u))
+        d_F_amor_x  = damor * (np.outer(u, d_AB_0) + Proj_dAB_u * I_3) @ uut
+        d_F_amor_dx = damor * np.outer(u,u)
+        d_F_q1      = (d_F_raid_x + d_F_amor_x + self.F0 * uut) @ d_AB_q1 + d_F_amor_dx @ d_dAB_q1
         d_F_dq1     = d_F_amor_dx @ d_AB_q1
         # Jacobian virtual power
-        P1_q1  = self.virtual_power( d_F_q1, zer37, q1, GP_Rs1) \
-            + self.jac_psi_f_3D( F_bushing, zer3, GP_Rs1)
+        P1_q1  = virtual_power( d_F_q1, zer37, q1, GP_Rs1) \
+            + jac_psi_f_3D( F_bushing, zer3, GP_Rs1)
 
-        P1_dq1 = self.virtual_power( d_F_dq1, zer37, q1, GP_Rs1)
+        P1_dq1 = virtual_power( d_F_dq1, zer37, q1, GP_Rs1)
         # Matrix assembly
         matrices.jac_q[self.ind_q1_q1]  += P1_q1
         matrices.jac_dq[self.ind_q1_q1] += P1_dq1
@@ -1683,23 +1687,24 @@ class SpringDashpotNL_F_1sFix(Interaction):
         # Solid 2
         GP_Rs1 = self.GP_Rs1
         # Position and Velocity term d_AB
-        AB_0       = self.OP_R0 - self.position(q1, GP_Rs1)
-        Norm_AB    = np.linalg.norm(AB_0)
+        AB_0       = self.OP_R0 - position(q1, GP_Rs1)
+        Norm_AB    = (AB_0 @ AB_0)**0.5
         u          = AB_0 / Norm_AB
+        uut         = (I_3 - np.outer(u,u)) / Norm_AB
 
-        d_AB_q1  = - self.psi_v_3D(q1,  GP_Rs1)
+        d_AB_q1  = - psi_v_3D(q1,  GP_Rs1)
         # Bushing force
-        Force_raid = self.interpol_aug(self.k_dep, self.k_F, Norm_AB - self.L0)
+        Force_raid = interpol_aug(self.k_dep, self.k_F, Norm_AB - self.L0)
         F_bushing  = (self.F0 + Force_raid) * u
 
-        draid      = self.dico_search_aug(self.kx_dep, self.kx_dF, Norm_AB- self.L0)
+        draid      = dico_search_aug(self.k_dep, self.k_dF, Norm_AB- self.L0)
 
-        d_F_raid_x  = self.k * ((1 - self.L0) * I_3 + self.L0 * u @ u.T)
-        d_F_q1      = (d_F_raid_x + self.F0 * (I_3 - u @ u.T)) @ d_AB_q1
+        d_F_raid_x  = draid * ((1 - self.L0 / Norm_AB) * I_3 + self.L0 / Norm_AB * np.outer(u,u))
+        d_F_q1      = (d_F_raid_x + self.F0 * uut) @ d_AB_q1
         # Jacobian virtual power
-        P1     = self.virtual_power( F_bushing, zer3, q1, GP_Rs1)
-        P1_q1  = self.virtual_power( d_F_q1, zer37, q1, GP_Rs1) \
-            + self.jac_psi_f_3D( F_bushing, zer3, GP_Rs1)
+        P1     = virtual_power( F_bushing, zer3, q1, GP_Rs1)
+        P1_q1  = virtual_power( d_F_q1, zer37, q1, GP_Rs1) \
+            + jac_psi_f_3D( F_bushing, zer3, GP_Rs1)
         # Matrix assembly
         matrices.B[ind_q1]                += P1
         matrices.jac_q[self.ind_q1_q1]  += P1_q1
@@ -1749,34 +1754,35 @@ class SpringDashpotNL_F_1sFix(Interaction):
         GP_Rs1 = self.GP_Rs1
 
         # Position and Velocity term d_AB
-        AB_0    = self.OP_R0 - self.position(q1, GP_Rs1)
-        Norm_AB = np.linalg.norm(AB_0)
-        d_AB_0  = - self.velocity(q1, dq1, GP_Rs1)
+        AB_0    = self.OP_R0 - position(q1, GP_Rs1)
+        Norm_AB = (AB_0 @ AB_0)**0.5
+        d_AB_0  = - velocity(q1, dq1, GP_Rs1)
         u       = AB_0 / Norm_AB
+        uut     = (I_3 - np.outer(u,u)) / Norm_AB
         Proj_dAB_u = d_AB_0 @ u
         # Jacobian of elongation
-        d_AB_q1  = - self.psi_v_3D(q1,  GP_Rs1)
-        d_dAB_q1 = - self.jac_psi_a_3D(dq1, GP_Rs1)
+        d_AB_q1  = - psi_v_3D(q1,  GP_Rs1)
+        d_dAB_q1 = - jac_psi_a_3D(dq1, GP_Rs1)
         # Bushing force
-        Force_raid = self.interpol_aug(self.k_dep, self.k_F, Norm_AB - self.L0)
-        Force_amor = self.interpol_aug(self.c_dep, self.c_F, d_AB_0 @ u)
+        Force_raid = interpol_aug(self.k_dep, self.k_F, Norm_AB - self.L0)
+        Force_amor = interpol_aug(self.c_dep, self.c_F, d_AB_0 @ u)
         F_bushing  = (self.F0 + Force_raid + Force_amor) * u
         # Jacobian of forces
-        draid = self.dico_search_aug(self.kx_dep, self.kx_dF, Norm_AB- self.L0)
-        damor = self.dico_search_aug(self.cx_dep, self.cx_dF, Proj_dAB_u)
+        draid = dico_search_aug(self.k_dep, self.k_dF, Norm_AB- self.L0)
+        damor = dico_search_aug(self.c_dep, self.c_dF, Proj_dAB_u)
 
-        d_F_raid_x  = self.k * ((1 - self.L0) * I_3 + self.L0 * u @ u.T)
-        d_F_amor_x  = self.c * (u @ d_AB_0.T - Proj_dAB_u * I_3) @ (I_3 - u @ u.T) / Norm_AB
-        d_F_amor_dx = self.c * u @ u.T
-        d_F_q1      = (d_F_raid_x + d_F_amor_x + self.F0 * (I_3 - u @ u.T)) @ d_AB_q1 + d_F_amor_x @ d_dAB_q1
+        d_F_raid_x  = draid * ((1 - self.L0 / Norm_AB) * I_3 + self.L0 / Norm_AB * np.outer(u,u))
+        d_F_amor_x  = damor * (np.outer(u, d_AB_0) + Proj_dAB_u * I_3) @ uut
+        d_F_amor_dx = damor * np.outer(u,u)
+        d_F_q1      = (d_F_raid_x + d_F_amor_x + self.F0 * uut) @ d_AB_q1 + d_F_amor_dx @ d_dAB_q1
         d_F_dq1     = d_F_amor_dx @ d_AB_q1
         # Virtual power
-        P1 = self.virtual_power( F_bushing, zer3, q1, GP_Rs1)
+        P1 = virtual_power( F_bushing, zer3, q1, GP_Rs1)
         # Jacobian virtual power
-        P1_q1  = self.virtual_power( d_F_q1, zer37, q1, GP_Rs1) \
-            + self.jac_psi_f_3D( F_bushing, zer3, GP_Rs1)
+        P1_q1  = virtual_power( d_F_q1, zer37, q1, GP_Rs1) \
+            + jac_psi_f_3D( F_bushing, zer3, GP_Rs1)
 
-        P1_dq1 = self.virtual_power( d_F_dq1, zer37, q1, GP_Rs1)
+        P1_dq1 = virtual_power( d_F_dq1, zer37, q1, GP_Rs1)
         # Matrix assembly
         matrices.B[ind_q1]                += P1
         matrices.jac_q[self.ind_q1_q1]  += P1_q1
@@ -1792,10 +1798,6 @@ class SpringDashpotNL_F_1sFix(Interaction):
         i.ind_c   = self.ind_c
 
         i.GP_Rs1  = self.GP_Rs1
-
-        i.ind_q2  = self.ind_q2
-        i.ind_dq2 = self.ind_dq2
-        i.GP_Rs2  = self.GP_Rs2
 
         i.k_dep   = self.k_dep.copy()
         i.k_F     = self.k_F.copy()
@@ -1819,17 +1821,13 @@ class SpringDashpotNL_F_1sFix(Interaction):
         s += ".ind_dq1  = {}\n".format(self.ind_dq1)
         s += ".GP_Rs1  = {}\n".format(self.GP_Rs1)
 
-        s += ".ind_q2 \t = {}\n".format(self.ind_q2)
-        s += ".ind_dq2  = {}\n".format(self.ind_dq2)
-        s += ".GP_Rs2  = {}\n".format(self.GP_Rs2)
+        s += ".k.dep  = {}\n".format(self.k_dep)
+        s += ".k.F  = {}\n".format(self.k_F)
+        s += ".k.dF  = {}\n".format(self.k_dF)
 
-        s += ".k.x_dep  = {}\n".format(self.k_dep)
-        s += ".k.x_F  = {}\n".format(self.k_F)
-        s += ".k.x_dF  = {}\n".format(self.k_dF)
-
-        s += ".c.x_dep  = {}\n".format(self.c_dep)
-        s += ".c.x_F  = {}\n".format(self.c_F)
-        s += ".c.x_dF  = {}\n".format(self.c_dF)
+        s += ".c.dep  = {}\n".format(self.c_dep)
+        s += ".c.F  = {}\n".format(self.c_F)
+        s += ".c.dF  = {}\n".format(self.c_dF)
 
         s += ".L0 = {}\n".format(self.L0)
         s += ".F0 = {}\n".format(self.F0)

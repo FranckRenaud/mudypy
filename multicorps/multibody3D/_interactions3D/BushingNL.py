@@ -1590,7 +1590,7 @@ class BushingNL_F_1sFix(Interaction):
 
         GP_Rs1 = self.GP_Rs1
 
-        d_AB_q1 = -self.psi_v_3D(q,  GP_Rs1)
+        d_AB_q1 = -psi_v_3D(q,  GP_Rs1)
 
         # Position and Velocity term d_AB
         AB_L   =   self.R_0L.T @ ( self.OP_R0 - position(q, GP_Rs1))
