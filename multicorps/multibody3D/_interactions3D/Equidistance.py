@@ -54,7 +54,7 @@ class Equidistance_1sFix(Interaction):
         Calculate with baumgarte coeficients xi and w0
     """
 
-    def __init__(self, tag_S="tag_S", tag_F="tag_F", OP_R0=np.zeros(3), dist2=0):
+    def __init__(self, tag_S="tag_S", tag_F="tag_F", OP_R0=np.zeros(3), dist=0):
         super().__init__()
         # Number of contraints equations and initialize some parameters
         self.n_c   = 1
@@ -64,7 +64,7 @@ class Equidistance_1sFix(Interaction):
         self.tag_F = tag_F
         # Position and distance of center of kinematic link
         self.OP_R0 = OP_R0
-        self.dist2  = dist2
+        self.dist2  = dist**2
         # Parameters set by the ._build() method
         self.GP_Rs1    = []
 
@@ -454,14 +454,14 @@ class Equidistance_2s(Interaction):
         Calculate with baumgarte coeficients xi and w0
     """
     def __init__(self, tag_S=["tag_S1", "tag_S2"],
-                 tag_F=["tag_F1", "tag_F2"], dist2=0):
+                 tag_F=["tag_F1", "tag_F2"], dist=0):
         super().__init__()
         # Number of contraints equations and initialize some parameters
         self.n_c   = 1
         self.ind_c = []
         self.tag_S = tag_S
         self.tag_F = tag_F
-        self.dist2 = dist2
+        self.dist2 = dist**2
         # Parameters set by the ._build() method
         self.GP_Rs1  = []
 

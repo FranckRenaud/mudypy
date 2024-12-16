@@ -243,28 +243,6 @@ class _Model(ABC):
     def _odefun_post(self, t, y):
         pass
 
-    """
-    def static(self, etol=1e-3, max_step=10):
-        # Updating of the model before time integration
-        self.build()
-        
-        # Convergence initialisation
-        etat = 0
-        delta_W = 2  # Work due to iterative state correction
-        W_free = 1   # Work due to state correction when the external load is neglected
-        iter = 0
-        while delta_W > etol * W_free and iter < max_step:
-            R, R_free, S = self._static_fun()
-            R = np.hstack(R, R_free)
-            delta = - np.linalg.solve(S, R)
-            etat += delta
-            (dq, dq_free) = delta
-            delta_W = dq^t * R
-            W_free = dq_free^t * R_free
-            iter += 1
-        pass
-    """
-
     def ivp_solve(self, t0, tf, dt, method='RK45', max_step=np.inf, rtol=1e-3, atol=1e-6):
         """
         To complete ################################################################
@@ -310,7 +288,7 @@ class _Model(ABC):
         results = self._ivp_postprocess(sol)
         return results
 
-    def static(self, max_step=np.inf, rtol=1e-3):
+    def static(self, step=1000, max_conv_step=np.inf, etol=1e-3):
         """
         Solver for static analysis.
 
@@ -320,8 +298,11 @@ class _Model(ABC):
 
         Parameters
         ----------
-        max_step : int, optional
-            maximum step forthe convergence of the iteration.
+        step : int, optional
+            Number of  step before applying the static load.
+            The default is 1000.
+        max_conv_step : int, optional
+            maximum step for the convergence of the iteration.
             The default is np.inf.
         rtol : float, optional
             Relative tolerencement for the convergence of the iteration.
@@ -341,14 +322,21 @@ class _Model(ABC):
         # Initialisation results
         sol        = np.zeros(self.info.n_q + self.info.n_c)
         sol[ind_q] = y0
-        resi, D, resi_f = self._static_fun(sol)
+        delta_W, W_free = (2, 1)
         # Itteration
         iterac = 0
-        while iterac < max_step and np.linalg.norm(resi) > rtol * np.linalg.norm(resi_f):
-            iterac   += 1
-            coef_step = 1 / (np.random.exponential(0.1) + 1)
-            sol      -= coef_step * np.linalg.pinv(D) @ resi
-            resi, D, resi_f = self._static_fun(sol)
+        for ind in range(step):
+            alp = (ind + 1) / step
+            while iterac < max_conv_step and delta_W > etol * W_free:
+                R, S, R_free = self._static_fun(sol)
+                S_      = np.linalg.pinv(S)
+                dq      = - 0.8 * S_ @ R
+                dq_free = - 0.8 * S_ @ R_free
+                sol    += dq
+                delta_W = dq @ R
+                W_free  = alp * dq_free @ R_free
+                iterac += 1
+            print(f"\rProgression : {round((ind + 1) / step * 100,1)}%", end="", flush=True)
         # Results post-processing
         # results = self._ivp_postprocess(sol)
         results = sol
@@ -472,7 +460,7 @@ class _Model(ABC):
                 y[ind_dq]     =   dq_t[ind_q].copy()
                 d2q_t[ind_qL] = lamb_t[ :n_s].copy()
                 norm_corr = np.linalg.norm(np.linalg.inv(P_ @ pre_cond) @ delta) / (n_q + n_c)
-            print(jnd)
+            print(f"\rProgression : {t0}s < {round(t[ind],2)}s < {tf}s%", end="", flush=True)
             # Save result at time t
             q[   :, ind] =    q_t.copy()
             dq[  :, ind] =   dq_t.copy()

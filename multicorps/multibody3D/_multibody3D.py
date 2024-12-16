@@ -146,7 +146,7 @@ class Model(_Model):
         dy      = np.concatenate((y[ind_dq], q_total[ind_q]))
 
         # display of calculation progress
-        # print(t)
+        print(t)
 
         return dy
 
@@ -214,7 +214,7 @@ class Model(_Model):
             mat.A[np.ix_(ind_quat, ind_quat)] += 2 * I_4 * lamb
 
         # Sub-matrices assembly from interactions
-        resi_f = mat.B.copy()
+        resi_f = np.concatenate(( mat.B.copy(), mat.D.copy()))
         y_iterac = y[mat.ind_q]
         lamb   = y[self.info.n_q:]
         for i in self.interactions.values():

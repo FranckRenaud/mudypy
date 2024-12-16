@@ -1682,7 +1682,7 @@ class Bushing_M_1sFix(Interaction):
         # Virtual power
         P1 = virtual_power(zer3,  M_bushing, q1, GP_Rs1)
         # Jacobian of virtual power
-        P1_q1         = self.jac_psi_f_3D(zer3, M_bushing, GP_Rs1)
+        P1_q1         = jac_psi_f_3D(zer3, M_bushing, GP_Rs1)
         P1_q1[:, 3:] += virtual_power(zer34,  d_M_q1, q1, GP_Rs1)
         # ---------------------------------------------------------------------
         # Matrix assembly
