@@ -52,7 +52,7 @@ Expression de la contrainte et de ses 2 premières dérivés en fonction du vect
 			+ \mat{\chi}_1\left(\vect{p}_1, \vect{G_1B}|_1\right)\vect{\dot p}_1\right) \\[4ex]
 		\vect{\ddot g}(\vect{q}, \vect{\dot q}, \vect{\ddot q}) =& \mat{g}_q\vect{q} + \vect{L} \\[2ex]
 		\vect{L} =& 
-		\qquad\qquad\qquad\qquad\qquad\qquad\;\; \mat{I}_{yz}\mat{R}_{L0}^t\mat{\chi}_2\left(\vect{\dot p}_1, \vect{G_1A}|_1\right)\vect{\dot p}_1
+		\qquad\qquad\qquad\qquad\qquad\qquad\;\; \mat{I}_{yz}\mat{R}_{L0}^t\mat{\chi}_2\left(\vect{\dot p}_1, \vect{G_1B}|_1\right)\vect{\dot p}_1
 	\end{array}\right.
 
 Jacobienne de la contrainte par rapport au vecteur d'état est de la forme : 

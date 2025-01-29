@@ -146,7 +146,7 @@ class Model(_Model):
         dy      = np.concatenate((y[ind_dq], q_total[ind_q]))
 
         # display of calculation progress
-        print(t)
+        print(f"\rProgression : {round(t * 1000, 5)}ms", end="", flush=True)
 
         return dy
 

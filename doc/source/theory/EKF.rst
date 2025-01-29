@@ -17,14 +17,6 @@ La structure initiale du **KF** est organisé en 2 phases :
 			\vect{\overline{X}}_{n+1} &= \vect{\phi}\left( \vect{\hat{X}}_n \right)\\
 			\mat{\overline{P}}_{n+1} &= \mat{F}\mat{\hat{P}}_n\mat{F}^t + \mat{Q}
 		\end{array}\right.
-		
-   * correction mesure :
-	.. math::
-
-		\left\{\begin{array}{ll}
-			\vect{\hat{X}}_{n+1}^{nc} &= \vect{\overline{X}}_{n+1} + \mat{K}\vect{z}\\
-			\mat{\hat{P}}_{n+1}^{nc} &= \left(\mat{I} - \mat{K}\mat{H}\right) \mat{\overline{P}}_{n+1}
-		\end{array}\right.
 
 Innovation :
 	.. math::
@@ -34,10 +26,18 @@ Innovation :
 			\mat{S} &= \mat{H}\mat{\overline{P}}_{n+1}\mat{H}^t + \mat{R} \\[2ex]
 			\mat{K} &= \mat{\overline{P}}_{n+1}\mat{H}^t\mat{S}^{-1}
 		\end{array}\right.
+		
+   * correction mesure :
+	.. math::
+
+		\left\{\begin{array}{ll}
+			\vect{\hat{X}}_{n+1}^{nc} &= \vect{\overline{X}}_{n+1} + \mat{K}\vect{z}\\
+			\mat{\hat{P}}_{n+1}^{nc} &= \left(\mat{I} - \mat{K}\mat{H}\right) \mat{\overline{P}}_{n+1}
+		\end{array}\right.
 
 .. math::
 
-	\mat{F} = \frac{\partial\vect{\alpha}}{\partial\vect{X}}
+	\mat{F} = \frac{\partial\vect{\phi}}{\partial\vect{X}}
 
 .. math::
 
