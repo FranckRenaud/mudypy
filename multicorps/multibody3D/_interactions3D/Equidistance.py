@@ -16,11 +16,14 @@ from .._interaction3D import Interaction
 class Equidistance_1sFix(Interaction):
     """
     An interaction with fixed distance between two frame.
+
     It's an interaction between a frame of a body and a fixe frame.
     The distance is given by the euclidean norm.
     If A is atached to the fixed frame and B to the frame on a solid.
     The kinepatic constrains is given by :
-        |AB| - dist = 0
+
+    :math:`\\left|\\vect{AB}\\right| - dist = 0`
+
     With dist a constant
 
     Attributes
@@ -51,7 +54,7 @@ class Equidistance_1sFix(Interaction):
         Calculate with baumgarte coeficients xi and w0
     """
 
-    def __init__(self, tag_S="tag_S", tag_F="tag_F", OP_R0=np.zeros(3), dist2=0):
+    def __init__(self, tag_S="tag_S", tag_F="tag_F", OP_R0=np.zeros(3), dist=0):
         super().__init__()
         # Number of contraints equations and initialize some parameters
         self.n_c   = 1
@@ -61,7 +64,7 @@ class Equidistance_1sFix(Interaction):
         self.tag_F = tag_F
         # Position and distance of center of kinematic link
         self.OP_R0 = OP_R0
-        self.dist2  = dist2
+        self.dist2  = dist**2
         # Parameters set by the ._build() method
         self.GP_Rs1    = []
 
@@ -92,8 +95,9 @@ class Equidistance_1sFix(Interaction):
 
         If A is atached to the fixed frame and B to the frame on a solid.
         The kinepatic constrains is given by :
-            |AB| - dist = 0
-        
+
+        :math:`\\left|\\vect{AB}\\right| - dist = 0`
+
         Complete the term B,C and D of matrices to the multibody model.
         B for the dynamic term and C, D for kinematic.
 
@@ -161,7 +165,8 @@ class Equidistance_1sFix(Interaction):
 
         If A is atached to the fixed frame and B to the frame on a solid.
         The kinepatic constrains is given by :
-            |AB| - dist = 0
+
+        :math:`\\left|\\vect{AB}\\right| - dist = 0`
 
         jac_q, jac_dq for dynamic temr B.
         A_q, C_q, D_q for kinematic term C and D.
@@ -243,7 +248,8 @@ class Equidistance_1sFix(Interaction):
 
         If A is atached to the fixed frame and B to the frame on a solid.
         The kinepatic constrains is given by :
-            |AB| - dist = 0
+
+        :math:`\\left|\\vect{AB}\\right| - dist = 0`
 
         B, C and D to the multibody model and their jacobians.
         B for the dynamic term and C, D for kinematic.
@@ -314,7 +320,8 @@ class Equidistance_1sFix(Interaction):
 
         If A is atached to the fixed frame and B to the frame on a solid.
         The kinepatic constrains is given by :
-            |AB| - dist = 0
+
+        :math:`\\left|\\vect{AB}\\right| - dist = 0`
 
         B, C and D to the multibody model and their jacobians.
         B for the dynamic term and C, D for kinematic.
@@ -408,7 +415,9 @@ class Equidistance_2s(Interaction):
     The distance is given by the euclidean norm.
     If A is atached to the first body and B the second one.
     The kinematic constrains is given by :
-        |AB| - dist = 0
+
+    :math:`\\left|\\vect{AB}\\right| - dist = 0`
+
     With dist a constant
 
     Attributes
@@ -445,14 +454,14 @@ class Equidistance_2s(Interaction):
         Calculate with baumgarte coeficients xi and w0
     """
     def __init__(self, tag_S=["tag_S1", "tag_S2"],
-                 tag_F=["tag_F1", "tag_F2"], dist2=0):
+                 tag_F=["tag_F1", "tag_F2"], dist=0):
         super().__init__()
         # Number of contraints equations and initialize some parameters
         self.n_c   = 1
         self.ind_c = []
         self.tag_S = tag_S
         self.tag_F = tag_F
-        self.dist2 = dist2
+        self.dist2 = dist**2
         # Parameters set by the ._build() method
         self.GP_Rs1  = []
 
@@ -501,7 +510,8 @@ class Equidistance_2s(Interaction):
 
         If A is atached to the first body and B the second one.
         The kinematic constrains is given by :
-            |AB| - dist = 0
+
+        :math:`\\left|\\vect{AB}\\right| - dist = 0`
 
         Complete the term B,C and D of matrices to the multibody model.
         B for the dynamic term and C, D for kinematic.
@@ -576,7 +586,8 @@ class Equidistance_2s(Interaction):
 
         If A is atached to the first body and B the second one, the kinematic
         constrains is given by :
-            |AB| - dist = 0
+
+        :math:`\\left|\\vect{AB}\\right| - dist = 0`
 
         jac_q, jac_dq for dynamic temr B.
         A_q, C_q, D_q for kinematic term C and D.
@@ -686,7 +697,8 @@ class Equidistance_2s(Interaction):
 
         If A is atached to the first body and B the second one, the kinematic
         constrains is given by :
-            |AB| - dist = 0
+
+        :math:`\\left|\\vect{AB}\\right| - dist = 0`
 
         B, C and D to the multibody model and their jacobians.
         B for the dynamic term and C, D for kinematic.
@@ -770,7 +782,8 @@ class Equidistance_2s(Interaction):
 
         If A is atached to the first body and B the second one, the kinematic
         constrains is given by :
-            |AB| - dist = 0
+
+        :math:`\\left|\\vect{AB}\\right| - dist = 0`
 
         B, C and D to the multibody model and their jacobians.
         B for the dynamic term and C, D for kinematic.

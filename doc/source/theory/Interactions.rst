@@ -44,9 +44,9 @@ Un vecteur :math:`AB` exprimé ainsi est donné dans le repère 0. Exprimé par 
    :widths: 30, 30, 30, 30
 
    "", :math:`\vect{g}` , :math:`\vect{\dot g}` , :math:`\vect{\ddot g}` 
-   :math:`\frac{\partial}{\partial\vect{q}}` , :math:`\frac{\partial\vect{g}}{\partial\vect{q}} = \mat{g}_q` , , 
-   :math:`\frac{\partial}{\partial\vect{\dot q}}` , :math:`\frac{\partial\vect{\dot g}}{\partial\vect{q}} = \mat{\dot g}_q` , :math:`\frac{\partial\vect{\dot g}}{\partial\vect{\dot q}} = \mat{g}_q` ,                      
-   :math:`\frac{\partial}{\partial\vect{\ddot q}}` , :math:`\frac{\vect{\partial\ddot g}}{\partial\vect{q}} = \mat{\ddot g}_q` , :math:`\frac{\partial\vect{\ddot g}}{\partial\vect{\dot q}} = 2\mat{\dot g}_q` , :math:`\frac{\vect{\partial\ddot g}}{\partial\vect{\ddot q}} = \mat{g}_q`
+   :math:`\frac{\partial}{\partial\vect{q}}` , :math:`\frac{\partial\vect{g}}{\partial\vect{q}} = \mat{g}_q` , :math:`\frac{\partial\vect{\dot g}}{\partial\vect{q}} = \mat{\dot g}_q` , :math:`\frac{\vect{\partial\ddot g}}{\partial\vect{q}} = \mat{\ddot g}_q`
+   :math:`\frac{\partial}{\partial\vect{\dot q}}` , , :math:`\frac{\partial\vect{\dot g}}{\partial\vect{\dot q}} = \mat{g}_q` , :math:`\frac{\partial\vect{\ddot g}}{\partial\vect{\dot q}} = 2\mat{\dot g}_q`
+   :math:`\frac{\partial}{\partial\vect{\ddot q}}` , , , :math:`\frac{\vect{\partial\ddot g}}{\partial\vect{\ddot q}} = \mat{g}_q`
 
 
 .. toctree::

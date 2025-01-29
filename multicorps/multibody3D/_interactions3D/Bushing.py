@@ -20,7 +20,9 @@ class Bushing_F_2s(Interaction):
     It's an interaction between frames of distinct bodies.
     If A is atached to the first body and B the second one.
     The dynamic produced is given by :
-        f = R_0L1 ( k.AB_L1 + c.dAB_L1 )
+    
+    f = R_0L1 ( k.AB_L1 + c.dAB_L1 )
+
     where AB_L1 and dAB_L1 are the elongation vector and it derivation in local
     frame of body 1
     R_0L1 is the rotation matrix between body frame 1 and reference frame.
@@ -520,7 +522,9 @@ class Bushing_M_2s(Interaction):
     It's an interaction between frames of distinct bodies.
     If A is atached to the first body and B the second one.
     The dynamic produced is given by :
-        f = R_0L1 ( k.pv_0L1 + c.w_0L1 )
+
+    f = R_0L1 ( k.pv_0L1 + c.w_0L1 )
+
     where pv_0L1 and w_0L1 are the quaternion of the rotation between both
     frames and rotation rate given in local frame of body 1
     R_0L1 is the rotation matrix between body frame 1 and reference frame.
@@ -1051,7 +1055,9 @@ class Bushing_F_1sFix(Interaction):
     It's an interaction between a frame of a body and a frame fixed.
     If A is atached to the body and B the center of the fixed frame.
     The dynamic produced is given by :
-        f = R_0L1 ( k.AB_L + c.dAB_L )
+    
+    f = R_0L1 ( k.AB_L1 + c.dAB_L1 )
+
     where AB_L and dAB_L are the elongation vector and it derivation in local
     fixed frame
     R_0L is the rotation matrix between body frame and reference frame.
@@ -1417,7 +1423,9 @@ class Bushing_M_1sFix(Interaction):
     It's an interaction between a frame of a body and a frame fixed.
     If A is atached to the body and B the center of the fixed frame.
     The dynamic produced is given by :
-        f = R_0L ( k(AB_L) + c(dAB_L))
+
+    f = R_0L1 ( k.pv_0L1 + c.w_0L1 )
+
     where AB_L and dAB_L are the elongation vector and it derivation in local
     fixed frame
     R_0L is the rotation matrix between body frame and reference frame.
@@ -1674,7 +1682,7 @@ class Bushing_M_1sFix(Interaction):
         # Virtual power
         P1 = virtual_power(zer3,  M_bushing, q1, GP_Rs1)
         # Jacobian of virtual power
-        P1_q1         = self.jac_psi_f_3D(zer3, M_bushing, GP_Rs1)
+        P1_q1         = jac_psi_f_3D(zer3, M_bushing, GP_Rs1)
         P1_q1[:, 3:] += virtual_power(zer34,  d_M_q1, q1, GP_Rs1)
         # ---------------------------------------------------------------------
         # Matrix assembly
