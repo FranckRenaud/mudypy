@@ -69,7 +69,7 @@ imgmath_latex_preamble = r'''
 numfig = True
 numfig_format = {'figure': 'Fig. %s', 'table': 'Tab. %s', 'code-block': 'Code %s'}
 
-math_eqref_format = "Eq.{number}"
+math_eqref_format = "Eq. {number}"
 
 # ref to figures (tables, code block and tab) : :numref:`Fig. %s <label>`
 # ref to equations : :math:numref:`Eq. %s <label>`
