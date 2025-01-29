@@ -55,7 +55,7 @@ Elle s'exprime par :
 
 	\frac{\partial\vect{F}}{\partial\vect{q}_1} = 
 	\left(
-		k'\vect{u}\vect{u}^t + \left( c'\vect{u}\vect{\dot {AB}}^t + \left|\vect{F}\right|\mat{I} \right)
+		k'\vect{u}\vect{u}^t + \frac{1}{\left|\vect{AB}\right|}\left( c'\vect{u}\vect{\dot {AB}}^t + \left|\vect{F}\right|\mat{I} \right)
 		\left( \mat{I} - \vect{u}\vect{u}^t\right)
 	\right)\frac{\partial\vect{AB}}{\partial\vect{q}_1}
 	+
@@ -118,13 +118,13 @@ Elle s'exprime par :
 	\left\{\begin{array}{ll}
 	\frac{\partial\vect{F}}{\partial\vect{q}_1} = &
 	\left(
-		k'\vect{u}\vect{u}^t + \left( c'\vect{u}\vect{\dot {AB}}^t + \left|\vect{F}\right|\mat{I} \right)
+		k'\vect{u}\vect{u}^t + \frac{1}{\left|\vect{AB}\right|}\left( c'\vect{u}\vect{\dot {AB}}^t + \left|\vect{F}\right|\mat{I} \right)
 		\left( \mat{I} - \vect{u}\vect{u}^t\right)
 	\right)\frac{\partial\vect{AB}}{\partial\vect{q}_1}
 	+ c'\vect{u}\vect{u}^t\frac{\partial\vect{\dot {AB}}}{\partial\vect{q}_1} \\[2ex]
 	\frac{\partial\vect{F}}{\partial\vect{q}_2} = &
 	\left(
-		k'\vect{u}\vect{u}^t + \left( c'\vect{u}\vect{\dot {AB}}^t + \left|\vect{F}\right|\mat{I} \right)
+		k'\vect{u}\vect{u}^t + \frac{1}{\left|\vect{AB}\right|}\left( c'\vect{u}\vect{\dot {AB}}^t + \left|\vect{F}\right|\mat{I} \right)
 		\left( \mat{I} - \vect{u}\vect{u}^t\right)
 	\right)\frac{\partial\vect{AB}}{\partial\vect{q}_2}
 	+ c'\vect{u}\vect{u}^t\frac{\partial\vect{\dot {AB}}}{\partial\vect{q}_2}
