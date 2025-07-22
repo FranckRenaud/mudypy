@@ -8,7 +8,7 @@ Created on Wed Nov 22 00:12:49 2023
 # import time
 # from multicorps.multibody3D._utils3D import save_result
 import numpy as np
-import multicorps.multibody3D as mc
+import mudypy.in3d as mc
 # import importlib
 # importlib.reload(mc)
 

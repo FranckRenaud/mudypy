@@ -1,0 +1,26 @@
+[build-system]
+requires = ["setuptools>=64", "wheel"]
+build-backend = "setuptools.build_meta"
+
+[project]
+name = "MuDyPy"
+version = "1.0.0"
+description = "MuDyPy 2025 : Multibody Dynamics with Python"
+readme = "README.md"
+authors = [
+    { name = "Franck RENAUD", email = "franck.renaud@isae-supmeca.fr" }
+]
+license = "Apache-2.0"
+requires-python = ">=3.5"
+dependencies = [
+    "numpy",
+    "scipy",
+    "matplotlib",
+    "pyvista"
+]
+
+[tool.setuptools]
+package-dir = { "" = "src" }
+
+[tool.setuptools.packages.find]
+where = ["src"]

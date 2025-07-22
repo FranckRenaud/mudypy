@@ -8,7 +8,7 @@ Created on Wed Nov 22 00:12:49 2023
 # import time
 
 import numpy as np
-import multicorps.multibody2D as mc
+import mudypy.in2d as mc
 import importlib
 importlib.reload(mc)
 

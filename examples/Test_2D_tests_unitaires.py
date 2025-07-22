@@ -6,7 +6,8 @@ Created on Mon Nov 27 17:27:44 2023
 """
 
 import numpy as np
-from multicorps.multibody2D import multibody2D as mc
+# from multicorps.multibody2D import multibody2D as mc
+import mudypy.in2d as mc
 import importlib
 importlib.reload(mc)
 
