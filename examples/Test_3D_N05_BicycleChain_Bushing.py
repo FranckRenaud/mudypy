@@ -9,7 +9,7 @@ Created on Wed Feb  7 15:51:39 2024
 import os
 import pickle
 import numpy as np
-import multicorps.multibody3D as mc
+import mudypy.in3d as mc
 # import importlib
 # importlib.reload(mc)
 
