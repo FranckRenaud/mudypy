@@ -12,7 +12,7 @@ from ._utils3D import zer3, I_4, zer33, zer8, I_43_inf, \
     rotation_inv, E_quat_minus, quat_minus, position, velocity, acceleration, rotation
 from ._solid3D import Solid
 from ._interaction3D import interaction_factory
-from .._model import _Model, _Result
+from .._common import _Model, _Result
 
 plt.rcParams['text.usetex'] = True
 

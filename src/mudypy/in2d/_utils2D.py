@@ -7,6 +7,9 @@ Created on Mon Nov  6 13:11:58 2023
 
 import numpy as np
 
+I_theta_theta = np.zeros((3, 3))
+I_theta_theta[2, 2] = 1
+
 zer2 = np.zeros(2)
 zer3 = np.zeros(3)
 Id2 = np.eye(2)

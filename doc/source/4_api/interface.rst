@@ -1,10 +1,10 @@
 Interface
 =========
 
-multicorps.\_model
+multicorps.\_common
 ------------------
 
-.. automodule:: mudypy._model
+.. automodule:: mudypy._common
    :members:
    :undoc-members:
    :show-inheritance:

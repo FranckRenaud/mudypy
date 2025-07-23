@@ -93,4 +93,35 @@ Install Git : https://git-scm.com/
 
 .. code-block::
 
-	git add remote ...
+	# Check the existing branches local and distant
+	git branch -a -v
+	
+	# Move on a branch called "master"
+	git checkout master
+	
+	# Delete a branch called "franck", requires to be on another branch
+	git branch -d franck  # "-d" = secured but "-D" = forced
+	
+	# Create a branch called "franck" starting from master and move on it
+	git checkout master
+	git checkout -b franck
+	# Create a branch called "franck" starting from a specific commit
+	git checkout -b franck abc123
+	
+	
+	# Check the existing remote repository
+	git remote -v
+	
+	# Add a remote repository called gogs
+	git add remote gogs https://gogs.supmeca.fr:3000/renaudf/MuDyPy.git
+	
+	# Remove a remote repository called origin
+	git remote remove origin
+	
+	# Push the repo from local to distant
+	git push gogs franck
+	
+	# After dealing with a pull request on gogs in order 
+	# to merge the distant gogs/franck to the distant gogs/master
+	# Pull the repo form distant to local
+	git pull gogs master # or "git pull gogs franck"

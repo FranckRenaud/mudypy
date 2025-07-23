@@ -48,7 +48,6 @@ class Frame:
 
 
 class Solid:
-
     # renomer iy? adaptation 3D
     def __init__(self, label="solid", m=1.0, iy=zer33, q_t0=zer8, dq_t0=np.copy(zer8)):
 

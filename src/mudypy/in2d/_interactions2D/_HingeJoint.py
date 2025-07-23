@@ -6,12 +6,11 @@ Created on Tue Jan 30 10:01:32 2024
 """
 import numpy as np
 
-from .__init__ import Interaction, I_theta_theta
-# from .._interaction2D import Interaction
-from .._utils2D import zer2, position, velocity, transformation_v, transformation_a, virtual_power, rotation_a, Id2
+from ..._common import _Interaction
+from .._utils2D import zer2, position, velocity, transformation_v, transformation_a, virtual_power, rotation_a, Id2, I_theta_theta
 
 
-class HingeJoint_1sFix(Interaction):
+class HingeJoint_1sFix(_Interaction):
     def __init__(self, tag_S="tag_S", tag_F="tag_F", OP_R0=zer2):
         super().__init__()
         # Number of contraints equations
@@ -84,7 +83,7 @@ class HingeJoint_1sFix(Interaction):
         return s
 
 
-class HingeJoint_2s(Interaction):
+class HingeJoint_2s(_Interaction):
     def __init__(self, tag_S=["tag_S0", "tag_S1"], tag_F=["tag_F0", "tag_F1"]):
         super().__init__()
         # Number of contraints equations

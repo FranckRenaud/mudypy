@@ -6,12 +6,11 @@ Created on Tue Jan 30 10:04:38 2024
 """
 import numpy as np
 
-from .__init__ import Interaction, I_theta_theta
-# from .._interaction2D import Interaction, I_theta_theta
-from .._utils2D import zer2, position, velocity, transformation_v, transformation_a, virtual_power, rotation_a, Id2
+from ..._common import _Interaction
+from .._utils2D import zer2, position, velocity, transformation_v, transformation_a, virtual_power, rotation_a, Id2, I_theta_theta
 
 
-class SpringDashpot_1sFix(Interaction):
+class SpringDashpot_1sFix(_Interaction):
     def __init__(self, tag_S="tag_S", tag_F="tag_F", OP_R0=zer2, k=1e3, c=1, L0=0.5):
         super().__init__()
         # Number of contraints equations
@@ -84,7 +83,7 @@ class SpringDashpot_1sFix(Interaction):
         return s
 
 
-class SpringDashpot_2s(Interaction):
+class SpringDashpot_2s(_Interaction):
     def __init__(self, label="SpringDashpot_2s",
                  tag_S=["tag_Sa", "tag_Sb"],
                  tag_F=["tag_Fa", "tag_Fb"],

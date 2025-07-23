@@ -12,7 +12,7 @@ import matplotlib.pyplot as plt
 from ._utils2D import rotation, position, velocity, acceleration
 from ._solid2D import Solid
 from ._interaction2D import interaction_factory
-from .._model import _Model, _Result
+from .._common import _Model, _Result
 
 plt.rcParams['text.usetex'] = True
 

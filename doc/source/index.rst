@@ -9,9 +9,11 @@
    :maxdepth: 2
    :caption: Contents:
 
-   0_installation
-   1_theory
+   0_usage
+   1_tutorials
    2_mudypy
+   3_theory
+   4_api
 
 Indices and tables
 ==================

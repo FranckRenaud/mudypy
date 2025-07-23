@@ -100,4 +100,3 @@ class Solid:
         s += ".properties()\n"
         s += ".methods()\n"
         print(s)
-

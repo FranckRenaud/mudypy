@@ -6,12 +6,11 @@ Created on Tue Jan 30 10:04:05 2024
 """
 import numpy as np
 
-from .__init__ import Interaction, I_theta_theta
-# from .._interaction2D import Interaction
-from .._utils2D import zer2, position, velocity, transformation_v, transformation_a, virtual_power, rotation_a, Id2
+from ..._common import _Interaction
+from .._utils2D import zer2, position, velocity, transformation_v, transformation_a, virtual_power, rotation_a, Id2, I_theta_theta
 
 
-class Bushing_1sFix(Interaction):
+class Bushing_1sFix(_Interaction):
     def __init__(self, tag_S="tag_S", tag_F="tag_F", OP_R0=zer2, k=1e4, c=1e2):
         super().__init__()
         # Number of contraints equations
@@ -76,7 +75,7 @@ class Bushing_1sFix(Interaction):
         return s
 
 
-class Bushing_2s(Interaction):
+class Bushing_2s(_Interaction):
     def __init__(self, tag_S=["tag_S1", "tag_S2"], tag_F=["tag_F1", "tag_F2"], k=1e4, c=1e2):
         super().__init__()
         # Number of contraints equations

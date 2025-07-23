@@ -9,7 +9,7 @@ Module contents
    :undoc-members:
    :show-inheritance:
 
-.. automodule:: mudypy.in2d._multibody2D
+.. automodule:: mudypy.in2d._model2D
    :members:
    :undoc-members:
    :show-inheritance:
