@@ -8,19 +8,3 @@ Multibody in 3D
    3d/Model3D
    3d/Solid3D
    3d/Interactions3D
-   
-\_interaction3D abstract class
-------------------------------
-
-.. _Interaction:
-
-.. autoclass:: mudypy.in3d._interaction3D.Interaction
-   :members:
-   :undoc-members:
-   :show-inheritance:
-
-.. autoclass:: mudypy.in3d._interaction3D.interaction_factory
-   :members:
-   :undoc-members:
-   :show-inheritance:
-

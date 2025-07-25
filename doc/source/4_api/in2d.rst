@@ -1,9 +1,6 @@
 Multibody in 2D
 ===============
 
-Module contents
----------------
-
 .. automodule:: mudypy.in2d
    :members:
    :undoc-members:

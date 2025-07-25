@@ -2,7 +2,7 @@
 """
 Created on Fri Dec 15 15:00:32 2023
 
-@author: F. Renaud and A. Débarbouillé
+@author: F. Renaud
 """
 
 from abc import ABC, abstractmethod
@@ -14,11 +14,16 @@ import matplotlib.pyplot as plt
 
 
 class Struct:
+    """Struct class allow to store any property."""
+
     pass
 
 
 class Matrices:
+    """Matrices class allow to store any Numpy array."""
+
     def copy(self):
+        """Return a deep copy of the Matrices instance."""
         new = Matrices()
         for attribute, value in self.__dict__.items():
             setattr(new, attribute, value.copy())
@@ -26,6 +31,8 @@ class Matrices:
 
 
 class Param_Baumgarte:
+    """Param_Baumgarte class allow to manage Baumgarte's parameters."""
+
     def __init__(self):
         self.xi = 1
         self.w0 = 2 * np.pi * 10
@@ -33,10 +40,12 @@ class Param_Baumgarte:
         self._w02   = 0
 
     def build(self):
+        """Compute intermediate variables 2*xi*w0 and w0**2."""
         self._2xiw0 = 2 * self.xi * self.w0
         self._w02   = self.w0**2
 
     def __repr__(self):
+        """Return a printable representation of the class instance."""
         # s  = "class {} in {}\n".format(self.__class__.__name__, self.__class__.__module__)
         s  = ""
         s += ".xi \t = {}\n".format(self.xi)
@@ -45,22 +54,26 @@ class Param_Baumgarte:
 
 
 class Param_Newmark:
+    """Param_Newmark class allow to manage Newmark's parameters."""
+
     def __init__(self):
         self.gamma  = 0.5
         self.beta   = 0.25
         self._gamma = 0
         self._beta  = 0
 
-    def set_gamma_beta(self, gamma, beta):
-        self.gamma  = gamma
-        self.beta   = beta
-        return gamma, beta
-
     def build(self, dt=1):
-        self._gamma   = self.gamma / (self.beta * dt)
-        self._beta    = 1 / (self.beta * dt**2)
+        """
+        Compute intermediate variables depending on the time step dt.
+
+            * _gamma_t = gamma / (beta * dt)
+            * _beta_t = 1 / (beta * dt^2)
+        """
+        self._gamma_t   = self.gamma / (self.beta * dt)
+        self._beta_t    = 1 / (self.beta * dt**2)
 
     def __repr__(self):
+        """Return a printable representation of the class instance."""
         # s  = "class {} in {}\n".format(self.__class__.__name__, self.__class__.__module__)
         s  = ""
         s += ".gamma \t = {}\n".format(self.gamma)
@@ -71,6 +84,16 @@ class Param_Newmark:
 
 
 class Param:
+    """
+    Param class allow to manage parameters.
+
+    Among them:
+
+        + the gravity constant
+        + Baumgarte's parameters
+        + Newmark's parameters.
+    """
+
     def __init__(self):
         self.g = 9.81
         # Baumegarte parameters
@@ -79,10 +102,12 @@ class Param:
         self.newmark = Param_Newmark()
 
     def build(self):
+        """Compute Newmark and Baumgarte's intermediate variables."""
         self.bmgt.build()
         self.newmark.build()
 
     def __repr__(self):
+        """Return a printable representation of the class instance."""
         s  = "class {} in {}\n".format(
             self.__class__.__name__, self.__class__.__module__)
         s += ".g \t\t = {}\n".format(self.g)
@@ -100,6 +125,8 @@ class _Interaction(ABC):
         self.const_law = []  # Consitutive law
         self.tag_S  = []     # Tags of the solids in interaction
         self.tag_F  = []     # Tags of the frames in interaction
+        self.ind_q1    = []
+        self.ind_dq1   = []
 
     @abstractmethod
     def _build(self, solids, param):
@@ -112,6 +139,53 @@ class _Interaction(ABC):
     @abstractmethod
     def fun_post(self):
         pass
+
+    """
+    ###########################################################################
+    ###########################################################################
+    ###########################################################################
+
+
+    ############################    SOLVE_IVP    ##############################
+    Ici dy = f(t, y) où y = <q, dq>
+
+    @abstractmethod
+    def odefun(self, t, y, matrices):
+        pass
+
+    @abstractmethod
+    def odefun_jac(self, t, y, matrices):
+        pass
+
+    @abstractmethod
+    def odefun_post(self, t, y, matrices):
+        pass
+
+    #############################    NEWMARK    ###############################
+    @abstractmethod
+    def newmark_jac(self, t, q, dq, matrices):
+        pass
+
+    #############################    STATIC    ################################
+    @abstractmethod
+    def static_jac(self, t, q, dq, matrices):
+        pass
+
+    #############################    EIGENVALUE    ############################
+    @abstractmethod
+    def eigenvalue_jac(self, t, q, dq, matrices):
+        pass
+
+    ##############################    KALMAN    ###############################
+    @abstractmethod
+    def kalman_jac(self, t, q, dq, matrices):
+        pass
+
+
+    ###########################################################################
+    ###########################################################################
+    ###########################################################################
+    """
 
     @abstractmethod
     def jac(self):
@@ -126,12 +200,17 @@ class _Interaction(ABC):
         pass
 
     def _copy(self, i):
-        self.label  = i.label
-        self.n_c    = i.n_c
-        self.n_sv   = i.n_sv
+        self.label   = i.label
+        self.n_c     = i.n_c
+        self.n_sv    = i.n_sv
+        self.tag_S   = i.tag_S
+        self.tag_F   = i.tag_F
+        self.ind_q1  = i.ind_q1
+        self.ind_dq1 = i.ind_dq1
         return i
 
     def __repr__(self):
+        """Return a printable representation of the class instance."""
         s  = "class {} in {}\n".format(self.__class__.__name__, self.__class__.__module__)
         # s += "at {}\n".format(hex(id(self)))
         s += ".label \t = {}\n".format(self.label)
@@ -166,7 +245,7 @@ class _Model(ABC):
         # Flag indicating whether the model is ready to run a calculation
         self.is_built = False
 
-        # Empty dictionaries of solids
+        # Empty dictionary of solids
         self.solids = {}
 
         # Empty dictionaries of interactions
@@ -730,6 +809,7 @@ class _Result(ABC):
         return fig, ax
 
     def __repr__(self):
+        """Return a printable representation of the class instance."""
         s  = "class {} in {}\n".format(
             self.__class__.__name__, self.__class__.__module__)
         # s += "at {}\n".format(hex(id(self)))

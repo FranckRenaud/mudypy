@@ -2,7 +2,7 @@
 """
 Created on Fri Dec 15 15:00:32 2023
 
-@author: F.RENAUD and A.DEBARBOUILLE
+@author: F. Renaud and A. Débarbouillé
 """
 
 import numpy as np
@@ -10,10 +10,10 @@ from .._utils3D import zer3, zer33, I_3, \
     projection_inv, quat_conjugate, E_quat_plus, E_quat_minus, khi_1, \
     position, velocity, rotation, psi_v_3D, psi_a_3D, \
     jac_psi_f_3D, jac_psi_a_3D
-from .._interaction3D import Interaction
+from ..._common import _Interaction
 
 
-class Annular_1sFix(Interaction):
+class Annular_1sFix(_Interaction):
     """
     An interaction with annular behaviour.
     It's an interaction between a frame of a body and a fixe frame.
@@ -397,7 +397,7 @@ class Annular_1sFix(Interaction):
         return s
 
 
-class Annular_2s(Interaction):
+class Annular_2s(_Interaction):
     """
     An interaction with Embedding behaviour.
 

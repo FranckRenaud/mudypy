@@ -1,12 +1,13 @@
 Interface
 =========
 
-multicorps.\_common
-------------------
+``multicorps._common``
+----------------------
 
 .. automodule:: mudypy._common
    :members:
    :undoc-members:
+   :private-members:
    :show-inheritance:
 
 multicorps.geometric\_elements module

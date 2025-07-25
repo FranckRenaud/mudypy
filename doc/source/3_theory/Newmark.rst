@@ -103,37 +103,23 @@ Ces itérations s'arrêtent si :math:`\left|\vect{r}\right| < atol` ou si le nom
 .. _CallNewmark:
 
 .. figure:: Figures/Newmark.png
-   :width: 300
-   :height: 192
    :class: with-border
    :align: center
 
    Chaîne de call de ``newmark``.
 
-``newmark`` appel ``_newmark`` pour construire :math:`\mat{D}` et :math:`\vect{r}` et ``newmark`` de :ref:`Interaction <Interaction>` qui pour chaque intéraction, ajoute des éléments à :math:`\vect{F}, \vect{g}, \mat{G}` et :math:`\mat{D}`.
-Les entrées de ``_newmark`` de :ref:`Interaction <Interaction>` sont :
+``newmark`` appel ``_newmark`` pour construire :math:`\mat{D}` et :math:`\vect{r}` et ``newmark`` de ref `Interaction <Interaction>` qui pour chaque intéraction, ajoute des éléments à :math:`\vect{F}, \vect{g}, \mat{G}` et :math:`\mat{D}`.
 
-.. hlist::
-   :columns: 1
+Les entrées de ``_newmark`` de  ref `Interaction <Interaction>` sont :
 
    * :math:`t` : Le temps.
    * :math:`y` : Contient :math:`\vect{q}` et :math:`\vect{\dot q}`.
    * :math:`ddy` : Contient :math:`\vect{\ddot q}`.
    * :math:`\lambda` : Les multiplicateurs de Lagrange
 
-En sortie de ``_newmark`` de :ref:`Model <\_Model>` : :math:`\vect{r}` , :math:`\mat{D}` .
+En sortie de ``_newmark`` de  ref `Model <\_Model>` : :math:`\vect{r}` , :math:`\mat{D}` .
 
-Les entrées de ``newmark`` de :ref:`Interaction <Interaction>` sont :
-
-.. hlist::
-   :columns: 1
-
-    * t : Le temps.
-    * y : Contient :math:`\vect{q}` et :math:`\vect{\dot q}`.
-    * $\lambda$ : Les multiplicateurs de Lagrange
-    * \_matrices : la propriété de ``Model`` qui contient les vecteurs et matrices pour la résolution numérique.
-
-En sortie de ``newmark`` de :ref:`Interaction <Interaction>` : ``\_matrices``.
+En sortie de ``newmark`` de  ref `Interaction <Interaction>` : ``\_matrices``.
 
 :math:`\mat{D}` est construit à partir de plusieurs matrices.
 

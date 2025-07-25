@@ -9,7 +9,7 @@ Model, Result and Geometry
 La classe Model
 ---------------
 
-.. autoclass:: mudypy.in3d._multibody3D.Model
+.. autoclass:: mudypy.in3d._model3D.Model
    :members:
    :undoc-members:
    :show-inheritance:
@@ -17,7 +17,7 @@ La classe Model
 La classe Result
 ----------------
 
-.. autoclass:: mudypy.in3d._multibody3D.Result
+.. autoclass:: mudypy.in3d._model3D.Result
    :members:
    :undoc-members:
    :show-inheritance:
@@ -26,7 +26,7 @@ La classe Result
 La classe Geometry
 ------------------
 
-.. autoclass:: mudypy.in3d._multibody3D.Geometry
+.. autoclass:: mudypy.in3d._model3D.Geometry
    :members:
    :undoc-members:
    :show-inheritance:

@@ -2,7 +2,7 @@
 """
 Created on Fri Dec 15 15:00:32 2023
 
-@author: F.RENAUD and A.DEBARBOUILLE
+@author: F. Renaud and A. Débarbouillé
 """
 
 import numpy as np
@@ -10,10 +10,10 @@ from .._utils3D import zer3, \
     khi_2, \
     position, velocity, psi_v_3D, psi_a_3D, \
     jac_psi_f_3D, jac_psi_a_3D
-from .._interaction3D import Interaction
+from ..._common import _Interaction
 
 
-class Equidistance_1sFix(Interaction):
+class Equidistance_1sFix(_Interaction):
     """
     An interaction with fixed distance between two frame.
 
@@ -408,7 +408,7 @@ class Equidistance_1sFix(Interaction):
         return s
 
 
-class Equidistance_2s(Interaction):
+class Equidistance_2s(_Interaction):
     """
     An interaction with fixed distance between two frame.
     It's an interaction between two frame of distinct bodies
@@ -882,5 +882,3 @@ class Equidistance_2s(Interaction):
         s += ".ind_c_q1  = {}\n".format(self.ind_c_q1)
         s += ".ind_c_q2  = {}\n".format(self.ind_c_q2)
         return s
-
-

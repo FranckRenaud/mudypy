@@ -2,7 +2,7 @@
 """
 Created on Fri Dec 15 15:00:32 2023
 
-@author: F.RENAUD and A.DEBARBOUILLE
+@author: F. Renaud and A. Débarbouillé
 """
 
 import numpy as np
@@ -10,10 +10,10 @@ from .._utils3D import zer3, zer33, I_3, \
     projection_inv, quat_conjugate, quat_minus, E_quat_plus, E_quat_minus, khi_1, \
     position, velocity, rotation, rotation_inv, psi_v_3D, psi_a_3D, \
     jac_psi_f_3D, jac_psi_a_3D
-from .._interaction3D import Interaction
+from ..._common import _Interaction
 
 
-class Slider_1sFix(Interaction):
+class Slider_1sFix(_Interaction):
     """
     An interaction with Slider behaviour.
 
@@ -72,7 +72,7 @@ class Slider_1sFix(Interaction):
         self.ind_q1_q1 = []
         self.ind_c1_q1 = []
         self.ind_c2_p1 = []
-        
+
         self.bmgt_2xiw0 = 0
         self.bmgt_w02   = 0
 
@@ -438,7 +438,7 @@ class Slider_1sFix(Interaction):
         s += ".OP_R0 \t = {}\n".format(self.OP_R0)
         s += ".xy_R0L \t = {}\n".format(self.xy_R0L)
         s += ".qs0l0 \t = {}\n".format(self.qs0l0)
-        
+
         s += ".ind_q1 \t = {}\n".format(self.ind_q1)
         s += ".ind_dq1  = {}\n".format(self.ind_dq1)
         s += ".GP_Rs1  = {}\n".format(self.GP_Rs1)
@@ -450,10 +450,7 @@ class Slider_1sFix(Interaction):
         return s
 
 
-
-
-
-class Slider_2s(Interaction):
+class Slider_2s(_Interaction):
     """
     An interaction with Embedding behaviour.
     It's an interaction between a frame of distinct bodies.
@@ -1028,5 +1025,3 @@ class Slider_2s(Interaction):
         s += ".ind_c2_p1  = {}\n".format(self.ind_c2_p1)
         s += ".ind_c2_p2  = {}\n".format(self.ind_c2_p2)
         return s
-
-

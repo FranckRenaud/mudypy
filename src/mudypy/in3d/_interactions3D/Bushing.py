@@ -2,7 +2,7 @@
 """
 Created on Fri Dec 15 15:00:32 2023
 
-@author: F.RENAUD and A.DEBARBOUILLE
+@author: F. Renaud and A. Débarbouillé
 """
 
 import numpy as np
@@ -10,17 +10,17 @@ from .._utils3D import I_3, zer3, zer34, zer37, I_43_inf, \
     quat_tilde, quat_product, E_quat_plus, E_quat_minus, quat_minus, quat_conjugate, \
     rotation, rotation_inv, position, velocity, psi_v_3D, \
     jac_psi_a_3D, jac_psi_f_3D, virtual_power
-from .._interaction3D import Interaction
+from ..._common import _Interaction
 
 
-class Bushing_F_2s(Interaction):
+class Bushing_F_2s(_Interaction):
     """
     An interaction propagate forces between two solids.
 
     It's an interaction between frames of distinct bodies.
     If A is atached to the first body and B the second one.
     The dynamic produced is given by :
-    
+
     f = R_0L1 ( k.AB_L1 + c.dAB_L1 )
 
     where AB_L1 and dAB_L1 are the elongation vector and it derivation in local
@@ -515,7 +515,7 @@ class Bushing_F_2s(Interaction):
         return s
 
 
-class Bushing_M_2s(Interaction):
+class Bushing_M_2s(_Interaction):
     """
     An interaction propagate tork between two solids.
 
@@ -1048,14 +1048,14 @@ class Bushing_M_2s(Interaction):
         return s
 
 
-class Bushing_F_1sFix(Interaction):
+class Bushing_F_1sFix(_Interaction):
     """
     An interaction propagate forces between two solids.
 
     It's an interaction between a frame of a body and a frame fixed.
     If A is atached to the body and B the center of the fixed frame.
     The dynamic produced is given by :
-    
+
     f = R_0L1 ( k.AB_L1 + c.dAB_L1 )
 
     where AB_L and dAB_L are the elongation vector and it derivation in local
@@ -1416,7 +1416,7 @@ class Bushing_F_1sFix(Interaction):
         return s
 
 
-class Bushing_M_1sFix(Interaction):
+class Bushing_M_1sFix(_Interaction):
     """
     An interaction propagate forces between two solids.
 

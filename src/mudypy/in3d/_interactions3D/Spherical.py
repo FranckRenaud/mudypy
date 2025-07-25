@@ -2,7 +2,7 @@
 """
 Created on Fri Dec 15 15:00:32 2023
 
-@author: F.RENAUD and A.DEBARBOUILLE
+@author: F. Renaud and A. Débarbouillé
 """
 
 import numpy as np
@@ -10,10 +10,10 @@ from .._utils3D import zer3, \
     khi_1, \
     velocity, position, psi_v_3D, psi_a_3D,  \
     jac_psi_f_3D, jac_psi_a_3D
-from .._interaction3D import Interaction
+from ..._common import _Interaction
 
 
-class Spherical_1sFix(Interaction):
+class Spherical_1sFix(_Interaction):
     """
     An interaction with sherical behaviour.
     It's an interaction between a frame of a body and a fixe frame.
@@ -64,7 +64,7 @@ class Spherical_1sFix(Interaction):
 
         self.ind_q1_q1 = []
         self.ind_c_q1  = []
-        
+
         self.bmgt_2xiw0 = 0
         self.bmgt_w02   = 0
 
@@ -365,7 +365,7 @@ class Spherical_1sFix(Interaction):
         s += ".bmgt_2xiw0 \t = {}\n".format(self.bmgt_2xiw0)
         s += ".bmgt_w02  = {}\n".format(self.bmgt_w02)
         s += ".OP_R0 \t = {}\n".format(self.OP_R0)
-        
+
         s += ".ind_q1 \t = {}\n".format(self.ind_q1)
         s += ".ind_dq1  = {}\n".format(self.ind_dq1)
         s += ".GP_Rs1  = {}\n".format(self.GP_Rs1)
@@ -378,7 +378,7 @@ class Spherical_1sFix(Interaction):
 
 
 
-class Spherical_2s(Interaction):
+class Spherical_2s(_Interaction):
     """
     An interaction with Embedding behaviour.
     It's an interaction between a frame of distinct bodies.
@@ -789,5 +789,3 @@ class Spherical_2s(Interaction):
         s += ".ind_c_q1  = {}\n".format(self.ind_c_q1)
         s += ".ind_c_q2  = {}\n".format(self.ind_c_q2)
         return s
-
-

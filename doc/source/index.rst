@@ -8,6 +8,7 @@
 .. toctree::
    :maxdepth: 2
    :caption: Contents:
+   :numbered:
 
    0_usage
    1_tutorials

@@ -2,16 +2,16 @@
 """
 Created on Tue Mar  26 19:44:00 2024
 
-@author: debarbouillea
+@author: F. Renaud and A. Débarbouillé
 """
 
 import numpy as np
 from .._utils3D import zer3, transformation_v_3D, transformation_a_3D,   \
     velocity, position, jac_transformation_f_3D, khi_2, jac_transformation_a_3D
-from .._interaction3D import Interaction
+from ..._common import _Interaction
 
 
-class Equidistance_1sFix(Interaction):
+class Equidistance_1sFix(_Interaction):
     """
     DocString.
 
@@ -245,7 +245,7 @@ class Equidistance_1sFix(Interaction):
         return s
 
 
-class Equidistance_2s(Interaction):
+class Equidistance_2s(_Interaction):
     """
     DocString.
 
@@ -334,7 +334,7 @@ class Equidistance_2s(Interaction):
         # Acceleration terms
         C1 = -2 * AB @ transformation_v_3D(q1, GP_Rs1)
         C2 =  2 * AB @ transformation_v_3D(q2, GP_Rs2)
-        D  =  2 * (AB @ (khi_2(dp2, GP_Rs2) @ dp2 
+        D  =  2 * (AB @ (khi_2(dp2, GP_Rs2) @ dp2
                        - khi_2(dp1, GP_Rs1) @ dp1) + d_AB @ d_AB)
         W  = self.bmgt_2xiw0 * 2 * AB @ d_AB + self.bmgt_w02 * (AB @ AB - self.dist2)
 
@@ -515,5 +515,3 @@ class Equidistance_2s(Interaction):
         s += ".ind_dq2  = {}\n".format(self.ind_dq2)
         s += ".GP_Rs2  = {}\n".format(self.GP_Rs2)
         return s
-
-

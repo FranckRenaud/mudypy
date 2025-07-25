@@ -2,7 +2,7 @@
 """
 Created on Fri Dec 15 15:00:32 2023
 
-@author: F.RENAUD and A.DEBARBOUILLE
+@author: F. Renaud and A. Débarbouillé
 """
 
 import numpy as np
@@ -10,13 +10,13 @@ from .._utils3D import I_3, zer3, zer34, zer37, MatConj, I_43_inf, \
     quat_product, E_quat_plus, E_quat_minus, quat_plus, quat_minus, quat_conjugate, \
     rotation, rotation_inv, projection_inv, position, velocity, khi_1, psi_v_3D, \
     jac_psi_a_3D, jac_psi_f_3D, virtual_power, interpol_aug, dico_search_aug
-from .._interaction3D import Interaction
+from ..._common import _Interaction
 
 Nul_k = {'x_dep': np.array([-1, 1]), 'y_dep': np.array([-1, 1]), 'z_dep': np.array([-1, 1]), 'x_F': np.zeros((2)), 'y_F': np.zeros((2)), 'z_F': np.zeros((2))}
 Nul_c = {'x_dep': np.array([-1, 1]), 'y_dep': np.array([-1, 1]), 'z_dep': np.array([-1, 1]), 'x_F': np.zeros((2)), 'y_F': np.zeros((2)), 'z_F': np.zeros((2))}
 
 
-class BushingNL_F_2s(Interaction):
+class BushingNL_F_2s(_Interaction):
     """
     An interaction propagate forces between two solids.
 
@@ -651,7 +651,7 @@ class BushingNL_F_2s(Interaction):
         return s
 
 
-class BushingNL_M_2s(Interaction):
+class BushingNL_M_2s(_Interaction):
     """
     An interaction propagate tork between two solids.
 
@@ -1034,7 +1034,7 @@ class BushingNL_M_2s(Interaction):
         # Indexes
         ind_q1  = self.ind_q1[:7]
         ind_q2  = self.ind_q2[:7]
-        # Solid 
+        # Solid
         q1  = y[ind_q1]
         q2  = y[ind_q2]
         p1 = q1[3:]
@@ -1299,7 +1299,7 @@ class BushingNL_M_2s(Interaction):
         return s
 
 
-class BushingNL_F_1sFix(Interaction):
+class BushingNL_F_1sFix(_Interaction):
     """
     An interaction propagate forces between two solids.
 
@@ -1607,7 +1607,7 @@ class BushingNL_F_1sFix(Interaction):
         Force[1]  = interpol_aug(self.ky_dep, self.ky_F, AB_L[1])
         Force[2]  = interpol_aug(self.kz_dep, self.kz_F, AB_L[2])
         F_bushing = self.R_0L @ Force
-        
+
         draid    = np.zeros((3))
         draid[0] = dico_search_aug(self.kx_dep, self.kx_dF, AB_L[0])
         draid[1] = dico_search_aug(self.ky_dep, self.ky_dF, AB_L[1])
@@ -1772,7 +1772,7 @@ class BushingNL_F_1sFix(Interaction):
         return s
 
 
-class BushingNL_M_1sFix(Interaction):
+class BushingNL_M_1sFix(_Interaction):
     """
     An interaction propagate forces between two solids.
 

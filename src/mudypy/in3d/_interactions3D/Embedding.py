@@ -2,7 +2,7 @@
 """
 Created on Fri Dec 15 15:00:32 2023
 
-@author: F.RENAUD and A.DEBARBOUILLE
+@author: F. Renaud and A. Débarbouillé
 """
 
 import numpy as np
@@ -10,10 +10,10 @@ from .._utils3D import zer3, zer33, \
     quat_minus, \
     position, velocity, rotation_inv, psi_v_3D, psi_a_3D, \
     jac_psi_f_3D, jac_psi_a_3D
-from .._interaction3D import Interaction
+from ..._common import _Interaction
 
 
-class Embedding_1sFix(Interaction):
+class Embedding_1sFix(_Interaction):
     """
     An interaction with Embedding behaviour.
 
@@ -100,7 +100,7 @@ class Embedding_1sFix(Interaction):
         Terms from Embedding_1sFix (kinematic) for ivp solver.
 
         If A is atached to the fixed frame and B to the frame on a solid.
-        ql is the quaternion for the rotation between the frames and theta the 
+        ql is the quaternion for the rotation between the frames and theta the
         rotation angle.
         The kinepatic constrains is given by :
             AB = 0
@@ -182,7 +182,7 @@ class Embedding_1sFix(Interaction):
         Jacobian of terms B, C and D from Embedding_1sFix (kinematic) for the ivp solver.
 
         If A is atached to the fixed frame and B to the frame on a solid.
-        ql is the quaternion for the rotation between the frames and theta the 
+        ql is the quaternion for the rotation between the frames and theta the
         rotation angle.
         The kinepatic constrains is given by :
             AB = 0
@@ -266,7 +266,7 @@ class Embedding_1sFix(Interaction):
         Terms from Embedding_1sFix (kinematic) for static solver.
 
         If A is atached to the fixed frame and B to the frame on a solid.
-        ql is the quaternion for the rotation between the frames and theta the 
+        ql is the quaternion for the rotation between the frames and theta the
         rotation angle.
         The kinepatic constrains is given by :
             AB = 0
@@ -348,7 +348,7 @@ class Embedding_1sFix(Interaction):
         Terms from Embedding_1sFix (kinematic) for newmark solver.
 
         If A is atached to the fixed frame and B to the frame on a solid.
-        ql is the quaternion for the rotation between the frames and theta the 
+        ql is the quaternion for the rotation between the frames and theta the
         rotation angle.
         The kinepatic constrains is given by :
             AB = 0
@@ -444,13 +444,13 @@ class Embedding_1sFix(Interaction):
         return s
 
 
-class Embedding_2s(Interaction):
+class Embedding_2s(_Interaction):
     """
     An interaction with Embedding behaviour.
     It's an interaction between a frame of distinct bodies.
     The both frames are at the same location and rotations are locked.
     If A is atached to the first body and B the second one.
-    ql is the quaternion for the rotation between the frames and theta the 
+    ql is the quaternion for the rotation between the frames and theta the
     rotation angle.
     The kinepatic constrains is given by :
         AB = 0
@@ -555,7 +555,7 @@ class Embedding_2s(Interaction):
         Terms from Embedding_2s (kinematic) for ivp solver.
 
         If A is atached to the first body and B the second one.
-        ql is the quaternion for the rotation between the frames and theta the 
+        ql is the quaternion for the rotation between the frames and theta the
         rotation angle.
         The kinepatic constrains is given by :
             AB = 0
@@ -641,7 +641,7 @@ class Embedding_2s(Interaction):
         Jacobian of terms B, C and D from Embedding_2s (kinematic) for the ivp solver.
 
         If A is atached to the first body and B the second one.
-        ql is the quaternion for the rotation between the frames and theta the 
+        ql is the quaternion for the rotation between the frames and theta the
         rotation angle.
         The kinepatic constrains is given by :
             AB = 0
@@ -743,7 +743,7 @@ class Embedding_2s(Interaction):
         Terms from Embedding_2s (kinematic) for static solver.
 
         If A is atached to the first body and B the second one.
-        ql is the quaternion for the rotation between the frames and theta the 
+        ql is the quaternion for the rotation between the frames and theta the
         rotation angle.
         The kinepatic constrains is given by :
             AB = 0
@@ -836,7 +836,7 @@ class Embedding_2s(Interaction):
         Terms from Embedding_2s (kinematic) for newmark solver.
 
         If A is atached to the first body and B the second one.
-        ql is the quaternion for the rotation between the frames and theta the 
+        ql is the quaternion for the rotation between the frames and theta the
         rotation angle.
         The kinepatic constrains is given by :
             AB = 0

@@ -5,7 +5,6 @@ Created on Mon Dec 18 15:27:14 2023
 @author: renaudf
 """
 
-from .._common import _Interaction
 from ._interactions2D._Bushing import Bushing_1sFix
 from ._interactions2D._HingeJoint import HingeJoint_1sFix, HingeJoint_2s
 from ._interactions2D._SpringDashpot import SpringDashpot_1sFix, SpringDashpot_2s

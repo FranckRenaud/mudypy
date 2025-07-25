@@ -2,20 +2,20 @@
 """
 Created on Fri Dec 15 15:00:32 2023
 
-@author: F.RENAUD and A.DEBARBOUILLE
+@author: F. Renaud and A. Débarbouillé
 """
 
 import numpy as np
 from .._utils3D import I_3, zer3, zer37, \
     projection_inv, position, velocity, psi_v_3D, \
     jac_psi_a_3D, jac_psi_f_3D, virtual_power, interpol_aug, dico_search_aug
-from .._interaction3D import Interaction
+from ..._common import _Interaction
 
 Nul_k = {'dep': np.array([-1, 1]), 'F': np.zeros((2))}
 Nul_c = {'dep': np.array([-1, 1]), 'F': np.zeros((2))}
 
 
-class SpringDashpot_F_2s(Interaction):
+class SpringDashpot_F_2s(_Interaction):
     """
     An interaction propagate forces between two solids.
 
@@ -509,7 +509,7 @@ class SpringDashpot_F_2s(Interaction):
         return s
 
 
-class SpringDashpot_F_1sFix(Interaction):
+class SpringDashpot_F_1sFix(_Interaction):
     """
     This interaction propagate forces between two solids.
 
@@ -902,7 +902,7 @@ class SpringDashpot_F_1sFix(Interaction):
         return s
 
 
-class SpringDashpotNL_F_2s(Interaction):
+class SpringDashpotNL_F_2s(_Interaction):
     """
     An interaction propagate forces between two solids.
 
@@ -1426,9 +1426,9 @@ class SpringDashpotNL_F_2s(Interaction):
         return s
 
 
-class SpringDashpotNL_F_1sFix(Interaction):
+class SpringDashpotNL_F_1sFix(_Interaction):
     """
-    This interaction propagate forces between two solids.
+    SpringDashpotNL_F_1sFix propagates forces between two solids.
 
     It's an interaction between frames of distinct bodies.
     If A is atached to the first body and B the second one.
