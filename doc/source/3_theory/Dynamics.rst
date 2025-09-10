@@ -62,9 +62,9 @@ Pour l'interaction de contrainte d'indice k, on a :
 Structure de l'implémentation
 -----------------------------
 
-La classe :ref:`Model <\_Model>` (:numref:`Fig. %s <FigModel>`) est abstraite, les classes qui héritent de ses attribues correspondent à des types de modélisation (machine tournante, 1D, 2D, 3D, etc...) qui de par leur formulation sont différentes. Ces différences sont notamment le nombre de degrés de liberté (ddl) intrinsèque à un corps rigide, la description du point ou encore de l'orientation. 
+La classe :ref:`Model` (:numref:`Fig. %s <FigModel>`) est abstraite, les classes qui héritent de ses attribues correspondent à des types de modélisation (machine tournante, 1D, 2D, 3D, etc...) qui de par leur formulation sont différentes. Ces différences sont notamment le nombre de degrés de liberté (ddl) intrinsèque à un corps rigide, la description du point ou encore de l'orientation. 
 
-Pour chaque type de modélisation on défini des méthodes de classe où chacune d'elle représente une méthode de résolution numérique (IVP, Newmark, Kalamn, etc...). Ces méthodes numériques sont communes aux différentes modélisations et donc déclaré dans la classe :ref:`Model <\_Model>`, néanmoins, une partie du processus reste dépendant de la modélisation et est déclaré dans chacune d'elle. Contrairement à la modélisation 1D et 2D, en 3D la matrice d'inertie est mise à jour à chaque pas de temps. Exprimé dans un repère fixe, elle dépend du temps. Si l'on veut entièrement définir les solveur dans la classe :ref:`Model <\_Model>`, les solveur devront appeler une méthode ``mise_a_jour_matrice_inertie`` dans toutes les classes qui héritent de :ref:`Model <\_Model>`. En 1D et 2D cette méthode ne modifie pas la matrice d'inertie, en 3D si.
+Pour chaque type de modélisation on défini des méthodes de classe où chacune d'elle représente une méthode de résolution numérique (IVP, Newmark, Kalamn, etc...). Ces méthodes numériques sont communes aux différentes modélisations et donc déclaré dans la classe :ref:`Model`, néanmoins, une partie du processus reste dépendant de la modélisation et est déclaré dans chacune d'elle. Contrairement à la modélisation 1D et 2D, en 3D la matrice d'inertie est mise à jour à chaque pas de temps. Exprimé dans un repère fixe, elle dépend du temps. Si l'on veut entièrement définir les solveur dans la classe :ref:`Model`, les solveur devront appeler une méthode ``mise_a_jour_matrice_inertie`` dans toutes les classes qui héritent de :ref:`Model`. En 1D et 2D cette méthode ne modifie pas la matrice d'inertie, en 3D si.
 
 .. _FigModel:
 
@@ -72,9 +72,9 @@ Pour chaque type de modélisation on défini des méthodes de classe où chacune
    :class: with-border
    :align: center
 
-   Architecture de la class :ref:`Model <\_Model>`.
+   Architecture de la class :ref:`Model`.
 
-On parlera de :ref:`Model <\_Model>` la classe du fichier ``_multibody3D`` . Le :ref:`Model <\_Model>` contient des dictionnaires ( **dict** ) de solides et d'interaction. Les solides et interactions sont ajoutés au :ref:`Model <\_Model>` via les méthodes ``add_solid`` et ``add_interaction`` . Aux solides peuvent être associé des repères, la méthode ``add_frame`` permet de lier un repère à un solide.
+On parlera de :ref:`Model` la classe du fichier ``_multibody3D`` . Le :ref:`Model` contient des dictionnaires ( **dict** ) de solides et d'interaction. Les solides et interactions sont ajoutés au :ref:`Model` via les méthodes ``add_solid`` et ``add_interaction`` . Aux solides peuvent être associé des repères, la méthode ``add_frame`` permet de lier un repère à un solide.
 
 Les propriétés **Paramètres** permetent de garder stocker des informations sur des constantes et ``info`` des constantes qui caractérise le modèle physique. Actuellement sont défini, l'intensité de la pesanteur :math:`\vect{g}`,  les coefficients de Baumgart ( :math:`\omega_0` et :math:`\xi_0`) et ceux de Newmark ( :math:`\alpha_{New}` et :math:`\beta_{New}`). Ces valeurs sont constantes pendant une simulation mais peuvent être changées à tous autres moments.
 

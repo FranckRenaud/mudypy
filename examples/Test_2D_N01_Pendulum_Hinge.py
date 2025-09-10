@@ -9,8 +9,6 @@ Created on Wed Nov 22 00:12:49 2023
 
 import numpy as np
 import mudypy.in2d as mc
-import importlib
-importlib.reload(mc)
 
 ###########################################################################
 # Model building example

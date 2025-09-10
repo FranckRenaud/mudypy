@@ -22,8 +22,11 @@ Install Miniconda : https://www.anaconda.com/download. Then, from the **Anaconda
 	
 	# Install some packages on the active environment
 	(mbd) PS C:\> conda install numpy scipy matplotlib spyder-kernels
-	(mbd) PS C:\> conda install conda-forge::pyvista	  # 3D visualization
-	(mbd) PS C:\> conda install conda-forge::sphinx_rtd_theme # Sphinx environment
+	# 3D visualization
+	(mbd) PS C:\> conda install conda-forge::pyvista
+	# Sphinx environment for documentation
+	(mbd) PS C:\> conda install conda-forge::sphinx_rtd_theme 
+	# Including markdown files in sphinx documentation
 	(mbd) PS C:\> pip install sphinx_mdinclude
 
 

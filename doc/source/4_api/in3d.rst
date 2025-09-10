@@ -2,9 +2,9 @@ Multibody in 3D
 ===============
 
 .. toctree::
-   :maxdepth: 4
+   :maxdepth: 2
 
-   3d/Utils3D
-   3d/Model3D
-   3d/Solid3D
-   3d/Interactions3D
+   in3d/Utils3D
+   in3d/Model3D
+   in3d/Solid3D
+   in3d/Interactions3D
