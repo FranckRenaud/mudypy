@@ -66,7 +66,7 @@ for ind in range(0, Nb_solid-1):
     tag_I = "bush_F_" + str(ind) + "_" + str(ind+1)
     label = "Bushing entre " + tag_S0 + " et " + tag_S1
     model.add_interaction("Bushing_F_2s", tag_I=tag_I, label=label,
-                          tag_S=[tag_S0, tag_S1], tag_F=["P1", "P0"], OP_R0=OP_R0, k=k, c=c)
+                          tag_S=[tag_S0, tag_S1], tag_F=["P1", "P0"], k=k, c=c)
 
 # Time integration
 # ================

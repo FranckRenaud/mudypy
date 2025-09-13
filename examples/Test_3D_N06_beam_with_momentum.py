@@ -60,18 +60,18 @@ for ind in range(0, Nb_solid):
 model.add_interaction("Bushing_F_1sFix", tag_I="bush_bati_F", label="Bushing entre S0 et le bati",
                       tag_S="S0", tag_F="P0", OP_R0=OP_R0, k=k, c=c)
 model.add_interaction("Bushing_M_1sFix", tag_I="bush_bati_M", label="Bushing en moment entre S0 et le bati",
-                      tag_S="S0", tag_F="P0", OP_R0=OP_R0, k=k_mom, c=c_mom)
+                      tag_S="S0", tag_F="P0", k=k_mom, c=c_mom)
 for ind in range(0, Nb_solid-1):
     tag_S0 = "S" + str(ind)
     tag_S1 = "S" + str(ind + 1)
     tag_I = "bush_F_" + str(ind) + "_" + str(ind+1)
     label = "Bushing entre " + tag_S0 + " et " + tag_S1
     model.add_interaction("Bushing_F_2s", tag_I=tag_I, label=label,
-                          tag_S=[tag_S0, tag_S1], tag_F=["P1", "P0"], OP_R0=OP_R0, k=k, c=c)
+                          tag_S=[tag_S0, tag_S1], tag_F=["P1", "P0"], k=k, c=c)
     tag_I = "bush_M_" + str(ind) + "_" + str(ind+1)
     label = "Bushing en moment entre " + tag_S0 + " et " + tag_S1
     model.add_interaction("Bushing_M_2s", tag_I=tag_I, label=label,
-                          tag_S=[tag_S0, tag_S1], tag_F=["P1", "P0"], OP_R0=OP_R0, k=k_mom, c=c_mom)
+                          tag_S=[tag_S0, tag_S1], tag_F=["P1", "P0"], k=k_mom, c=c_mom)
 # Time integration
 # ================
 t0 = 0

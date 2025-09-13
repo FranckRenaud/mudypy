@@ -231,8 +231,8 @@ def khi_1(p, GA_rs):
     p0, pv         = p[0], p[1:]
 
     ki_1        = np.zeros((3, 4), dtype=p.dtype)
-    if type(GA_rs[0]) == np.complex_:
-        ki_1 = ki_1.astype(np.complex_)
+    if type(GA_rs[0]) == np.complex128:
+        ki_1 = ki_1.astype(np.complex128)
     ki_1[:, 0]  = 4 * p0 * GA_rs - 2 * GA_rs_tilde @ pv
     ki_1[:, 1:] = 2 * np.outer(pv, GA_rs)                                   \
         + 2 * (pv @ GA_rs) * I_3 - 2 * p0 * GA_rs_tilde
@@ -577,8 +577,8 @@ def virtual_power(Fext, Mext, q, GA_rs):
         The virtual power caused by the accelerations.
     """
     Pext = np.zeros((7, ) + np.shape(Fext)[1:])
-    if type(q[0]) == np.complex_:
-        Pext = Pext.astype(np.complex_)
+    if type(q[0]) == np.complex128:
+        Pext = Pext.astype(np.complex128)
 
     Pext[:3] = Fext
     Pext[3:] = khi_1(q[3:], GA_rs).T @ Fext + 2 * E_quat_plus(q[3:]).T @ Mext

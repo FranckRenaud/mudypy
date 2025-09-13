@@ -112,7 +112,9 @@ class Model(_Model):
 
         """
         mat    = self._matrices.copy()
-        bmgt_2xiw0, bmgt_w02 = self.param.bmgt.update()
+        bmgt_2xiw0 = self.param.bmgt._2xiw0
+        bmgt_w02 = self.param.bmgt._w02
+
 
         ind_q  = mat.ind_q
         ind_dq = mat.ind_dq

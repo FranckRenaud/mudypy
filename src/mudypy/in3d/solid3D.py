@@ -65,11 +65,15 @@ class Solid:
         self.graph = Graphic()
 
     # Modifié pour calculé les masses et inerties avec les bonnes dimensions
-    def mass_weight(self, g):
-        m = float(self.m)
-        M = np.diag((m, m, m, 0, 0, 0, 0, 0))
-        F = np.array([0, 0, -m * g, 0, 0, 0, 0, 0], float)
-        return M, F
+    def mass(self):
+        m = self.m
+        M = np.diag([m, m, m, 0.0, 0, 0, 0, 0])
+        return M
+
+    def weight(self, g):
+        m = self.m
+        F = np.array([0.0, 0, -m * g, 0, 0, 0, 0, 0])
+        return F
 
     def add_frame(self, tag_F="frame", label="frame", P_t0=zer3, p=q_id):  # Valeur de P_t0 et q
         R = rotation(self.q_t0[3:7])
