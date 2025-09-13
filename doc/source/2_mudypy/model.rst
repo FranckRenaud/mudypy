@@ -3,13 +3,13 @@
 Model
 =====
 
-A model is a collection of solids and interactions between these solids. A model is either in 2D or in 3D but thanks to the abstract class :py:class:`mudypy.model.Model` all **MuDyPy**'s model have the same general composition.
+A model is a collection of solids and interactions between these solids. A model is either in 2D or in 3D but thanks to the abstract class :py:class:`mudypy.model.Model` all **MuDyPy**'s models have the same general composition.
 
 Properties
 ----------
 
-	+ ``solids``, a dictionary of class instances inheriting from the abstract class :py:class:`~mudypy.solid.Solid`, see :numref:`sec:mudypy:solid`
-	+ ``interactions``, a dictionary of class instances inheriting from the abstract class :py:class:`~mudypy.interaction.Interaction`, see :numref:`sec:mudypy:interaction`
+	+ ``solids``, a dictionary of solid class instances inheriting from the abstract class :py:class:`~mudypy.solid.Solid`, see :numref:`sec:mudypy:solid`
+	+ ``interactions``, a dictionary of interaction class instances inheriting from the abstract class :py:class:`~mudypy.interaction.Interaction`, see :numref:`sec:mudypy:interaction`
 	+ ``param``, an instance of the class :py:class:`~mudypy.model.Param`. It stores the simulations parameters such as Newmark or Baumgarte's parameters.
 	+ ``info``, an instance of the class :py:class:`~mudypy.utils.Struct`. It stores the problem dimensions such as the number of solids, constraints and degrees of freedom.
 	+ ``is_built``, a boolean. It is true if all indices have been assigned to solids and interactions, this means that the model is ready for simulation. It becomes false if another solid or interaction is added to the model.
