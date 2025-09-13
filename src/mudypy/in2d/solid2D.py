@@ -8,31 +8,11 @@ Created on Mon Dec 18 15:29:14 2023
 import numpy as np
 
 from .utils2D import zer2, zer3, V_1_0, rotation
+from ..solid import Solid as _Solid
+from .frame2D import Frame
 
 
-class Frame:
-    def __init__(self, label="frame", P=zer2, theta=0):
-        self.label = label
-        self.position = P
-        self.theta = theta
-
-    def copy(self):
-        label   = self.label
-        P       = np.copy(self.position)
-        theta   = self.theta
-        f = Frame(label=label, P=P, theta=theta)
-        return f
-
-    def __repr__(self):
-        s  = "class {} in {}\n".format(self.__class__.__name__, self.__class__.__module__)
-        # s += "at {}\n".format(hex(id(self)))
-        s += ".label \t\t = {}\n".format(self.label)
-        s += ".position \t = [{:.2f}, {:.2f}] m\n".format(*self.position)
-        s += ".theta \t\t = {:.2f} rad".format(self.theta)
-        return s
-
-
-class Solid:
+class Solid(_Solid):
     def __init__(self, label="solid", m=1.0, iy=0.01, q_t0=zer3):
         self.label = label
         self.m = m
@@ -45,12 +25,17 @@ class Solid:
         self.ind_q = [-np.inf]
         self.ind_dq = [-np.inf]
 
-    def mass_weight(self, g):
+    def mass(self):
         m = self.m
         iy = self.iy
         M = np.diag([m, m, iy])
+        return M
+
+    def weight(self, g):
+        m = self.m
+        iy = self.iy
         F = np.array([0, -m*g, 0])
-        return M, F
+        return F
 
     def add_frame(self, tag_F="frame", label="frame", P_t0=zer2, Xs=V_1_0):
         R = rotation(self.q_t0)
@@ -83,20 +68,3 @@ class Solid:
         # s += ".ind_dq  = [{:3d}, {:3d}, {:3d}]\n".format(*self.ind_dq)
         s += ".frames{}".format( list(self.frames.keys()) )
         return s
-
-    def _properties(self):
-        s = self.__repr__()
-        for i, f in self.frames.items():
-            s += "\n\n.frames['{}']\n\t".format( i )
-            s += f.__repr__().replace("\n", "\n\t")
-        return s
-
-    def properties(self):
-        print(self._properties())
-
-    def methods(self):
-        s  = "\n.mass_weight(g)\n"
-        s += ".add_frame(tag_F, label, P_t0, Xs)\n"
-        s += ".properties()\n"
-        s += ".methods()\n"
-        print(s)

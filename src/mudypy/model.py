@@ -143,7 +143,7 @@ class Model(ABC):
         pass
 
     @abstractmethod
-    def add_interaction(self, type, tag_I="interaction", label="interaction", **kwargs):
+    def add_interaction(self, kind, tag_I="interaction", label="interaction", **kwargs):
         pass
 
     def copy(self):
@@ -184,7 +184,8 @@ class Model(ABC):
         ind_q = []
         for s in self.solids.values():
             # List of mass matrices and gravity vectors to be concatenated
-            (M, F) = s.mass_weight(self.param.g)
+            M = s.mass()
+            F = s.weight(self.param.g)
             A.append(M)
             B.append(F)
             # Indices of the position dofs of the current solid

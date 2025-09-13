@@ -44,3 +44,7 @@ r = model.ivp_solve(t0, tf, dt)
 # Plot
 fig1, ax1 = r.figure_0_trajectory(fig_title='Trajectoire')
 r.plot_trajectory(ax1, ["S1"], [["P1", "G"]])
+
+print("")
+s = model.solids["S1"]
+s.properties()

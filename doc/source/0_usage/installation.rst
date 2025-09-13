@@ -15,19 +15,10 @@ Install Miniconda : https://www.anaconda.com/download. Then, from the **Anaconda
 	(base) PS C:\> conda update --all 
 	   
 	# Create a new environment named "mbd" for "Multi Body Dynamics"
-	(base) PS C:\> conda create --name mbd
+	(base) PS C:\> conda create --name mbd python=3.13
 
 	# Activate this new environment
 	(base) PS C:\> conda activate mbd
-	
-	# Install some packages on the active environment
-	(mbd) PS C:\> conda install numpy scipy matplotlib spyder-kernels
-	# 3D visualization
-	(mbd) PS C:\> conda install conda-forge::pyvista
-	# Sphinx environment for documentation
-	(mbd) PS C:\> conda install conda-forge::sphinx_rtd_theme 
-	# Including markdown files in sphinx documentation
-	(mbd) PS C:\> pip install sphinx_mdinclude
 
 
 MuDyPy
@@ -39,10 +30,9 @@ Download the **MuDyPy** pakage and unzip it in a folder named, let say *C:\\MuDy
 
 	# pip install of the package with :
 	# -e ==> editable
-	# --no-deps ==> no installation of dependent packages
 	# . ==> in the current folder
 	(mbd) PS C:\> cd "C:\MuDyPy"
-	(mbd) PS C:\MuDyPy\> pip install --no-deps --editable .
+	(mbd) PS C:\MuDyPy\> pip install --editable .
 	
 
 Spyder

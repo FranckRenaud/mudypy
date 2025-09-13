@@ -3,3 +3,9 @@
 Solids
 ======
 
+Properties
+----------
+
+
+Methods
+-------
