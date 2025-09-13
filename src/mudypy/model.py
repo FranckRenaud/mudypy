@@ -111,6 +111,8 @@ class Param:
 
 
 class Model(ABC):
+    """Class for models."""
+
     def __init__(self):
         # Default parameters of the model
         self.param = Param()
@@ -147,7 +149,8 @@ class Model(ABC):
         pass
 
     def copy(self):
-        m = _Model()
+        """Abstract method : create a deep copy of the instance."""
+        m = Model()
         for k, v in self.solids.items():
             m.solids[k] = v.copy()
         for k, v in self.interactions.items():
