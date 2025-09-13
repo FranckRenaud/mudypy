@@ -4,6 +4,7 @@
 # https://www.sphinx-doc.org/en/master/usage/configuration.html
 import os
 import sys
+import importlib.metadata
 from docutils import nodes
 from docutils.parsers.rst import roles
 
@@ -16,7 +17,7 @@ sys.path.insert(0, os.path.abspath('.'))
 project = 'MuDyPy'
 copyright = 'Franck Renaud'
 author = 'Franck Renaud'
-release = '1.0.0'
+version = importlib.metadata.version("mudypy")
 
 # -- General configuration ---------------------------------------------------
 # https://www.sphinx-doc.org/en/master/usage/configuration.html#general-configuration

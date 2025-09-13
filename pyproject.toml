@@ -17,8 +17,7 @@ dependencies = [
     "scipy",
     "matplotlib",
     "pyvista",
-    "sphinx_rtd_theme",
-    "sphinx_mdinclude"
+    "sphinx_rtd_theme"
 ]
 
 [tool.setuptools]
