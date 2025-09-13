@@ -1,0 +1,109 @@
+# -*- coding: utf-8 -*-
+"""
+Created on Tue Oct 24 00:48:35 2023
+
+@author: renaudf
+
+"""
+
+import numpy as np
+import matplotlib.pyplot as plt
+from ..model import Model as _Model
+from .solid2D import Solid
+from .interaction2D import interaction_factory
+from .result2D import Result
+
+plt.rcParams['text.usetex'] = True
+
+# Some useful quantities
+zer2 = np.zeros(2)
+zer3 = np.zeros(3)
+Id2 = np.eye(2)
+V_1_0 = np.array([1., 0.])
+
+
+class Model(_Model):
+    def __init__(self):
+        super().__init__()
+        self.kind = "2D Model"
+
+    def add_solid(self, tag_S="solid", label="solid", m=1.0, iy=0.01, G_t0=zer2, Xs=V_1_0):
+        theta = np.arctan2(-Xs[1], Xs[0])
+        q_t0 = np.append( G_t0, theta )
+        self.solids[tag_S] = Solid(label=label, m=m, iy=iy, q_t0=q_t0)
+        # Updating the built status of the model
+        self.is_built = False
+
+    def add_interaction(self, kind, tag_I="interaction", label="interaction", **kwargs):
+        # Creation of the interaction
+        self.interactions[tag_I] = interaction_factory(kind, **kwargs)
+        # Updating interaction label
+        self.interactions[tag_I].label = label
+        # Updating the built status of the model
+        self.is_built = False
+
+    def add_frame(self, tag_S="solid", tag_F="frame", label="frame", P_t0=zer2, Xs=V_1_0):
+        self.solids[tag_S].add_frame(tag_F=tag_F, label=label, P_t0=P_t0, Xs=Xs)
+
+    def _odefun(self, t, y):
+        mat = self._matrices.copy()
+        ind_q = mat.ind_q
+        ind_dq = mat.ind_dq
+
+        # Sub-matrices assembly from interactions
+        for i in self.interactions.values():
+            mat = i.fun(t, y, mat)
+        # Matrices assembly
+        matrice = np.block([[mat.A, mat.C.T], [mat.C, mat.ZerC]])
+        vecteur = np.concatenate((mat.B, mat.D))
+
+        # d2q = inv(M) * F
+        q_total = np.linalg.solve(matrice, vecteur)
+        dy = np.concatenate((y[ind_dq], q_total[ind_q]))
+        print(t)
+        # print(dy)
+        return dy
+
+    def _odefun_jac(self, t, y):
+        mat = self._matrices
+        ind_q = mat.ind_q
+        ind_dq = mat.ind_dq
+
+        # Sub-matrices assembly from interactions
+        for i in self.interactions.values():
+            mat = i.jac(t, y, mat)
+        # Matrices assembly
+        matrice = np.block([[mat.A, mat.C.T], [mat.C, mat.ZerC]])
+        vecteur = np.concatenate((mat.B, mat.D))
+
+        # d2q = inv(M) * F
+        q_total = np.linalg.solve(matrice, vecteur)
+        dy = np.concatenate((y[ind_dq], q_total[ind_q]))
+        print(t)
+        # print(dy)
+        return dy
+
+    def _odefun_post(self, t, y):
+        mat = self._matrices
+        ind_dq = mat.ind_dq
+
+        # mat.A[0][0] = 5
+        matrice = np.block([[mat.A, mat.C.T], [mat.C, mat.ZerC]])
+        vecteur = np.concatenate((mat.B, mat.D))
+        q_total = np.linalg.solve(matrice, vecteur)
+        dy = np.concatenate((y[ind_dq], q_total))
+        Lambda = []
+        contraintes = []
+        return dy
+
+    def _result_container(self):
+        return Result()
+
+
+class Geometry:
+    def __init__(self):
+        self.u = np.zeros(3)
+        self.quat = np.zeros(4)
+        self.base = 0
+        self.q = 0
+        pass
