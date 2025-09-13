@@ -39,6 +39,16 @@ Interface
    :undoc-members:
    :private-members:
    :show-inheritance:
+   
+
+``mudypy.frame``
+----------------
+
+.. automodule:: mudypy.frame
+   :members:
+   :undoc-members:
+   :private-members:
+   :show-inheritance:
 
 
 ``mudypy.result``

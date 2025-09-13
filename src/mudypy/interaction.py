@@ -16,8 +16,8 @@ class Interaction(ABC):
         self.const_law = []  # Consitutive law
         self.tag_S  = []     # Tags of the solids in interaction
         self.tag_F  = []     # Tags of the frames in interaction
-        self.ind_q1    = []
-        self.ind_dq1   = []
+        self.ind_qs    = []
+        self.ind_dqs   = []
 
     @abstractmethod
     def _build(self, solids, param):
@@ -96,8 +96,8 @@ class Interaction(ABC):
         self.n_sv    = i.n_sv
         self.tag_S   = i.tag_S
         self.tag_F   = i.tag_F
-        self.ind_q1  = i.ind_q1
-        self.ind_dq1 = i.ind_dq1
+        self.ind_qs  = i.ind_qs
+        self.ind_dqs = i.ind_dqs
         return i
 
     def __repr__(self):

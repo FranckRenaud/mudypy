@@ -20,9 +20,9 @@ Methods
 Inspection
 ^^^^^^^^^^
 
-	+ :py:meth:`~mudypy.model.Model.__repr__`
+	+ :py:meth:`~mudypy.frame.Frame.__repr__`
 
 Miscellaneous
 ^^^^^^^^^^^^^
 
-	+ :py:meth:`~mudypy.solid.Solid.copy`
+	+ :py:meth:`~mudypy.frame.Frame.copy`
