@@ -31,7 +31,7 @@ extensions = [
     'sphinx.ext.napoleon',    # Supports NumPy/Google style docstrings
     'sphinx.ext.viewcode',    # Links to source code
     'sphinx.ext.mathjax',     # math pour HTML
-    'sphinx_mdinclude'
+    # 'sphinx_mdinclude'        # Pour inclure des fichiers markdown dans la doc
 ]
 
 templates_path = ['_templates']
