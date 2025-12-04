@@ -27,6 +27,7 @@ The current version is |version|.
    2_mudypy
    3_theory
    4_api
+   5_vtk_pyvista
 
 Indices and tables
 ==================

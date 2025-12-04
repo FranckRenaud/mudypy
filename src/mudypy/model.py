@@ -230,16 +230,19 @@ class Model(ABC):
             Contain the state of the static analysis.
 
         """
-        # Updating of the model before itteration
+        # Updating of the model before iteration
         self.build()
+
         # Parameters for integration
         ind_q = self._matrices.ind_q
         y0    = self._matrices.y0[ind_q]
+
         # Initialisation results
         sol        = np.zeros(self.info.n_q + self.info.n_c)
         sol[ind_q] = y0
         delta_W, W_free = (2, 1)
-        # Itteration
+
+        # Iteration
         iterac = 0
         for ind in range(step):
             alp = (ind + 1) / step
@@ -335,7 +338,7 @@ class Model(ABC):
         dq[ ind_q, 0] = y[ ind_dq].copy()
         d2q[ind_q, 0] = dy[ind_dq].copy()
         # ---------------------------------------------------------------------
-        # Time itteration :
+        # Time iteration :
         for ind in range(1, n_t):
             # Time initialization
             # State :
@@ -349,7 +352,7 @@ class Model(ABC):
             y[ind_q]  = q_t[ind_q].copy()
             y[ind_dq] = dq_t[ind_q].copy()
             norm_corr = 1 + atol
-            # Step itteration
+            # Step iteration
             jnd = 0
             while (jnd < max_step) and (norm_corr > atol):
                 jnd   += 1

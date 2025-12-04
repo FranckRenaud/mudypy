@@ -57,7 +57,8 @@ The project **MuDyPy** has the following tree structure with a folder for its do
 	|   |   +-- ...               # More interactions classes
 	|   |
 	|   +-- __init__.py           # Loads some classes
-	|   +-- constitutiveLaw2D.py  # ???
+	|   +-- constitutiveLaw2D.py  # ConstitutiveLaw class
+	|   +-- frame2D.py            # Class for the frames
 	|   +-- interaction2D.py      # Factory of interactions
 	|   +-- model2D.py            # Model class
 	|   +-- result2D.py           # Result class
@@ -75,7 +76,8 @@ The project **MuDyPy** has the following tree structure with a folder for its do
 	|   |   +-- ...               # More interactions classes
 	|   |
 	|   +-- __init__.py           # Loads some classes
-	|   +-- constitutiveLaw3D.py  # ???
+	|   +-- constitutiveLaw3D.py  # ConstitutiveLaw class
+	|   +-- frame3D.py            # Class for the frames
 	|   +-- interaction3D.py      # Factory of interactions
 	|   +-- model3D.py            # Model class
 	|   +-- result3D.py           # Result class
@@ -84,6 +86,7 @@ The project **MuDyPy** has the following tree structure with a folder for its do
 	|
 	+-- __init__.py
 	+-- constitutiveLaw.py        # ConstitutiveLaw abstract class
+	+-- frame.py                  # Class for the frames
 	+-- geometric_elements.py     # Classes for display and animation
 	+-- interaction.py            # Interaction abstract class
 	+-- model.py                  # Model abstract class

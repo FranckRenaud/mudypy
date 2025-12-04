@@ -826,7 +826,7 @@ def print_progress(self, t, n, print_adv="on", mode="t"):
         if mode == "%":
             adv = t / self.param.tf * 100
             sys.stdout.write("\r"
-                             + f"Complétion du calcul : {np.round(adv,n)} %")
+                             + f"Complétion du calcul : {np.round(adv, n)} %")
             sys.stdout.flush()
 
 

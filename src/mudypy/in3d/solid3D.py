@@ -6,8 +6,10 @@ Created on Fri Dec 15 15:00:32 2023
 """
 
 import numpy as np
+
 from .utils3D import zer3, zer33, zer8, q_id, \
     rotation, quat_product, quat_conjugate
+from .frame3D import Frame
 
 
 class Graphic:
@@ -24,27 +26,27 @@ class Graphic:
         self.t_size = text_size
 
 
-class Frame:
-    def __init__(self, label="frame", P=zer3, p=q_id):
-        self.label = label
-        self.position = P
-        self.p = p
+# class Frame:
+#     def __init__(self, label="frame", P=zer3, p=q_id):
+#         self.label = label
+#         self.position = P
+#         self.p = p
 
-    def copy(self):
-        label   = self.label
-        P       = np.copy(self.position)
-        p   = self.p
-        f = Frame(label=label, P=P, p=p)
-        return f
+#     def copy(self):
+#         label   = self.label
+#         P       = np.copy(self.position)
+#         p   = self.p
+#         f = Frame(label=label, P=P, p=p)
+#         return f
 
-    def __repr__(self):
-        s  = "class {} in {}\n".format(
-            self.__class__.__name__, self.__class__.__module__)
-        # s += "at {}\n".format(hex(id(self)))
-        # s += ".label \t\t = {}\n".format(self.label)
-        s += ".position \t = [{:.2f}, {:.2f}, {:.2f}] m\n".format(*self.position)
-        s += ".p \t\t\t = [{:.2f}, {:.2f}, {:.2f}, {:.2f}]".format(*self.p)
-        return s
+#     def __repr__(self):
+#         s  = "class {} in {}\n".format(
+#             self.__class__.__name__, self.__class__.__module__)
+#         # s += "at {}\n".format(hex(id(self)))
+#         # s += ".label \t\t = {}\n".format(self.label)
+#         s += ".position \t = [{:.2f}, {:.2f}, {:.2f}] m\n".format(*self.position)
+#         s += ".p \t\t\t = [{:.2f}, {:.2f}, {:.2f}, {:.2f}]".format(*self.p)
+#         return s
 
 
 class Solid:

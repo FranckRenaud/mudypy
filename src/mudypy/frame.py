@@ -6,19 +6,25 @@ Created on Sat Sep 13 22:00:20 2025
 """
 
 from abc import ABC, abstractmethod
+from .visualisation import Repere
 
 
 class Frame(ABC):
     """Class for frames."""
 
-    def __init__(self, label="frame", position=[], orientation=[]):
+    def __init__(self, label="frame", position=[]):
         self.label = label
-        self.position = position
-        self.orientation = orientation
+        self.position = []
+        self.visu = Repere(label=label)
 
     @abstractmethod
     def copy(self):
         """Abstract method : create a deep copy of the instance."""
+        pass
+
+    @abstractmethod
+    def visualize(self):
+        """Abstract method : Visualize the frame."""
         pass
 
     def __repr__(self):
