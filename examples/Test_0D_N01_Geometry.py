@@ -73,6 +73,8 @@ faces_4 = md.array2seq( np.array([[12, 13, 17, 16], [14, 15, 19, 18]]) )
 # Faces
 faces = np.concatenate( (faces_3, faces_4) )
 
+
+
 mesh = pv.PolyData(var_inp=points, verts=verts, lines=lines, faces=faces)
 mesh.plot()
 

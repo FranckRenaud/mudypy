@@ -7,8 +7,9 @@ Created on Sat Sep 13 22:01:46 2025
 
 import numpy as np
 
-from .utils2D import zer2
 from ..frame import Frame as _Frame
+# from ..visualisation.visual_frame import VisualFrame
+from .utils2D import zer2
 
 
 class Frame(_Frame):
@@ -17,6 +18,7 @@ class Frame(_Frame):
         self.label = label
         self.position = P
         self.theta = theta
+        # self.visu = VisualFrame()
 
     def copy(self):
         label   = self.label

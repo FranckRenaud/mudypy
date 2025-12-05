@@ -6,7 +6,7 @@ Created on Sat Sep 13 22:00:20 2025
 """
 
 from abc import ABC, abstractmethod
-from .visualisation import Repere
+from .visualisation.visual_frame import VisualFrame
 
 
 class Frame(ABC):
@@ -15,7 +15,7 @@ class Frame(ABC):
     def __init__(self, label="frame", position=[]):
         self.label = label
         self.position = []
-        self.visu = Repere(label=label)
+        self.visu = VisualFrame()
 
     @abstractmethod
     def copy(self):
