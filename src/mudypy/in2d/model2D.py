@@ -20,6 +20,7 @@ zer2 = np.zeros(2)
 zer3 = np.zeros(3)
 Id2 = np.eye(2)
 V_1_0 = np.array([1., 0.])
+fts = 16
 
 
 class Model(_Model):
@@ -27,10 +28,10 @@ class Model(_Model):
         super().__init__()
         self.kind = "2D Model"
 
-    def add_solid(self, tag_S="solid", label="solid", m=1.0, iy=0.01, G_t0=zer2, Xs=V_1_0):
+    def add_solid(self, tag_S="solid", G_t0=zer2, Xs=V_1_0, **kwargs):
         theta = np.arctan2(-Xs[1], Xs[0])
-        q_t0 = np.append( G_t0, theta )
-        self.solids[tag_S] = Solid(label=label, m=m, iy=iy, q_t0=q_t0)
+        q_t0 = np.append(G_t0, theta)
+        self.solids[tag_S] = Solid(q_t0=q_t0, **kwargs)
         # Updating the built status of the model
         self.is_built = False
 
@@ -43,7 +44,8 @@ class Model(_Model):
         self.is_built = False
 
     def add_frame(self, tag_S="solid", tag_F="frame", label="frame", P_t0=zer2, Xs=V_1_0):
-        self.solids[tag_S].add_frame(tag_F=tag_F, label=label, P_t0=P_t0, Xs=Xs)
+        self.solids[tag_S].add_frame(
+            tag_F=tag_F, label=label, P_t0=P_t0, Xs=Xs)
 
     def _odefun(self, t, y):
         mat = self._matrices.copy()
@@ -98,6 +100,32 @@ class Model(_Model):
 
     def _result_container(self):
         return Result()
+
+    def _figure(self, ax):
+        ax.xaxis.label.set_fontsize(fts)
+        ax.yaxis.label.set_fontsize(fts)
+        ax.title.set_fontsize(fts)
+        ax.xaxis.set_tick_params(labelsize=fts - 2)
+        ax.yaxis.set_tick_params(labelsize=fts - 2)
+
+    def figure_animation(self, fig_title='Aperçu', title=''):
+        fig = plt.figure(num=fig_title)
+        ax = fig.subplots()
+        ax.set_xlabel('X [m]')
+        ax.set_ylabel('Z [m]')
+        ax.set_title(title)
+        self._figure(ax)
+        ax.set_aspect('auto', adjustable='box')
+        return fig, ax
+
+    def draw_t0(self):
+        # PLotting the solids
+        fig, ax = self.figure_animation()
+        ax.grid()
+        for s in self.solids.values():
+            s.draw_t0(ax)
+        ax.legend()
+        return fig, ax
 
 
 class Geometry:

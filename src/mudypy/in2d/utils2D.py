@@ -73,8 +73,32 @@ def virtual_power(Fext=zer2, Mext=0, q=zer3, GP_Rs=zer2):
     B = T_v.T @ Fext + np.array([0, 0, Mext])
     return B
 
+def deflection(q_a, dq_a, GP_a, q_b, dq_b, GP_b): #Deflection entre deux points de liaison de deux solides
+    # Relative displacement
+    AB = position(q_b, GP_b) - position(q_a, GP_a)
+    # Relative velocity
+    d_AB = velocity(q_b, dq_b, GP_b) - velocity(q_a, dq_a, GP_a)
+    return AB, d_AB
 
-def inspect(MyClass):
+def load_direction(AB, d_AB): #Direction d'un effort entre deux points de liaison de deux solides
+    # Direction of the force
+    Long_AB = np.linalg.norm(AB)
+    # Normal behaviour of non-null spring length
+    if Long_AB != 0:
+        u = AB / Long_AB
+    # Strange behaviour where A and B are coincident
+    else:
+        d_Long_AB = np.linalg.norm(d_AB)
+        # If the velocity is non-null
+        if d_Long_AB != 0:
+            u = np.array([d_AB[1], - d_AB[0]]) / d_Long_AB
+        # Most improbable case
+        else:
+            u = np.random.rand(2)
+            u = u / np.linalg.norm(u)
+    return u
+
+def inspect(MyClass): 
     method_list = []
     prop_list = []
     # attribute is a string representing the attribute name
@@ -96,3 +120,5 @@ def inspect(MyClass):
     print("\nProperty list :")
     for s in prop_list:
         print("- {}".format(s))
+
+

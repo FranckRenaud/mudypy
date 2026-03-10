@@ -9,12 +9,22 @@ import numpy as np
 import matplotlib.pyplot as plt
 from ..result import Result as _Result
 from .utils2D import rotation, position, velocity, acceleration
+import matplotlib.animation as ani
+# from ..model import Model
+
+
+class Plot_mpl:
+    def __init__(self):
+        pass
 
 
 class Result(_Result):
     def __init__(self):
         super().__init__()
         self.kind = "2D Result"
+
+        # Plotting pointers
+        self._plt = Plot_mpl()
 
     def figure_0_trajectory(self, fig_title='Trajectory', title=''):
         fig = plt.figure(num=fig_title)
@@ -36,8 +46,8 @@ class Result(_Result):
         return p
 
     def velocity_R0(self, tag_S, tag_F):
-        s  = self.solids[tag_S]  # Solid tag_G
-        q  = self.q[tag_S]       # Solid tag_G position
+        s = self.solids[tag_S]  # Solid tag_G
+        q = self.q[tag_S]       # Solid tag_G position
         dq = self.dq[tag_S]      # Solid tag_G velocity
         GP_Rs = s.frames[tag_F].position  # Frame tag_F position in solid
         v = np.zeros((2, self.n_t))
@@ -46,9 +56,9 @@ class Result(_Result):
         return v
 
     def acceleration_R0(self, tag_S, tag_F):
-        s   = self.solids[tag_S]  # Solid tag_G
-        q   = self.q[tag_S]       # Solid tag_G position
-        dq  = self.dq[tag_S]      # Solid tag_G velocity
+        s = self.solids[tag_S]  # Solid tag_G
+        q = self.q[tag_S]       # Solid tag_G position
+        dq = self.dq[tag_S]      # Solid tag_G velocity
         d2q = self.d2q[tag_S]     # Solid tag_G acceleration
         GP_Rs = s.frames[tag_F].position  # Frame tag_F position in solid
         a = np.zeros((2, self.n_t))
@@ -91,10 +101,11 @@ class Result(_Result):
                 tagF = tag_F[inds][indf]
                 lab_F = s.frames[tagF].label  # Current frame label
                 # legend
-                texte = "{} : {} $\\in$ {} for {} ".format(self.label, lab_F, lab_S, kind)
-                legende.append( texte )
+                texte = "{} : {} $\\in$ {} for {} ".format(
+                    self.label, lab_F, lab_S, kind)
+                legende.append(texte)
                 # Curve to be plotted
-                data.append( self.position_R0(tagS, tagF) )
+                data.append(self.position_R0(tagS, tagF))
 
         # Projection on another base if required
         if b_tag_S == "gal":
@@ -138,9 +149,9 @@ class Result(_Result):
                 lab_F = s.frames[tagF].label  # Current frame label
                 # legend
                 texte = "{} : {} $\\in$ {}".format(self.label, lab_F, lab_S)
-                legende.append( texte )
+                legende.append(texte)
                 # Curve to be plotted
-                data.append( self.position_R0(tagS, tagF) )
+                data.append(self.position_R0(tagS, tagF))
 
         # Plot of each curve
         for ind in range(len(data)):
@@ -150,3 +161,72 @@ class Result(_Result):
         # Legend
         if legend != "off":
             ax.legend(fontsize=self.fts-4)
+
+    def figure_animation(self, fig_title='Animation', title='', figsize=(16, 9)):
+        fig = plt.figure(num=fig_title, figsize=figsize)
+        ax = fig.subplots()
+        ax.set_xlabel('X [m]')
+        ax.set_ylabel('Z [m]')
+        ax.set_title(title)
+        self._figure(ax)
+        ax.set_aspect('equal', adjustable='box')
+        return fig, ax
+
+    def draw_t0(self):
+        # PLotting the solids
+        fig, ax = self.figure_animation()
+        ax.grid()
+        for s in self.solids.values():
+            s.draw_t0(ax)
+        ax.legend()
+        return fig, ax
+
+    def animate(self):
+        # Calcul des limites de la figure
+        Nt = len(self.t)
+        x_min = 0
+        x_max = 0
+        z_min = 0
+        z_max = 0
+        for key, s in self.solids.items():
+            q = self.q[key]
+            for f in s.frames.values():
+                GP = f.position
+                OP = np.zeros((2, Nt))
+                for ind in range(0, Nt):
+                    OP[:, ind] = position(q[:, ind], GP)
+                x_min = np.min([x_min, np.min(OP[0, :])])
+                x_max = np.max([x_max, np.max(OP[0, :])])
+                z_min = np.min([z_min, np.min(OP[1, :])])
+                z_max = np.max([z_max, np.max(OP[1, :])])
+
+        x_moy = (x_max + x_min) / 2
+        z_moy = (z_max + z_min) / 2
+        dx = (x_max - x_min) / 2
+        dz = (z_max - z_min) / 2
+        d = np.max([dx, dz]) * 1.1
+
+        # Création de la figure
+        fig, ax = self.draw_t0()
+        ax.axis('equal')
+        ax.set_xlim(left=x_moy-d, right=x_moy+d)
+        ax.set_ylim(bottom=z_moy-d, top=z_moy+d)
+
+        # Stockage des pointeurs
+        self._plt.ax = ax
+        tmax = np.mean(self.t[1:] - self.t[:-1])
+        tmax = str(np.int32(np.ceil(np.abs(np.log10(tmax)))))
+        self._plt.format_titre = "t = {:." + tmax + "f}s"
+        self._plt.titre = ax.set_title(self._plt.format_titre.format(0))
+
+        # Animation
+        anim = ani.FuncAnimation(fig=fig, func=self._animate_fct,
+                                 frames=len(self.t)-1, interval=10)
+        return anim
+
+    def _animate_fct(self, ind_t):
+        t = self.t[ind_t]
+        self._plt.titre.set_text(self._plt.format_titre.format(t))
+        for key, s in self.solids.items():
+            q = self.q[key][:, ind_t]
+            s.draw(self._plt.ax, q)

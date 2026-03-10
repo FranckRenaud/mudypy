@@ -7,13 +7,13 @@ Created on Mon Dec 18 15:29:14 2023
 
 import numpy as np
 
-from .utils2D import zer2, zer3, V_1_0, rotation
+from .utils2D import zer2, zer3, V_1_0, rotation, position
 from ..solid import Solid as _Solid
 from .frame2D import Frame
 
 
 class Solid(_Solid):
-    def __init__(self, label="solid", m=1.0, iy=0.01, q_t0=zer3):
+    def __init__(self, label="solid", m=1.0, iy=0.01, q_t0=zer3, color=[0, 0, 1], marker='+'):
         self.label = label
         self.m = m
         self.iy = iy
@@ -24,6 +24,9 @@ class Solid(_Solid):
         self.frames = {"G": Frame(label="G")}
         self.ind_q = [-np.inf]
         self.ind_dq = [-np.inf]
+        self.color = color
+        self.marker = marker
+        self._curv = []
 
     def mass(self):
         m = self.m
@@ -42,13 +45,40 @@ class Solid(_Solid):
         P_Rs = R.T @ (P_t0 - self.q_t0[0:2])
         theta = np.arctan2(-Xs[1], Xs[0]) - self.q_t0[2]
         self.frames[tag_F] = Frame(label=label, P=P_Rs, theta=theta)
-
+        return theta
+    
+    def draw_t0(self, ax):
+        Nb = len(self.frames)
+        G = self.q_t0[0:2]
+        P = np.zeros((2, 2*Nb))
+        ind = 0
+        for item, value in self.frames.items():
+            P[:, ind] = G
+            P[:, ind+1] = position(self.q_t0, value.position)
+            ind += 2
+        self._curv, = ax.plot(P[0], P[1], label=self.label,
+                             color=self.color, marker=self.marker,
+                             fillstyle='none', markersize=8)
+        
+    def draw(self, ax, q):
+        Nb = len(self.frames)
+        G = q[0:2]
+        P = np.zeros((2, 2*Nb))
+        ind = 0
+        for item, value in self.frames.items():
+            P[:, ind] = G
+            P[:, ind+1] = position(q, value.position)
+            ind += 2
+        self._curv.set_data(P[0], P[1])
+        
     def copy(self):
         label   = self.label
         m       = self.m
         iy      = self.iy
         q_t0    = np.copy(self.q_t0)
-        s = Solid(label=label, m=m, iy=iy, q_t0=q_t0)
+        color = self.color
+        marker = self.marker
+        s = Solid(label=label, m=m, iy=iy, q_t0=q_t0, color=color, marker=marker)
         for k, v in self.frames.items():
             s.frames[k] = v.copy()
         return s
