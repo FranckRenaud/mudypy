@@ -4,7 +4,6 @@ from .interactions2D.HingeJoint import HingeJoint_1sFix, HingeJoint_2s
 from .interactions2D.SpringDashpot import SpringDashpot_1sFix, SpringDashpot_2s
 from .interactions2D.RollerJoint import RollerJoint_1sFix
 from .interactions2D.ForceExt import ForceExterieure
-from .interactions2D.Chargeroulante import ChargeRoulante
 
 
 def interaction_factory(kind, **kwargs):
@@ -24,5 +23,3 @@ def interaction_factory(kind, **kwargs):
         return RollerJoint_1sFix(**kwargs)
     elif kind == "ForceExt":
         return ForceExterieure(**kwargs)
-    elif kind == "ChargeRoulante":
-        return ChargeRoulante(**kwargs)

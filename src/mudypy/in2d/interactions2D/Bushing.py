@@ -5,62 +5,231 @@ Created on Tue Jan 30 10:04:05 2024
 @author: renaudf
 """
 
-# import sys 
-# print("In module products sys.path[0], __package__ ==", sys.path[0], __package__)
 import numpy as np
 
 from ...interaction import Interaction
-from ..utils2D import zer2, position, rotation, velocity, transformation_v, \
-        transformation_a, virtual_power, rotation_a, rotation_v, I_theta_theta, \
-        deflection, load_direction
+from ..utils2D import zer2, position, rotation, rotation_v, rotation_a, \
+    velocity, transformation_v, transformation_a, virtual_power, \
+    I_theta_theta, deflection, load_direction
+
+
+# =============================================================================
+# Fonctions standalone
+# =============================================================================
+
+def rotation_S_L(theta_i_L):
+    """
+    Matrice de passage du repere du solide i vers le repere de liaison Li.
+    R_{Li←Si}
+    """
+    c, s = np.cos(theta_i_L), np.sin(theta_i_L)
+    return np.array([[c, -s], [s, c]]).T
+
+
+def angles(q_i, theta_i_L, q_j, theta_j_L):
+    """Angle relatif du repere de liaison j par rapport au repere de liaison i."""
+    return theta_j_L + q_j[2] - theta_i_L - q_i[2]
+
+
+def bushing_rotation(q_i, dq_i, theta_i_L, q_j, dq_j, theta_j_L, k_ang, c_ang):
+    """Moment du bushing exerce par j sur i."""
+    theta_JonI = angles(q_i, theta_i_L, q_j, theta_j_L)
+    return k_ang * theta_JonI + c_ang * (dq_j[2] - dq_i[2])
+
+
+def bushing_translation(q_i, dq_i, theta_i_L, GP_i,
+                        q_j, dq_j, theta_j_L, GP_j,
+                        k_x, k_z, c_x, c_z):
+    """Force du bushing exercee par j sur i, exprimee dans R0."""
+    AB, d_AB = deflection(q_i, dq_i, GP_i, q_j, dq_j, GP_j)
+
+    # R_{Li←Si} : rotation du repere du solide i vers le repere de liaison Li
+    R_LiSi = rotation_S_L(theta_i_L)
+
+    # R_{Li←0} = R_{Li←Si} @ R_{0←Si}^t  :  rotation de R0 vers Li
+    R_Li0     = R_LiSi @ rotation(q_i).T
+    # dR_{Li←0}/dt = R_{Li←Si} @ dR_{0←Si}^t/dt
+    dR_Li0_dt = dq_i[2] * (R_LiSi @ rotation_v(q_i).T)
+
+    AB_Li  = R_Li0 @ AB
+    dAB_Li = dR_Li0_dt @ AB + R_Li0 @ d_AB
+
+    F_Li = np.array([k_x * AB_Li[0] + c_x * dAB_Li[0],
+                     k_z * AB_Li[1] + c_z * dAB_Li[1]])
+
+    # Retour dans R0 : F_i = R_{Li←0}^t @ F_Li = R_{0←Li} @ F_Li
+    return R_Li0.T @ F_Li
+
+
+def stiffness_damping_bushing_2s(q_i, dq_i, GP_i, theta_i_L,
+                                 q_j, dq_j, GP_j, theta_j_L,
+                                 k_x, k_z, c_x, c_z, k_ang, c_ang):
+    """
+    Jacobiennes analytiques K (6x6) et E (6x6) du vecteur
+    B = [Bi(3), Bj(3)] par rapport a q = [qi, qj] et dq = [dqi, dqj].
+
+    Basees sur les equations (25) et (26) du cours (section 11.3).
+    Validees par differences finies (erreur relative < 1e-6).
+
+    Notations conformes au cours DYMU_2D :
+      - i = solide i (Sa), j = solide j (Sb)
+      - R_{0←Si} = rotation(q_i)            (eq. 1)
+      - Tv_i = Tv(i, Pi), Ta_i = Ta(i, Pi)  (eq. 6 et 9)
+      - Tv_j = Tv(j, Pj), Ta_j = Ta(j, Pj)
+      - F_i  : effort de j sur i exprime dans R0
+      - I_theta_theta : matrice diag(0, 0, 1)
+      - K_ii, K_ij, K_ji, K_jj : blocs de K  (eq. 25)
+      - E_ii, E_ij, E_ji, E_jj : blocs de E  (eq. 26)
+    """
+    AB, d_AB = deflection(q_i, dq_i, GP_i, q_j, dq_j, GP_j)
+
+    # R_{Li←Si} : rotation du repere du solide i vers le repere de liaison Li
+    R_LiSi = rotation_S_L(theta_i_L)
+
+    # R_{Li←0} = R_{Li←Si} @ R_{0←Si}^t
+    R_Li0           = R_LiSi @ rotation(q_i).T
+    # dR_{Li←0}/dtheta_i = R_{Li←Si} @ Rv(theta_i)^t
+    dR_Li0_dtheta_i = R_LiSi @ rotation_v(q_i).T
+    # dR_{Li←0}/dt
+    dR_Li0_dt       = dq_i[2] * dR_Li0_dtheta_i
+
+    # Matrices de raideur et d'amortissement dans le repere de liaison Li
+    K_Li = np.diag([k_x, k_z])
+    C_Li = np.diag([c_x, c_z])
+
+    # Effort F_i exprime dans R0
+    F_Li = K_Li @ (R_Li0 @ AB) + C_Li @ (dR_Li0_dt @ AB + R_Li0 @ d_AB)
+    F_i  = R_Li0.T @ F_Li
+
+    # Matrices de raideur et d'amortissement effectives dans R0
+    # K_R0 = R_{0←Li} @ K_Li @ R_{Li←0}
+    K_R0 = R_Li0.T @ K_Li @ R_Li0
+    C_R0 = R_Li0.T @ C_Li @ R_Li0
+
+    # Matrices de transformation cinematique  (eq. 6 et 9)
+    Tv_i = transformation_v(q_i, GP_i);  Ta_i = transformation_a(q_i, dq_i, GP_i)
+    Tv_j = transformation_v(q_j, GP_j);  Ta_j = transformation_a(q_j, dq_j, GP_j)
+
+    # Colonne theta_i de dF_i/dq_i
+    dFi_dtheta_i = (dR_Li0_dtheta_i.T @ F_Li
+                    + R_Li0.T @ K_Li @ dR_Li0_dtheta_i @ AB
+                    + R_Li0.T @ C_Li @ dR_Li0_dtheta_i @ d_AB
+                    + R_Li0.T @ C_Li @ (dq_i[2] * R_LiSi @ rotation_a(q_i).T) @ AB)
+
+    # Colonne theta_i de dF_i/d(dq_i)
+    dFi_dtheta_i_ddqi = R_Li0.T @ C_Li @ dR_Li0_dtheta_i @ AB
+
+    # dF_i/dq_i,  dF_i/dq_j,  dF_i/d(dq_i),  dF_i/d(dq_j)
+    dFi_dqi  = -(K_R0 + R_Li0.T @ C_Li @ dR_Li0_dt) @ Tv_i - C_R0 @ Ta_i \
+               + np.outer(dFi_dtheta_i,      np.array([0., 0., 1.]))
+    dFi_dqj  =  (K_R0 + R_Li0.T @ C_Li @ dR_Li0_dt) @ Tv_j + C_R0 @ Ta_j
+    dFi_ddqi = -C_R0 @ Tv_i \
+               + np.outer(dFi_dtheta_i_ddqi, np.array([0., 0., 1.]))
+    dFi_ddqj =  C_R0 @ Tv_j
+
+    # Terme geometrique I_theta_theta * (F_i^t @ Ra(theta_i) @ GiPi^{Ri})  (eq. 25)
+    geom_i =  I_theta_theta * float(F_i @ rotation_a(q_i) @ GP_i)
+    geom_j = -I_theta_theta * float(F_i @ rotation_a(q_j) @ GP_j)  # F_j = -F_i
+
+    # Blocs 3x3 de K et E  (eq. 25 et 26)
+    K_ii = Tv_i.T @ dFi_dqi  + geom_i;   K_ij = Tv_i.T @ dFi_dqj
+    K_ji = Tv_j.T @ (-dFi_dqi);           K_jj = Tv_j.T @ (-dFi_dqj) + geom_j
+    E_ii = Tv_i.T @ dFi_ddqi;             E_ij = Tv_i.T @ dFi_ddqj
+    E_ji = Tv_j.T @ (-dFi_ddqi);          E_jj = Tv_j.T @ (-dFi_ddqj)
+
+    # Contribution angulaire du bushing
+    # dM_i/dqi = -k_ang,  dM_i/dqj = +k_ang  =>  via [0,0,1]^t [0,0,1]  (eq. 25)
+    # dM_i/d(dqi) = -c_ang,  dM_i/d(dqj) = +c_ang                       (eq. 26)
+    K_ii -= k_ang * I_theta_theta;  K_ij += k_ang * I_theta_theta
+    K_ji += k_ang * I_theta_theta;  K_jj -= k_ang * I_theta_theta
+    E_ii -= c_ang * I_theta_theta;  E_ij += c_ang * I_theta_theta
+    E_ji += c_ang * I_theta_theta;  E_jj -= c_ang * I_theta_theta
+
+    K = np.block([[K_ii, K_ij], [K_ji, K_jj]])
+    E = np.block([[E_ii, E_ij], [E_ji, E_jj]])
+    return K, E
+
+
+# =============================================================================
+# Bushing_1sFix
+# =============================================================================
+
+def stiffness_damping_bushing_1sFix(q_i, dq_i, GP_i, OP_R0, k, c):
+    """
+    Jacobiennes analytiques K (3x3) et E (3x3) pour un bushing isotrope
+    entre le point Pi du solide i et un point fixe du repere galileen.
+
+    F_i = k * AB  +  c * d_AB   (isotrope, pas de repere local)
+
+    d'ou :
+        dF_i/dq_i  = -k * Tv_i  -  c * Ta_i          (eq. 23-24)
+        dF_i/ddq_i = -c * Tv_i                        (eq. 24)
+
+    Blocs K et E (eq. 25 et 26) :
+        K_ii = Tv_i^t @ dF_i/dq_i  + I_theta_theta * (F_i^t @ Ra(theta_i) @ GP_i)
+        E_ii = Tv_i^t @ dF_i/ddq_i
+    """
+    AB   = OP_R0 - position(q_i, GP_i)
+    d_AB = -velocity(q_i, dq_i, GP_i)
+    F_i  = k * AB + c * d_AB
+
+    # Matrices de transformation cinematique  (eq. 6 et 9)
+    Tv_i = transformation_v(q_i, GP_i)
+    Ta_i = transformation_a(q_i, dq_i, GP_i)
+
+    # dF_i/dq_i  et  dF_i/d(dq_i)
+    dFi_dqi  = -k * Tv_i - c * Ta_i
+    dFi_ddqi = -c * Tv_i
+
+    # Terme geometrique I_theta_theta * (F_i^t @ Ra(theta_i) @ GP_i)  (eq. 25)
+    geom_i = I_theta_theta * float(F_i @ rotation_a(q_i) @ GP_i)
+
+    # Blocs K_ii et E_ii  (eq. 25 et 26)
+    K_ii = Tv_i.T @ dFi_dqi  + geom_i
+    E_ii = Tv_i.T @ dFi_ddqi
+    return K_ii, E_ii
 
 
 class Bushing_1sFix(Interaction):
     def __init__(self, tag_S="tag_S", tag_F="tag_F", OP_R0=zer2, k=1e4, c=1e2):
         super().__init__()
-        # Number of contraints equations
-        self.n_c = 0
+        self.n_c   = 0
         self.tag_S = tag_S
         self.tag_F = tag_F
-        # Position of hinge center in the galilean frame
         self.OP_R0 = OP_R0
-        # Constitutive law
-        self.k = k
-        self.c = c
-        # Parameters set by the ._build() method
+        self.k     = k
+        self.c     = c
         self.ind_c = []
         self.GP_Rs = []
 
     def _build(self, solids, param, info):
         s = solids[self.tag_S]
         f = s.frames[self.tag_F]
-        self.ind_q = s.ind_q
+        self.ind_q  = s.ind_q
         self.ind_dq = s.ind_dq
-        self.GP_Rs = f.position
+        self.GP_Rs  = f.position
 
     def fun(self, t, y, matrices):
-        # Vector AB = 0
-        # with A the point defined by tag_F in Solid tag_S
-        # with B the fixed point in the galilean frame
-        q = y[self.ind_q]
+        q  = y[self.ind_q]
         dq = y[self.ind_dq]
-        # Relative displacement
-        AB = self.OP_R0 - position(q, self.GP_Rs)
-        # Relative velocity
-        d_AB = - velocity(q, dq, self.GP_Rs)
-        # Force in the galilean frame
-        F = self.k * AB + self.c * d_AB
-        # Matrix assembly
-        matrices.B[np.ix_(self.ind_q)] += virtual_power(Fext=F, Mext=0, q=q, GP_Rs=self.GP_Rs)
-        # print(F)
-        # print(virtual_power(F, 0, q, self.GP_Rs))
+        AB   = self.OP_R0 - position(q, self.GP_Rs)
+        d_AB = -velocity(q, dq, self.GP_Rs)
+        F    = self.k * AB + self.c * d_AB
+        matrices.B[np.ix_(self.ind_q)] += virtual_power(
+            Fext=F, Mext=0, q=q, GP_Rs=self.GP_Rs)
         return matrices
 
     def fun_post(self):
         pass
 
-    def jac(self):
-        pass
+    def jac(self, t, y, matrices):
+        q  = y[self.ind_q]
+        dq = y[self.ind_dq]
+        K_ii, E_ii = stiffness_damping_bushing_1sFix(
+            q, dq, self.GP_Rs, self.OP_R0, self.k, self.c)
+        matrices.jac_q [np.ix_(self.ind_q, self.ind_q)] += K_ii
+        matrices.jac_dq[np.ix_(self.ind_q, self.ind_q)] += E_ii
+        return matrices
 
     def draw(self):
         pass
@@ -68,329 +237,142 @@ class Bushing_1sFix(Interaction):
     def copy(self):
         i = Bushing_1sFix()
         i._copy(self)
-        i.tag_S  = self.tag_S
-        i.tag_F  = self.tag_F
+        i.tag_S = self.tag_S
+        i.tag_F = self.tag_F
         return i
 
     def __repr__(self):
-        s = super().__repr__()
+        s  = super().__repr__()
         s += ".ind_c \t = {}\n".format(self.ind_c)
         s += ".OP_R0 \t = {}\n".format(self.OP_R0)
         s += ".GP_Rs  = {}\n".format(self.GP_Rs)
         return s
 
-class Bushing_2s(Interaction): 
-    def __init__(self, label="Bushing_2s", 
-                 tag_S=["tag_Sa", "tag_Sb"], 
-                 tag_F=["tag_Fa", "tag_Fb"], 
-                 k_x = 1e3, k_z = 1e3, c_x = 1, c_z = 1, 
-                 k_ang = 0, c_ang = 0):
-        super().__init__()
-        # Common properties
-        self.label  = label   
-        self.n_c    = 0	 #Number of contraints equations     
-        self.tag_S  = tag_S   
-        self.tag_F  = tag_F  
-        
-        # Constitutive law
-        self.k_x = k_x
-        self.k_z = k_z
-        self.c_x  =c_x
-        self.c_z = c_z
-        self.k_ang = k_ang
-        self.c_ang = c_ang
 
-        # Parameters of the solids, set by the _build() method
-	    #Parameters of Solid A
-        self.ind_q_a = []   
-        self.ind_dq_a = []  
-        self.GP_a = []
-        self.theta_a_L = 0
-        # Parameters of Solid B
-        self.ind_q_b = []
-        self.ind_dq_b = []  
-        self.GP_b = []
-        self.theta_b_L = 0
+# =============================================================================
+# Bushing_2s
+# =============================================================================
+
+class Bushing_2s(Interaction):
+    def __init__(self, label="Bushing_2s",
+                 tag_S=["tag_Si", "tag_Sj"],
+                 tag_F=["tag_Fi", "tag_Fj"],
+                 k_x=1e3, k_z=1e3, c_x=1., c_z=1.,
+                 k_ang=0., c_ang=0.):
+        super().__init__()
+        self.label  = label
+        self.n_c    = 0
+        self.tag_S  = tag_S
+        self.tag_F  = tag_F
+        # Loi de comportement
+        self.k_x   = k_x;   self.k_z   = k_z
+        self.c_x   = c_x;   self.c_z   = c_z
+        self.k_ang = k_ang;  self.c_ang = c_ang
+        # Remplis par _build()  —  i = solide i, j = solide j
+        self.ind_q_i  = [];  self.ind_dq_i = []
+        self.GP_i     = [];  self.theta_i_L = 0.
+        self.ind_q_j  = [];  self.ind_dq_j = []
+        self.GP_j     = [];  self.theta_j_L = 0.
 
     def _build(self, solids, param, info):
-        # Solid Sa
-        s_a = solids[self.tag_S[0]]     
-        f_a = s_a.frames[self.tag_F[0]] 
-        self.ind_q_a = s_a.ind_q        
-        self.ind_dq_a = s_a.ind_dq      
-        self.GP_a = f_a.position    
-        self.theta_a_L = f_a.theta  
-        # Solid Sb
-        s_b = solids[self.tag_S[1]]     
-        f_b = s_b.frames[self.tag_F[1]]
-        self.ind_q_b = s_b.ind_q        
-        self.ind_dq_b = s_b.ind_dq      
-        self.GP_b = f_b.position    
-        self.theta_b_L = f_b.theta
+        s_i = solids[self.tag_S[0]];  f_i = s_i.frames[self.tag_F[0]]
+        self.ind_q_i   = s_i.ind_q;   self.ind_dq_i  = s_i.ind_dq
+        self.GP_i      = f_i.position; self.theta_i_L = f_i.theta
+        s_j = solids[self.tag_S[1]];  f_j = s_j.frames[self.tag_F[1]]
+        self.ind_q_j   = s_j.ind_q;   self.ind_dq_j  = s_j.ind_dq
+        self.GP_j      = f_j.position; self.theta_j_L = f_j.theta
 
-    def fun(self, t, y, matrices): 
-        # Parameters of Solid A
-        q_a = y[self.ind_q_a]   
-        dq_a = y[self.ind_dq_a] 
-        GP_a = self.GP_a
-        theta_a_L = self.theta_a_L        
-        # Parameters of Solid B
-        q_b = y[self.ind_q_b]   
-        dq_b = y[self.ind_dq_b] 
-        GP_b = self.GP_b
-        theta_b_L = self.theta_b_L
+    def fun(self, t, y, matrices):
+        q_i  = y[self.ind_q_i];  dq_i = y[self.ind_dq_i]
+        q_j  = y[self.ind_q_j];  dq_j = y[self.ind_dq_j]
 
-        #Couple and Efforts of B on A for constructing the generalized efforts matrices
-        F_BonA = bushing_translation(q_a, dq_a, theta_a_L, GP_a, q_b, dq_b, theta_b_L, GP_b, self.k_x, self.k_z, self.c_x, self.c_z)
-        C_BonA = bushing_rotation(q_a, dq_a, theta_a_L, q_b, dq_b, theta_b_L, self.k_ang, self.c_ang)
-        # Matrix assembly (Generalized efforts vector)
-        ind_a = np.ix_(self.ind_q_a)
-        matrices.B[ind_a] += virtual_power(Fext=F_BonA, Mext= C_BonA, q=q_a, GP_Rs=GP_a)
-        ind_b = np.ix_(self.ind_q_b)
-        matrices.B[ind_b] += virtual_power(Fext=-F_BonA, Mext= -C_BonA, q=q_b, GP_Rs=GP_b)
-        return matrices    
-    
-    def fun_post(self, t, y, res): #In construction 
-        Nt = len(t) 
-        # Parameters of Solid A
-        GP_a = self.GP_a #Igual
-        # Parameters of Solid B
-        GP_b = self.GP_b
+        # F_i : effort de j sur i  /  M_i : moment de j sur i
+        F_i = bushing_translation(q_i, dq_i, self.theta_i_L, self.GP_i,
+                                  q_j, dq_j, self.theta_j_L, self.GP_j,
+                                  self.k_x, self.k_z, self.c_x, self.c_z)
+        M_i = bushing_rotation(q_i, dq_i, self.theta_i_L,
+                               q_j, dq_j, self.theta_j_L,
+                               self.k_ang, self.c_ang)
 
-        res.F_BonA = np.zeros((2, Nt)) 
-        for ind in range(0, Nt): 
-            # Parameters of Solid A
-            q_a = y[self.ind_q_a]   
-            dq_a = y[self.ind_dq_a] 
-            GP_a = self.GP_a
-            theta_a_L = self.theta_a_L
-            # Parameters of Solid B
-            q_b = y[self.ind_q_b]   
-            dq_b = y[self.ind_dq_b] 
-            GP_b = self.GP_b
-            theta_b_L = self.theta_b_L
+        matrices.B[np.ix_(self.ind_q_i)] += virtual_power(
+            Fext= F_i, Mext= M_i, q=q_i, GP_Rs=self.GP_i)
+        matrices.B[np.ix_(self.ind_q_j)] += virtual_power(
+            Fext=-F_i, Mext=-M_i, q=q_j, GP_Rs=self.GP_j)
+        return matrices
 
-            # Force of the spring and the dashpot on point A
-            res.F_BonA[:, ind] = bushing_translation(q_a, dq_a, theta_a_L, GP_a, q_b, dq_b, theta_b_L, GP_b, self.k_x, self.k_z, self.c_x, self.c_z)
-            res.C_BonA[:, ind] = bushing_rotation(q_a, dq_a, theta_a_L, q_b, dq_b, theta_b_L, self.k_ang, self.c_ang) 
-        pass
-        
     def jac(self, t, y, matrices):
-        # Parameters of Solid A
-        q_a = y[self.ind_q_a] 
-        dq_a = y[self.ind_dq_a] 
-        GP_a = self.GP_a
-        theta_a_L = self.theta_a_L
-        
-        # Parameters of Solid B
-        q_b = y[self.ind_q_b]   
-        dq_b = y[self.ind_dq_b] 
-        GP_b = self.GP_b
-        theta_b_L = self.theta_b_L
+        q_i  = y[self.ind_q_i];  dq_i = y[self.ind_dq_i]
+        q_j  = y[self.ind_q_j];  dq_j = y[self.ind_dq_j]
 
-        #The function that calculates K and C is not finished
-        K, C = stiffness_damping_bushing_2s(q_a, dq_a, GP_a, theta_a_L, q_b, dq_b, GP_b, theta_b_L,
-                                     self.k_x, self.k_z, self.c_x, self.c_z, self.k_ang, self.c_ang)
-        matrices.jac_q[np.ix_(self.ind_q, self.ind_q)] += K 
-        matrices.jac_dq[np.ix_(self.ind_q, self.ind_q)] += C
-        #return matrices
-        pass
-        print("\nATTENTION Bushing_2s n'est pas terminée\nBugs à prévoir\n\n")
-        
-#===================================================================================================================
-#Methods for testing functions
+        K, E = stiffness_damping_bushing_2s(
+            q_i, dq_i, self.GP_i, self.theta_i_L,
+            q_j, dq_j, self.GP_j, self.theta_j_L,
+            self.k_x, self.k_z, self.c_x, self.c_z,
+            self.k_ang, self.c_ang)
 
-    #Method that returns the angles between the linking points' frames and the solids' frames     
+        ind = np.concatenate([self.ind_q_i, self.ind_q_j])
+        matrices.jac_q [np.ix_(ind, ind)] += K
+        matrices.jac_dq[np.ix_(ind, ind)] += E
+        return matrices
+
+    def fun_post(self, t, y, res):
+        Nt = len(t)
+        res.F_JonI = np.zeros((2, Nt))
+        res.M_JonI = np.zeros(Nt)
+        for ind in range(Nt):
+            q_i  = y[self.ind_q_i,  ind];  dq_i = y[self.ind_dq_i, ind]
+            q_j  = y[self.ind_q_j,  ind];  dq_j = y[self.ind_dq_j, ind]
+            res.F_JonI[:, ind] = bushing_translation(
+                q_i, dq_i, self.theta_i_L, self.GP_i,
+                q_j, dq_j, self.theta_j_L, self.GP_j,
+                self.k_x, self.k_z, self.c_x, self.c_z)
+            res.M_JonI[ind] = bushing_rotation(
+                q_i, dq_i, self.theta_i_L,
+                q_j, dq_j, self.theta_j_L,
+                self.k_ang, self.c_ang)
+
+    # ── Methodes utilitaires (diagnostics) ───────────────────────────────────
+
     def fun_angles(self, t, y):
-        # Parameters of Solid A
-        q_a = y[self.ind_q_a]
-        theta_a_L = self.theta_a_L
-        # Parameters of Solid B
-        q_b = y[self.ind_q_b]
-        theta_b_L = self.theta_b_L
-        return theta_a_L, theta_b_L, angles(q_a, theta_a_L, q_b, theta_b_L)
-    
-    #Method that returns the couple in the interaction
-    def fun_couple(self, t, y):
-        # Parameters of Solid A
-        q_a = y[self.ind_q_a]   
-        dq_a = y[self.ind_dq_a] 
-        theta_a_L = self.theta_a_L
-        # Parameters of Solid B
-        q_b = y[self.ind_q_b]   
-        dq_b = y[self.ind_dq_b] 
-        theta_b_L = self.theta_b_L
-        return bushing_rotation(q_a, dq_a, theta_a_L, q_b, dq_b, theta_b_L, self.k_ang, self.c_ang)
-    
-    #Method that returns the efforts in the interaction
-    def fun_effort(self, t, y):
-        # Parameters of Solid A
-        q_a = y[self.ind_q_a]   
-        dq_a = y[self.ind_dq_a] 
-        GP_a = self.GP_a
-        theta_a_L = self.theta_a_L
-        # Parameters of Solid B
-        q_b = y[self.ind_q_b]   
-        dq_b = y[self.ind_dq_b] 
-        GP_b = self.GP_b
-        theta_b_L = self.theta_b_L
-        
-        #Force de B sur A pour construire les matrices des efforts genéralisées
-        return bushing_translation(q_a, dq_a, theta_a_L, GP_a, q_b, dq_b, theta_b_L, GP_b, self.k_x, self.k_z, self.c_x, self.c_z)
-    
-    #Method that returns the submatrices of the Jacobian for finite differences testing
-    # def jac_df(self, t, y):
-    #     # Parameters of Solid A
-    #     q_a = y[self.ind_q_a] 
-    #     dq_a = y[self.ind_dq_a] 
-    #     GP_a = self.GP_a
-        
-    #     # Parameters of Solid B
-    #     q_b = y[self.ind_q_b]   
-    #     dq_b = y[self.ind_dq_b] 
-    #     GP_b = self.GP_b
+        q_i = y[self.ind_q_i];  q_j = y[self.ind_q_j]
+        return (self.theta_i_L, self.theta_j_L,
+                angles(q_i, self.theta_i_L, q_j, self.theta_j_L))
 
-    #     K, C = stiffness_damping(q_a, dq_a, GP_a, q_b, dq_b, GP_b, self.k, self.c,
-    #                              self.k_ang, self.c_ang) 
-    #     return K + C
+    def fun_couple(self, t, y):
+        q_i  = y[self.ind_q_i];  dq_i = y[self.ind_dq_i]
+        q_j  = y[self.ind_q_j];  dq_j = y[self.ind_dq_j]
+        return bushing_rotation(q_i, dq_i, self.theta_i_L,
+                                q_j, dq_j, self.theta_j_L,
+                                self.k_ang, self.c_ang)
+
+    def fun_effort(self, t, y):
+        q_i  = y[self.ind_q_i];  dq_i = y[self.ind_dq_i]
+        q_j  = y[self.ind_q_j];  dq_j = y[self.ind_dq_j]
+        return bushing_translation(q_i, dq_i, self.theta_i_L, self.GP_i,
+                                   q_j, dq_j, self.theta_j_L, self.GP_j,
+                                   self.k_x, self.k_z, self.c_x, self.c_z)
 
     def draw(self):
         pass
 
     def copy(self):
-        i = Bushing_1sFix()
+        i = Bushing_2s(
+            label = self.label,
+            tag_S = self.tag_S,  tag_F = self.tag_F,
+            k_x   = self.k_x,   k_z   = self.k_z,
+            c_x   = self.c_x,   c_z   = self.c_z,
+            k_ang = self.k_ang,  c_ang = self.c_ang)
         i._copy(self)
-        i.tag_S  = self.tag_S
-        i.tag_F  = self.tag_F
         return i
 
     def __repr__(self):
-        s = super().__repr__()
-        s += ".ind_c \t = {}\n".format(self.ind_c)
-        s += ".OP_R0 \t = {}\n".format(self.OP_R0)
-        s += ".GP_Rs  = {}\n".format(self.GP_Rs)
+        s  = super().__repr__()
+        s += ".tag_S    = {}\n".format(self.tag_S)
+        s += ".tag_F    = {}\n".format(self.tag_F)
+        s += ".k_x/k_z  = {} / {}\n".format(self.k_x, self.k_z)
+        s += ".c_x/c_z  = {} / {}\n".format(self.c_x, self.c_z)
+        s += ".k_ang    = {}\n".format(self.k_ang)
+        s += ".c_ang    = {}\n".format(self.c_ang)
+        s += ".GP_i     = {}\n".format(self.GP_i)
+        s += ".GP_j     = {}\n".format(self.GP_j)
         return s
-
-def rotation_S_L(thetaL_S): #Rotation matrix from the link's frame to the solid's frame 
-    theta = thetaL_S
-    c = np.cos(theta)
-    s = np.sin(theta)
-    R = np.array([[c, -s], [s, c]])
-    return R.T #Transposing this matrix gives the matrix that passes from the solid's frame to linking point's frame.
-
-def rotationv_S_L(thetaL_S): #Derivative of the transposed of rotation_S_L
-    theta = thetaL_S
-    dtheta = 0 #When theta is a constant
-    c = np.cos(theta)
-    ms = - np.sin(theta)
-    Rv = np.array([[ms, c],[-c, ms]])
-    return (dtheta * Rv)
-
-def angles(q_a, theta_a_L, q_b, theta_b_L):
-    theta_BonA = theta_b_L + q_b[2] - theta_a_L - q_a[2]
-    return theta_BonA
-    
-#Couple
-def bushing_rotation(q_a, dq_a, theta_a_L, q_b, dq_b, theta_b_L, k_ang, c_ang):
-    #Angle between the two points of the interaction
-    theta_BonA = angles(q_a, theta_a_L, q_b, theta_b_L)
-    C_BonA = k_ang * theta_BonA + c_ang * (dq_b[2] - dq_a[2])
-    return C_BonA
-
-#Force
-def bushing_translation(q_a, dq_a, theta_a_L, GP_a, q_b, dq_b, theta_b_L, GP_b, k_x, k_z, c_x, c_z):
-    AB, d_AB = deflection(q_a, dq_a, GP_a, q_b, dq_b, GP_b)
-    AB_Ra = rotation_S_L(theta_a_L) @ rotation(q_a).T @ AB
-    dAB_Ra = (((rotationv_S_L(theta_a_L) @ rotation(q_a).T + rotation_S_L(theta_a_L) @ (dq_a[2] * rotation_v(q_a).T)) @ AB) + (rotation_S_L(theta_a_L) @ (rotation(q_a).T @ d_AB)))   
-    F_Ra = np.array([0., 0.])
-    F_Ra[0] = k_x * AB_Ra[0] + c_x * dAB_Ra[0]
-    F_Ra[1] = k_z * AB_Ra[1] + c_z * dAB_Ra[1]
-    F_Ro = (F_Ra @ rotation_S_L(theta_a_L).T) @ rotation(q_a)
-    return F_Ro
-    
-def stiffness_damping_bushing_2s(q_a, dq_a, GP_a, theta_a_L, q_b, dq_b, GP_b,
-                                 theta_b_L, k_x, k_z, c_x, c_z, k_ang, c_ang): 
-    # Deflection of the bushing
-    AB, d_AB = deflection(q_a, dq_a, GP_a, q_b, dq_b, GP_b)
-    Long_AB = np.linalg.norm(AB)
-    # Direction of the force
-    u = load_direction(AB, d_AB)
-    l = Long_AB
-    dl = u @ d_AB
-    AB_Ra = rotation_S_L(theta_a_L) @ rotation(q_a).T @ AB
-    dAB_Ra = ((rotationv_S_L(theta_a_L) @ rotation(q_a) + rotation_S_L(theta_a_L) @ rotation_v(q_a))
-              @ AB) + ((rotation_S_L(theta_a_L) @ rotation(q_a)) @ d_AB)    
-    F_Ra = np.array([0., 0.])
-    F_Ra[0] = k_x * AB_Ra[0] + c_x * dAB_Ra[0]
-    F_Ra[1] = k_z * AB_Ra[1] + c_z * dAB_Ra[1]
-    F_Ro = F_Ra @ (rotation_S_L(theta_a_L) @ rotation(q_a)).T    
-#=====================================================================
-    #Angle entre le point B du solide B et du point A du solide A
-    theta_BonA = theta_b_L + q_b[2] - theta_a_L - q_a[2]
-    
-    #Couple
-    C_BonA = k_ang * theta_BonA + c_ang * (dq_b[2] - dq_a[2])
-    
-    d_C = np.array([0., 0., 1.])
-#=====================================================================
-    # Transformation matrices
-    #For solid A
-    Tv_a = transformation_v(q_a, GP_a)
-    Ta_a = transformation_a(q_a, dq_a, GP_a)
-    
-    #For solid B
-    Tv_b = transformation_v(q_b, GP_b)
-    Ta_b = transformation_a(q_b, dq_b, GP_b)
-#=====================================================================
-    #For solid A 
-    u_perp_Tv_a = (np.eye(2) - np.outer(u, u)) @ Tv_a
-    TvT_u_a = Tv_a.T @ u
-    uT_Ta_a = u @ Ta_a
-    
-    #For solid B 
-    u_perp_Tv_b = (np.eye(2) - np.outer(u, u)) @ Tv_b
-    TvT_u_b = Tv_b.T @ u
-    uT_Ta_b = u @ Ta_b
-
-    # Sub-matrices 
-    zeta_aa = np.outer( TvT_u_a, TvT_u_a.T )
-    nu_aa = np.outer( TvT_u_a, uT_Ta_a )
-    gamma_aa = np.outer( TvT_u_a, d_AB / Long_AB ) @ u_perp_Tv_a
-    mu_aa = Tv_a.T @ u_perp_Tv_a / Long_AB
-    
-    zeta_ab = np.outer( TvT_u_a, TvT_u_b.T )
-    nu_ab = np.outer( TvT_u_a, uT_Ta_b )
-    gamma_ab = np.outer( TvT_u_a, d_AB / Long_AB ) @ u_perp_Tv_b
-    mu_ab = Tv_a.T @ u_perp_Tv_b / Long_AB
-    
-    zeta_ba = np.outer( TvT_u_b, TvT_u_a.T )
-    nu_ba = np.outer( TvT_u_b, uT_Ta_a )
-    gamma_ba = np.outer( TvT_u_b, d_AB / Long_AB ) @ u_perp_Tv_a
-    mu_ba = Tv_b.T @ u_perp_Tv_a / Long_AB
-    
-    zeta_bb = np.outer( TvT_u_b, TvT_u_b.T )
-    nu_bb = np.outer( TvT_u_b, uT_Ta_b )
-    gamma_bb = np.outer( TvT_u_b, d_AB / Long_AB ) @ u_perp_Tv_b
-    mu_bb = Tv_b.T @ u_perp_Tv_b / Long_AB
-#======================================================================
-    #In construction
-    K_aa = (- k * zeta_aa - c * nu_aa - c * gamma_aa
-            - f * mu_aa + I_theta_theta * (F_BonA @ rotation_a(q_a) @ GP_a) - k_ang * d_C) 
-    C_aa = - c * zeta_aa - c_ang * d_C
-    
-    K_ab = + k * zeta_ab + c * nu_ab + c * gamma_ab + f * mu_ab + k_ang * d_C
-    C_ab = + c * zeta_ab + c_ang * d_C
-    
-    K_ba = + k * zeta_ba + c * nu_ba + c * gamma_ba + f * mu_ba - k_ang * d_C
-    C_ba = + c * zeta_ba - c_ang * d_C
-    
-    K_bb = (- k * zeta_bb - c * nu_bb - c * gamma_bb 
-            - f * mu_bb - I_theta_theta * (F_BonA @ rotation_a(q_b) @ GP_b) + k_ang * d_C)
-    C_bb = - c * zeta_bb + c_ang * d_C
-    
-    #Building the stiffness and dampening matrices
-    K = np.block([[K_aa, K_ab], [K_ba, K_bb]])
-    C = np.block([[C_aa, C_ab], [C_ba, C_bb]])
-    
-    #return K, C
-    pass

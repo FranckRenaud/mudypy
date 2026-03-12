@@ -98,6 +98,43 @@ class Model(_Model):
         contraintes = []
         return dy
 
+    def _newmark_residual(self, t, q, dq, d2q):
+        """
+        Residuel et jacobienne effective pour une iteration de Newton.
+
+        R     = A·d2q − B(q, dq)
+        K_eff = β̄·A − K(q, dq) − γ̄·E(q, dq)
+
+        β̄ et γ̄ sont stockes dans self._newmark_beta_bar / _gamma_bar
+        par newmark() avant la boucle temporelle.
+        """
+        mat    = self._matrices.copy()
+        n_q    = self.info.n_q
+        ind_q  = mat.ind_q
+        ind_dq = mat.ind_dq
+
+        # Etat courant dans le format attendu par les interactions
+        y = np.zeros(2 * n_q)
+        y[ind_q]  = q
+        y[ind_dq] = dq
+
+        # Assemblage de B, K = jac_q, E = jac_dq
+        for i in self.interactions.values():
+            mat = i.fun(t, y, mat)
+            mat = i.jac(t, y, mat)
+
+        A = mat.A         # matrice de masse
+        B = mat.B         # forces generalisees
+        K = mat.jac_q     # ∂B/∂q
+        E = mat.jac_dq    # ∂B/∂dq
+
+        beta_bar  = self._newmark_beta_bar
+        gamma_bar = self._newmark_gamma_bar
+
+        R     = A @ d2q - B
+        K_eff = beta_bar * A - K - gamma_bar * E
+        return R, K_eff
+
     def _result_container(self):
         return Result()
 

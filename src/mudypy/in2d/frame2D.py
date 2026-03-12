@@ -31,3 +31,6 @@ class Frame(_Frame):
         s += ".position \t = [{:.2f}, {:.2f}] m\n".format(*self.position)
         s += ".theta \t\t = {:.2f} rad".format(self.theta)
         return s
+
+    def visualize(self):
+        pass
