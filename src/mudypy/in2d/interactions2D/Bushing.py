@@ -118,11 +118,11 @@ def stiffness_damping_bushing_2s(q_i, dq_i, GP_i, theta_i_L,
 
     # Colonne theta_i de dF_i/d(dq_i)
     dFi_dtheta_i_ddqi = R_Li0.T @ C_Li @ dR_Li0_dtheta_i @ AB
-
+    
     # dF_i/dq_i,  dF_i/dq_j,  dF_i/d(dq_i),  dF_i/d(dq_j)
-    dFi_dqi  = -(K_R0 + R_Li0.T @ C_Li @ dR_Li0_dt) @ Tv_i - C_R0 @ Ta_i \
-               + np.outer(dFi_dtheta_i,      np.array([0., 0., 1.]))
-    dFi_dqj  =  (K_R0 + R_Li0.T @ C_Li @ dR_Li0_dt) @ Tv_j + C_R0 @ Ta_j
+    dFi_dqi  = -(K_R0 + R_Li0.T @ C_Li @ dR_Li0_dt) @ Tv_i - np.outer(C_R0 @ Ta_i[:, 2], np.array([0., 0., 1.])) \
+           + np.outer(dFi_dtheta_i,      np.array([0., 0., 1.]))
+    dFi_dqj  =  (K_R0 + R_Li0.T @ C_Li @ dR_Li0_dt) @ Tv_j + np.outer(C_R0 @ Ta_j[:, 2], np.array([0., 0., 1.]))
     dFi_ddqi = -C_R0 @ Tv_i \
                + np.outer(dFi_dtheta_i_ddqi, np.array([0., 0., 1.]))
     dFi_ddqj =  C_R0 @ Tv_j
@@ -178,7 +178,7 @@ def stiffness_damping_bushing_1sFix(q_i, dq_i, GP_i, OP_R0, k, c):
     Ta_i = transformation_a(q_i, dq_i, GP_i)
 
     # dF_i/dq_i  et  dF_i/d(dq_i)
-    dFi_dqi  = -k * Tv_i - c * Ta_i
+    dFi_dqi  = dFi_dqi  = -k * Tv_i - np.outer(c * Ta_i[:, 2], np.array([0., 0., 1.]))
     dFi_ddqi = -c * Tv_i
 
     # Terme geometrique I_theta_theta * (F_i^t @ Ra(theta_i) @ GP_i)  (eq. 25)
