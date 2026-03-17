@@ -100,39 +100,77 @@ class Model(_Model):
 
     def _newmark_residual(self, t, q, dq, d2q):
         """
-        Residuel et jacobienne effective pour une iteration de Newton.
+        Résidu et jacobienne effective pour une itération de Newton.
 
-        R     = A·d2q − B(q, dq)
-        K_eff = β̄·A − K(q, dq) − γ̄·E(q, dq)
+        Cas sans contrainte (n_c = 0) :
+            R     = A·d2q − B(q, dq)
+            K_eff = β̄·A − K(q,dq) − γ̄·E(q,dq)
 
-        β̄ et γ̄ sont stockes dans self._newmark_beta_bar / _gamma_bar
-        par newmark() avant la boucle temporelle.
+        Cas contraint (n_c > 0) — résidu étendu [n_q + n_c] :
+            R_ext = [ A·d2q + Cᵀ·λ − B   ]
+                    [ C·d2q − D           ]
+
+            K_eff_ext = [ β̄A − K − γ̄E + ∂(Cᵀλ)/∂q ,  Cᵀ ]
+                        [ C_q + β̄C − D_q − γ̄D_dq    ,  0  ]
+
+        β̄, γ̄ stockés dans self._newmark_beta_bar / _gamma_bar.
+        λ stocké dans self._newmark_lambda (mis à jour par newmark()).
         """
-        mat    = self._matrices.copy()
-        n_q    = self.info.n_q
-        ind_q  = mat.ind_q
+        mat = self._matrices.copy()
+        n_q = self.info.n_q
+        n_c = self.info.n_c
+        ind_q = mat.ind_q
         ind_dq = mat.ind_dq
 
-        # Etat courant dans le format attendu par les interactions
         y = np.zeros(2 * n_q)
-        y[ind_q]  = q
+        y[ind_q] = q
         y[ind_dq] = dq
 
-        # Assemblage de B, K = jac_q, E = jac_dq
+        # Passer lambda et d2q_k dans matrices pour les jac()
+        mat.lambda_c = self._newmark_lambda.copy()
+        mat.d2q_k = d2q.copy()
+
+        # Assemblage de B, C, D, K=jac_q, E=jac_dq, C_q, D_q, D_dq
         for i in self.interactions.values():
             mat = i.fun(t, y, mat)
             mat = i.jac(t, y, mat)
 
-        A = mat.A         # matrice de masse
-        B = mat.B         # forces generalisees
-        K = mat.jac_q     # ∂B/∂q
-        E = mat.jac_dq    # ∂B/∂dq
+        A = mat.A
+        B = mat.B
+        K = mat.jac_q
+        E = mat.jac_dq
 
-        beta_bar  = self._newmark_beta_bar
+        beta_bar = self._newmark_beta_bar
         gamma_bar = self._newmark_gamma_bar
 
-        R     = A @ d2q - B
-        K_eff = beta_bar * A - K - gamma_bar * E
+        if n_c == 0:
+            R = A @ d2q - B
+            K_eff = beta_bar * A - K - gamma_bar * E
+        else:
+            C = mat.C
+            D = mat.D
+            C_q = mat.C_q
+            D_q = mat.D_q
+            D_dq = mat.D_dq
+            lam = self._newmark_lambda
+
+            # Résidu étendu
+            R_q = A @ d2q + C.T @ lam - B          # (n_q,)
+            R_c = C @ d2q - D                       # (n_c,)
+            R = np.concatenate([R_q, R_c])
+
+            # Blocs de la jacobienne étendue
+            K_eff_qq = beta_bar * A - K - gamma_bar * E   # (n_q × n_q)
+            K_eff_qc = C.T                                # (n_q × n_c)
+            K_eff_cq = (C_q + beta_bar * C
+                        - D_q - gamma_bar * D_dq)         # (n_c × n_q)
+            K_eff_cc = np.zeros((n_c, n_c))               # (n_c × n_c)
+
+            K_eff = np.block([
+                [K_eff_qq, K_eff_qc],
+                [K_eff_cq, K_eff_cc]
+            ])
+
         return R, K_eff
 
     def _result_container(self):
