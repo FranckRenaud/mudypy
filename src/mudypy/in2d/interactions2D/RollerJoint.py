@@ -98,7 +98,7 @@ class RollerJoint_1sFix(Interaction):
         # C = −Tv[1:2,:]  =>  (Cᵀ·λ)[θ] = −λ·(Rv·GP)[1]
         # ∂/∂θ = −λ·(Ra·GP)[1]
         jac_c = I_theta_theta * (-lam[0] * RaGP[1])
-        matrices.jac_q[np.ix_(self.ind_q, self.ind_q)] -= jac_c
+        matrices.Jc[np.ix_(self.ind_q, self.ind_q)] += jac_c
 
         # ── 2. C_q = ∂(C·d2q)/∂q  (1×3) ──────────────────────────────────
         # Seule la colonne θ est non nulle : −d2q[θ]·(Ra·GP)[1]

@@ -3,7 +3,6 @@ from .interactions2D.Bushing import Bushing_1sFix, Bushing_2s
 from .interactions2D.HingeJoint import HingeJoint_1sFix, HingeJoint_2s
 from .interactions2D.SpringDashpot import SpringDashpot_1sFix, SpringDashpot_2s
 from .interactions2D.RollerJoint import RollerJoint_1sFix
-from .interactions2D.ForceExt import ForceExterieure
 
 
 def interaction_factory(kind, **kwargs):
@@ -21,5 +20,3 @@ def interaction_factory(kind, **kwargs):
         return SpringDashpot_2s(**kwargs)
     elif kind == "RollerJoint_1sFix":
         return RollerJoint_1sFix(**kwargs)
-    elif kind == "ForceExt":
-        return ForceExterieure(**kwargs)

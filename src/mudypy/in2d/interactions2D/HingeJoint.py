@@ -86,7 +86,7 @@ class HingeJoint_1sFix(Interaction):
         Ra = rotation_a(q)             # (2×2)
 
         jac_c = I_theta_theta * (-lam @ (Ra @ GP))
-        matrices.jac_q[np.ix_(self.ind_q, self.ind_q)] -= jac_c
+        matrices.Jc[np.ix_(self.ind_q, self.ind_q)] += jac_c
 
         C_q = np.outer(-d2q[2] * (Ra @ GP), _e3)   # (2×3)
         matrices.C_q[np.ix_(self.ind_c, self.ind_q)] = C_q
@@ -218,7 +218,7 @@ class HingeJoint_2s(Interaction):
         # ── Solid 0 (C0 = −Tv0) ─────────────────────────────────────────
         # ∂(C0ᵀ·λ)/∂q0  — soustrait de jac_q (convention K_eff = β̄A − jac_q)
         jac_c0 = I_theta_theta * (-lam @ (Ra0 @ GP0))
-        matrices.jac_q[np.ix_(self.ind_q0, self.ind_q0)] -= jac_c0
+        matrices.Jc[np.ix_(self.ind_q0, self.ind_q0)] += jac_c0
 
         # C_q0 : ∂(C0·d2q0)/∂q0
         C_q0 = np.outer(-d2q0[2] * (Ra0 @ GP0), _e3)
@@ -239,7 +239,7 @@ class HingeJoint_2s(Interaction):
         # ── Solid 1 (C1 = +Tv1) ─────────────────────────────────────────
         # ∂(C1ᵀ·λ)/∂q1  (signe opposé : C1 = +Tv1)
         jac_c1 = I_theta_theta * (lam @ (Ra1 @ GP1))
-        matrices.jac_q[np.ix_(self.ind_q1, self.ind_q1)] -= jac_c1
+        matrices.Jc[np.ix_(self.ind_q1, self.ind_q1)] += jac_c1
 
         # C_q1 : ∂(C1·d2q1)/∂q1
         C_q1 = np.outer(d2q1[2] * (Ra1 @ GP1), _e3)

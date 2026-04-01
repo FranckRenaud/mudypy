@@ -240,8 +240,8 @@ class Bushing_1sFix(Interaction):
         dq = y[self.ind_dq]
         K_ii, E_ii = stiffness_damping_bushing_1sFix(
             q, dq, self.GP_Rs, self.OP_R0, self.k, self.c)
-        matrices.jac_q[np.ix_(self.ind_q, self.ind_q)] += K_ii
-        matrices.jac_dq[np.ix_(self.ind_q, self.ind_q)] += E_ii
+        matrices.K_soft[np.ix_(self.ind_q, self.ind_q)] += K_ii
+        matrices.E_soft[np.ix_(self.ind_q, self.ind_q)] += E_ii
         return matrices
 
     def draw(self):
@@ -341,8 +341,8 @@ class Bushing_2s(Interaction):
             self.k_ang, self.c_ang)
 
         ind = np.concatenate([self.ind_q_i, self.ind_q_j])
-        matrices.jac_q[np.ix_(ind, ind)] += K
-        matrices.jac_dq[np.ix_(ind, ind)] += E
+        matrices.K_soft[np.ix_(ind, ind)] += K
+        matrices.E_soft[np.ix_(ind, ind)] += E
         return matrices
 
     def fun_post(self, t, y, res):
