@@ -78,7 +78,7 @@ class VisualParams:
     show_edges: bool = False
     edge_color: np.ndarray = field(default_factory=lambda: np.array([0., 0., 0.]))
     line_width: Optional[float] = None
-    point_size: float = 0.5
+    point_size: float = 10
     opacity: float = 1.0
     render_points_as_spheres: bool = True
     pickable: bool = True

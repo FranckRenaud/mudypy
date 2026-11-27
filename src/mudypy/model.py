@@ -16,6 +16,7 @@ class Model(ABC):
     """Class for models."""
 
     def __init__(self):
+        """Class for models."""
         # Default parameters of the model
         self.param = Param()
 
@@ -39,15 +40,15 @@ class Model(ABC):
         self._matrices = Matrices()
 
     @abstractmethod
-    def add_solid(self):
+    def solid_add(self):
         pass
 
     @abstractmethod
-    def add_frame(self):
+    def frame_add(self):
         pass
 
     @abstractmethod
-    def add_interaction(self, kind, tag_I="interaction", label="interaction", **kwargs):
+    def interaction_add(self, kind, tag_I="interaction", label="interaction", **kwargs):
         pass
 
     def copy(self):
@@ -57,6 +58,16 @@ class Model(ABC):
             m.solids[k] = v.copy()
         for k, v in self.interactions.items():
             m.interactions[k] = v.copy()
+
+    def visual_get(self):
+        """Get the data for visualisation."""
+        liste = [val.visual_get() for val in self.solids]
+        liste.extend([val.visual_get() for val in self.interactions])
+        return liste
+
+    def visualize(self):
+        """Visualize the model."""
+        pass
 
     def draw(self):
         pass
@@ -105,15 +116,15 @@ class Model(ABC):
             s.ind_dq = n_q + s.ind_q
 
         # Matrices A, B, C and D
-        self._matrices.A        = scl.block_diag(*A)
-        self._matrices.A_q      = np.zeros((n_q, n_q))
-        self._matrices.B        = np.concatenate(B)
-        self._matrices.jac_q    = np.zeros((n_q, n_q))
-        self._matrices.jac_dq   = np.zeros((n_q, n_q))
-        self._matrices.y0       = np.zeros(2 * n_q)
-        self._matrices.y        = np.zeros(2 * n_q)
-        self._matrices.ind_q    = np.concatenate(ind_q)
-        self._matrices.ind_dq   = n_q + self._matrices.ind_q
+        self._matrices.A = scl.block_diag(*A)
+        self._matrices.A_q = np.zeros((n_q, n_q))
+        self._matrices.B = np.concatenate(B)
+        self._matrices.jac_q = np.zeros((n_q, n_q))
+        self._matrices.jac_dq = np.zeros((n_q, n_q))
+        self._matrices.y0 = np.zeros(2 * n_q)
+        self._matrices.y = np.zeros(2 * n_q)
+        self._matrices.ind_q = np.concatenate(ind_q)
+        self._matrices.ind_dq = n_q + self._matrices.ind_q
 
     def _build_interactions(self):
         # Number of interactions in the model
@@ -129,18 +140,18 @@ class Model(ABC):
         # Matrices A, B, C and D
         n_c = self.info.n_c
         n_q = self.info.n_q
-        self._matrices.C    = np.zeros((n_c, n_q))
-        self._matrices.C_q  = np.zeros((n_c, n_q))
-        self._matrices.D    = np.zeros(n_c)
-        self._matrices.D_q  = np.zeros((n_c, n_q))
+        self._matrices.C = np.zeros((n_c, n_q))
+        self._matrices.C_q = np.zeros((n_c, n_q))
+        self._matrices.D = np.zeros(n_c)
+        self._matrices.D_q = np.zeros((n_c, n_q))
         self._matrices.D_dq = np.zeros((n_c, n_q))
         self._matrices.ZerC = np.zeros((n_c, n_c))
 
     def _build_initial_conditions(self):
-        y0 = np.zeros( 2 * self.info.n_q )
+        y0 = np.zeros(2 * self.info.n_q)
         for s in self.solids.values():
-            y0[s.ind_q]   = s.q_t0
-            y0[s.ind_dq]  = s.dq_t0
+            y0[s.ind_q] = s.q_t0
+            y0[s.ind_dq] = s.dq_t0
         self._matrices.y0 = y0
 
     # @abstractmethod
@@ -192,8 +203,8 @@ class Model(ABC):
         self.build()
 
         # Parameters for time integration
-        y0     = self._matrices.y0
-        fun    = self._odefun
+        y0 = self._matrices.y0
+        fun = self._odefun
         t_span = [t0, tf]
         t_eval = np.arange(t0, tf, dt)
         # Time integration
@@ -235,10 +246,10 @@ class Model(ABC):
 
         # Parameters for integration
         ind_q = self._matrices.ind_q
-        y0    = self._matrices.y0[ind_q]
+        y0 = self._matrices.y0[ind_q]
 
         # Initialisation results
-        sol        = np.zeros(self.info.n_q + self.info.n_c)
+        sol = np.zeros(self.info.n_q + self.info.n_c)
         sol[ind_q] = y0
         delta_W, W_free = (2, 1)
 
@@ -248,14 +259,15 @@ class Model(ABC):
             alp = (ind + 1) / step
             while iterac < max_conv_step and delta_W > etol * W_free:
                 R, S, R_free = self._static_fun(sol)
-                S_      = np.linalg.pinv(S)
-                dq      = - 0.8 * S_ @ R
+                S_ = np.linalg.pinv(S)
+                dq = - 0.8 * S_ @ R
                 dq_free = - 0.8 * S_ @ R_free
-                sol    += dq
+                sol += dq
                 delta_W = dq @ R
-                W_free  = alp * dq_free @ R_free
+                W_free = alp * dq_free @ R_free
                 iterac += 1
-            print(f"\rProgression : {round((ind + 1) / step * 100, 1)}%", end="", flush=True)
+            print(
+                f"\rProgression : {round((ind + 1) / step * 100, 1)}%", end="", flush=True)
         # Results post-processing
         # results = self._ivp_postprocess(sol)
         results = sol
@@ -268,9 +280,11 @@ class Model(ABC):
         """
         Solver for temporal analysis.
 
-        Base on Newmark method to compute the state vector for every time step
-        between t0 and tf with dt interval.
-        At each time step, an iteration occure onto the state vector.
+        Based on Newmark integration scheme to compute the state vectors at
+        every time step between t0 and tf with dt interval.
+        At each time step, Newmark iterates on the state vector to respect
+        the dynamic equation as much as possible.
+        an iteration occurs.
         The iterations stop when max_step of iteration is reach or if the
         residue onto dynamic and constrains equations is under atol value.
         The computation of correction use diagonal matrices to reduce the
@@ -305,57 +319,57 @@ class Model(ABC):
         # Parameters for time integration
         t = np.arange(t0, tf, dt)
         # Definition of vectors and matrices length
-        n_t  = len(t)
-        n_q  = self.info.n_q
-        n_s  = self.info.n_s
-        n_c  = self.info.n_c
+        n_t = len(t)
+        n_q = self.info.n_q
+        n_s = self.info.n_s
+        n_c = self.info.n_c
         # Initiation of parameter of Newmark
         gamma, beta, _gamma, _beta = self.param.newmark.update(dt)
         # Indexes for select position, velocity and all Lagrange multiplier
-        ind_q    = []
+        ind_q = []
         ind_lamb = []
         for s in self.solids.values():
             ind_q.append(s.ind_q[:7])
             ind_lamb.append(s.ind_q[7])
-        ind_q      = np.concatenate(np.array(ind_q))
-        ind_lamb   = ind_lamb + [n_q + x for x in range(n_c)]
+        ind_q = np.concatenate(np.array(ind_q))
+        ind_lamb = ind_lamb + [n_q + x for x in range(n_c)]
         ind_qL = ind_lamb[:n_s]
-        ind_dq     = ind_q + n_q
+        ind_dq = ind_q + n_q
         # Initialization temporary variables
-        y       = self._matrices.y0.copy()
-        dy      = self._odefun(t0, y)
+        y = self._matrices.y0.copy()
+        dy = self._odefun(t0, y)
         delta_q = np.zeros(n_q)
-        q_t     = np.zeros((n_q))
-        dq_t    = np.zeros((n_q))
-        d2q_t   = np.zeros((n_q))
-        lamb_t  = np.zeros((n_c + n_s))
+        q_t = np.zeros((n_q))
+        dq_t = np.zeros((n_q))
+        d2q_t = np.zeros((n_q))
+        lamb_t = np.zeros((n_c + n_s))
         # Initialization results
-        q    = np.zeros((n_q, n_t))
-        dq   = np.zeros((n_q, n_t))
-        d2q  = np.zeros((n_q, n_t))
+        q = np.zeros((n_q, n_t))
+        dq = np.zeros((n_q, n_t))
+        d2q = np.zeros((n_q, n_t))
         lamb = np.zeros((n_c + n_s, n_t))
-        q[  ind_q, 0] = y[  ind_q].copy()
-        dq[ ind_q, 0] = y[ ind_dq].copy()
+        q[ind_q, 0] = y[ind_q].copy()
+        dq[ind_q, 0] = y[ind_dq].copy()
         d2q[ind_q, 0] = dy[ind_dq].copy()
         # ---------------------------------------------------------------------
         # Time iteration :
         for ind in range(1, n_t):
             # Time initialization
             # State :
-            q_t  = q[:, ind - 1] + dt * dq[:, ind - 1] \
+            q_t = q[:, ind - 1] + dt * dq[:, ind - 1] \
                 + dt**2 * (0.5 - beta) * d2q[:, ind - 1]
-            dq_t =                      dq[:, ind - 1] \
-                + dt    * (1 - gamma)  * d2q[:, ind - 1]
-            d2q_t       *= 0
-            lamb_t      *= 0
+            dq_t = dq[:, ind - 1] \
+                + dt * (1 - gamma) * d2q[:, ind - 1]
+            d2q_t *= 0
+            lamb_t *= 0
             # Temporary variables :
-            y[ind_q]  = q_t[ind_q].copy()
+            y[ind_q] = q_t[ind_q].copy()
             y[ind_dq] = dq_t[ind_q].copy()
             norm_corr = 1 + atol
             # Step iteration
             jnd = 0
             while (jnd < max_step) and (norm_corr > atol):
-                jnd   += 1
+                jnd += 1
                 # Compute the state update
                 # reduce the conditionment matrix by introducing Dr and Dl
                 # Dr_ and Dl_ are the invert matrix of Dr and Dl
@@ -363,34 +377,40 @@ class Model(ABC):
                 #   delta = - ( Dr_.Dr.D.Dl.Dl_ )^{-1}.r
                 #   delta = - Dl( Dr.D.Dl )\Dr.r
                 D, resi = self._newmark(t[ind], y, d2q_t, lamb_t[n_s:])
-                pre_cond = np.linalg.inv(np.power(np.diag(np.diag(D) + (np.diag(D) == 0)), 0.5))
+                pre_cond = np.linalg.inv(
+                    np.power(np.diag(np.diag(D) + (np.diag(D) == 0)), 0.5))
                 D_pre_cond = pre_cond @ D @ pre_cond
-                P_ = np.diag(np.array([1 / np.max(np.abs(D_pre_cond[:, ind])) for ind in range(np.shape(D)[0])]))
+                P_ = np.diag(np.array(
+                    [1 / np.max(np.abs(D_pre_cond[:, ind])) for ind in range(np.shape(D)[0])]))
                 D_cond = P_ @ D_pre_cond @ P_
-                delta   = -0.7 *  P_ @ pre_cond @ np.linalg.solve(D_cond, pre_cond @ P_ @ resi)
+                delta = -0.7 * \
+                    P_ @ pre_cond @ np.linalg.solve(D_cond,
+                                                    pre_cond @ P_ @ resi)
                 delta_q[ind_q] = delta[ind_q]
                 # Update temporary data
-                q_t    =    q_t.T + delta_q
-                dq_t   =   dq_t.T + delta_q * _gamma
-                d2q_t  =  d2q_t.T + delta_q * _beta
+                q_t = q_t.T + delta_q
+                dq_t = dq_t.T + delta_q * _gamma
+                d2q_t = d2q_t.T + delta_q * _beta
                 lamb_t = lamb_t.T + delta[ind_lamb]
                 # Compute the new residue
-                y[ind_q]      =    q_t[ind_q].copy()
-                y[ind_dq]     =   dq_t[ind_q].copy()
-                d2q_t[ind_qL] = lamb_t[ :n_s].copy()
-                norm_corr = np.linalg.norm(np.linalg.inv(P_ @ pre_cond) @ delta) / (n_q + n_c)
-            print(f"\rProgression : {t0}s < {round(t[ind], 2)}s < {tf}s%", end="", flush=True)
+                y[ind_q] = q_t[ind_q].copy()
+                y[ind_dq] = dq_t[ind_q].copy()
+                d2q_t[ind_qL] = lamb_t[:n_s].copy()
+                norm_corr = np.linalg.norm(np.linalg.inv(
+                    P_ @ pre_cond) @ delta) / (n_q + n_c)
+            print(
+                f"\rProgression : {t0}s < {round(t[ind], 2)}s < {tf}s%", end="", flush=True)
             # Save result at time t
-            q[:, ind]    =    q_t.copy()
-            dq[:, ind]   =   dq_t.copy()
-            d2q[:, ind]  =  d2q_t.copy()
+            q[:, ind] = q_t.copy()
+            dq[:, ind] = dq_t.copy()
+            d2q[:, ind] = d2q_t.copy()
             lamb[:, ind] = lamb_t.copy()
         # ---------------------------------------------------------------------
         # Results post-processing :
-        sol           = dict()
-        sol['q']    = q
-        sol['dq']   = dq
-        sol['d2q']  = d2q
+        sol = dict()
+        sol['q'] = q
+        sol['dq'] = dq
+        sol['d2q'] = d2q
         sol['lamb'] = lamb
         # results = self._ivp_postprocess(sol)
         results = sol
@@ -402,14 +422,14 @@ class Model(ABC):
 
     def _ivp_postprocess(self, sol):
         # Indices of positions and velocities
-        ind_q  = self._matrices.ind_q
+        ind_q = self._matrices.ind_q
         ind_dq = self._matrices.ind_dq
 
         # Time, Positions and velocities
-        t   = sol.t
-        y   = sol.y
-        q   = y[ind_q, :]
-        dq  = y[ind_dq, :]
+        t = sol.t
+        y = sol.y
+        q = y[ind_q, :]
+        dq = y[ind_dq, :]
 
         # Accelerations
         d2q = np.zeros(q.shape)
@@ -420,16 +440,16 @@ class Model(ABC):
             d2q[:, ind_t] = dy[ind_dq]
 
         # Data storage
-        r = self._extract_sol_int( self._result_container() )
+        r = self._extract_sol_int(self._result_container())
         r.n_t = len(t)
         r.t = t
         # Data sorting in solids
         for nom_s in list(self.solids.keys()):
             s = self.solids[nom_s]
-            ind_q  = s.ind_q
+            ind_q = s.ind_q
             ind_dq = s.ind_dq
-            r.q[nom_s]   =   q[ind_q, :]
-            r.dq[nom_s]  =  dq[ind_q, :]
+            r.q[nom_s] = q[ind_q, :]
+            r.dq[nom_s] = dq[ind_q, :]
             r.d2q[nom_s] = d2q[ind_q, :]
         return r
 
@@ -451,24 +471,24 @@ class Model(ABC):
         pass
 
     def __repr__(self):
-        s  = "class {} in {}\n".format(
+        s = "class {} in {}\n".format(
             self.__class__.__name__, self.__class__.__module__)
         # s += "at {}\n".format(hex(id(self)))
         s += ".param \t\t = {}\n".format(self.param.__class__.__name__)
         s += ".info \t\t = {}\n".format(self.info.__class__.__name__)
         s += "._matrices \t = {}\n".format(self._matrices.__class__.__name__)
         s += ".is_built \t = {}\n".format(self.is_built)
-        s += ".solids{}\n".format( list(self.solids.keys()) )
-        s += ".interactions{}".format( list(self.interactions.keys()) )
+        s += ".solids{}\n".format(list(self.solids.keys()))
+        s += ".interactions{}".format(list(self.interactions.keys()))
         return s
 
     def _properties(self):
         s = self.__repr__()
         for i, f in self.solids.items():
-            s += "\n\n.solids['{}']\n\t".format( i )
+            s += "\n\n.solids['{}']\n\t".format(i)
             s += f._properties().replace("\n", "\n\t")
         for i, f in self.interactions.items():
-            s += "\n\n.interactions['{}']\n\t".format( i )
+            s += "\n\n.interactions['{}']\n\t".format(i)
             s += f._properties().replace("\n", "\n\t")
         return s
 
@@ -476,7 +496,7 @@ class Model(ABC):
         print(self._properties())
 
     def methods(self):
-        s  = "\n.add_solid(tag_S, label, m, iy, G_t0, Xs)\n"
+        s = "\n.add_solid(tag_S, label, m, iy, G_t0, Xs)\n"
         s += ".add_interaction(type, tag_I, label, **kwargs)\n"
         s += ".draw()\n"
         s += ".build()\n"

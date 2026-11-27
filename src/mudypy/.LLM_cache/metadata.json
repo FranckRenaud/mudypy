@@ -1,0 +1,194 @@
+{
+  "constitutiveLaw.py": {
+    "hash": "fc6b30a8bea834706306750fb6092a5e",
+    "modified": "2025-07-25T22:17:20.867602"
+  },
+  "frame.py": {
+    "hash": "b8cd7cba8c1fd52f38c27dbaaf9d2378",
+    "modified": "2025-12-09T14:16:50"
+  },
+  "interaction.py": {
+    "hash": "723a405e54d5ecca09ac489842454b2f",
+    "modified": "2025-12-09T10:11:37"
+  },
+  "model.py": {
+    "hash": "b55b75cd4bb2b67c073538004b0e3974",
+    "modified": "2025-12-21T17:10:56.383764"
+  },
+  "result.py": {
+    "hash": "64501df663bd20bde60a0840e6d9857f",
+    "modified": "2025-09-10T19:18:46.553464"
+  },
+  "solid.py": {
+    "hash": "d457225ba207b5a4ca6a85577d730599",
+    "modified": "2025-12-09T21:37:49.119180"
+  },
+  "utils.py": {
+    "hash": "0c687f7d9818a31c37231790be021e88",
+    "modified": "2025-09-14T00:13:01.490027"
+  },
+  "__init__.py": {
+    "hash": "fc73743d0e9eac0f419f27d8b96c9a9a",
+    "modified": "2025-12-05T21:39:05.193022"
+  },
+  "in2d\\constitutiveLaw2D.py": {
+    "hash": "f8902e042312f0b76584d21c81d57579",
+    "modified": "2023-12-18T15:36:06"
+  },
+  "in2d\\frame2D.py": {
+    "hash": "8f0cde3d1aec561e3624a78d5eacd46d",
+    "modified": "2025-12-05T21:42:18.653155"
+  },
+  "in2d\\interaction2D.py": {
+    "hash": "521de33429704db095d59e98f36a3e44",
+    "modified": "2025-09-10T19:21:01.795474"
+  },
+  "in2d\\model2D.py": {
+    "hash": "8e3f4f3cebbdcc4d7af421cbb2ac3ec8",
+    "modified": "2025-12-09T21:15:09.674222"
+  },
+  "in2d\\result2D.py": {
+    "hash": "9751c8dae85f72e7ba2d5d8b9a533927",
+    "modified": "2025-09-10T19:23:01.185273"
+  },
+  "in2d\\solid2D.py": {
+    "hash": "d127f6af1f354953a9087227af967c49",
+    "modified": "2025-12-09T21:51:52.532776"
+  },
+  "in2d\\utils2D.py": {
+    "hash": "1d31e28f72be6ac605773ff8e653618b",
+    "modified": "2025-07-23T17:55:00.179715"
+  },
+  "in2d\\__init__.py": {
+    "hash": "f5b51a5e39efa9bcf7952c0ea7a5f7c9",
+    "modified": "2025-12-05T20:49:01.722003"
+  },
+  "in3d\\constitutiveLaw3D.py": {
+    "hash": "d8e6c052922ef63f685ae255ae6697a5",
+    "modified": "2024-12-03T12:09:29"
+  },
+  "in3d\\frame3D.py": {
+    "hash": "07635a520b68c27935f36071d95c01cd",
+    "modified": "2025-12-03T18:53:20.816003"
+  },
+  "in3d\\interaction3D.py": {
+    "hash": "e15f6c568feb59579e75db4d68185b38",
+    "modified": "2025-09-10T19:28:34.262169"
+  },
+  "in3d\\model3D.py": {
+    "hash": "c2b8da52afdf41fea0cf10e3681d2f6f",
+    "modified": "2025-12-09T21:21:53.003841"
+  },
+  "in3d\\result3D.py": {
+    "hash": "d0458d2b4a6d3e7ad0ab3c24c0bc5c99",
+    "modified": "2025-10-02T15:10:03.752586"
+  },
+  "in3d\\solid3D.py": {
+    "hash": "01d9d229e6bce579b2cb82e50517f459",
+    "modified": "2025-12-09T21:16:15.254862"
+  },
+  "in3d\\utils3D.py": {
+    "hash": "c32580a5379c409e56891fc024376934",
+    "modified": "2025-10-02T15:14:43.392503"
+  },
+  "in3d\\__init__.py": {
+    "hash": "f71381827a987cd61d657b1be0dcfa54",
+    "modified": "2025-09-10T19:28:48.533287"
+  },
+  "visualisation\\camera.py": {
+    "hash": "73d4229d47519a2592170a53e547f7eb",
+    "modified": "2025-12-05T21:21:19.694679"
+  },
+  "visualisation\\manager_mesh.py": {
+    "hash": "241a985e3d4fbd3e4800b329f9714c4b",
+    "modified": "2025-12-09T22:19:48.510541"
+  },
+  "visualisation\\manager_selection.py": {
+    "hash": "106e7c54be31a9b448d366fae6dc0566",
+    "modified": "2025-12-05T21:26:03.091543"
+  },
+  "visualisation\\manager_ui.py": {
+    "hash": "8a38fb9114e82fd9da57fd8472a2e175",
+    "modified": "2025-12-05T21:30:18.421385"
+  },
+  "visualisation\\visualizer.py": {
+    "hash": "5ed5f714547ef9d8d513fed238ba2b7b",
+    "modified": "2025-12-05T21:43:51.437514"
+  },
+  "visualisation\\visual_frame.py": {
+    "hash": "83846fc2878756a64c4553cf72883140",
+    "modified": "2025-12-08T22:54:24.172832"
+  },
+  "visualisation\\visual_mesh.py": {
+    "hash": "05e74796193014a50c935886bae982ce",
+    "modified": "2025-12-08T20:54:53.968405"
+  },
+  "visualisation\\visual_solid.py": {
+    "hash": "1898d03fb7eecf88d1d2616623fea25b",
+    "modified": "2025-12-09T21:40:10.561329"
+  },
+  "visualisation\\__init__.py": {
+    "hash": "831726fabbafca7203a58f3d0c1683f1",
+    "modified": "2025-12-05T20:55:34.947688"
+  },
+  "in2d\\interactions2D\\Bushing.py": {
+    "hash": "d6df8f5fe1d56ae89c69513606cbefef",
+    "modified": "2025-09-10T19:24:53.773721"
+  },
+  "in2d\\interactions2D\\HingeJoint.py": {
+    "hash": "9be5b530fc747ebf55e1d01470313bb4",
+    "modified": "2025-09-10T19:24:29.694219"
+  },
+  "in2d\\interactions2D\\SpringDashpot.py": {
+    "hash": "afba1365be0f8611ae6e0f9f4c8d4902",
+    "modified": "2025-09-10T19:25:28.013582"
+  },
+  "in2d\\interactions2D\\__init__.py": {
+    "hash": "6443d2250cd21b81975bddb113c2e46f",
+    "modified": "2025-07-23T18:07:56.620455"
+  },
+  "in3d\\interactions3D\\Annular.py": {
+    "hash": "db4cc47812e3b892850f8635cf492175",
+    "modified": "2025-09-10T22:28:59.859008"
+  },
+  "in3d\\interactions3D\\Bushing.py": {
+    "hash": "facac7c4ac8d012b81a4f064bb1e080a",
+    "modified": "2025-09-10T19:32:22.873772"
+  },
+  "in3d\\interactions3D\\BushingNL.py": {
+    "hash": "bc015d931e12f820a800a532ce0cd95b",
+    "modified": "2025-09-10T19:31:59.030663"
+  },
+  "in3d\\interactions3D\\Embedding.py": {
+    "hash": "703f4acab1b4e4cc4200e6481be3692f",
+    "modified": "2025-09-10T22:31:57.326049"
+  },
+  "in3d\\interactions3D\\Equidistance.py": {
+    "hash": "980499c7dca993ce65beac6d3c548376",
+    "modified": "2025-09-10T19:31:29.323939"
+  },
+  "in3d\\interactions3D\\Hinge.py": {
+    "hash": "567ccb8c1dd0f51ee44f6e85480ce1bc",
+    "modified": "2025-09-10T22:33:58.764879"
+  },
+  "in3d\\interactions3D\\Slider.py": {
+    "hash": "ebdb0f03fd89c82f4da58774856ac5b6",
+    "modified": "2025-09-10T22:35:27.674358"
+  },
+  "in3d\\interactions3D\\Spherical.py": {
+    "hash": "53c875d56d4e6730e6d91a07212becbb",
+    "modified": "2025-09-10T22:35:49.751945"
+  },
+  "in3d\\interactions3D\\SpringDashpot.py": {
+    "hash": "dec55549266e7c92173c60ca06e4b1d6",
+    "modified": "2025-09-10T19:30:16.568454"
+  },
+  "in3d\\interactions3D\\_Equidistance.py": {
+    "hash": "7a2d5e7d14881bd49b7d72e7a26a33b3",
+    "modified": "2025-09-10T19:29:51.419191"
+  },
+  "in3d\\interactions3D\\__init__.py": {
+    "hash": "13aac1cb580b1e91afb08db3fc8dc7cf",
+    "modified": "2024-12-03T12:09:29"
+  }
+}

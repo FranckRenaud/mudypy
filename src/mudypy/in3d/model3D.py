@@ -24,7 +24,7 @@ class Model(_Model):
         self.kind = "3D Model"
         # self._result_class = Result
 
-    def add_solid(self, tag_S="solid", label="solid", m=1.0, iy=zer33.copy(), G_t0=zer3.copy(), u=np.array([1, 0, 0]), v=np.array([0, 1, 0]), dq_t0=zer3.copy()):
+    def solid_add(self, tag_S="solid", label="solid", m=1.0, iy=zer33.copy(), G_t0=zer3.copy(), u=np.array([1, 0, 0]), v=np.array([0, 1, 0]), dq_t0=zer3.copy()):
         u = u.copy() / np.linalg.norm(u)
         v = v.copy()
 
@@ -49,7 +49,7 @@ class Model(_Model):
         # Updating the built status of the model
         self.is_built = False
 
-    def add_interaction(self, kind, tag_I="interaction", label="interaction", **kwargs):
+    def interaction_add(self, kind, tag_I="interaction", label="interaction", **kwargs):
         # Creation of the interaction
         self.interactions[tag_I] = interaction_factory(kind, **kwargs)
         # Updating interaction label
@@ -57,7 +57,7 @@ class Model(_Model):
         # Updating the built status of the model
         self.is_built = False
 
-    def add_frame(self, tag_S="solid", tag_F="frame", label="frame", P_t0=zer3, u=np.array([1, 0, 0]), v=np.array([0, 1, 0])):
+    def frame_add(self, tag_S="solid", tag_F="frame", label="frame", P_t0=zer3, u=np.array([1, 0, 0]), v=np.array([0, 1, 0])):
         u = u / np.linalg.norm(u)
 
         if np.cross(u, v).any()  == 0:
@@ -73,7 +73,7 @@ class Model(_Model):
 
         p_t0 = rotation_inv(mat_q)
 
-        self.solids[tag_S].add_frame(
+        self.solids[tag_S].frame_add(
             tag_F=tag_F, label=label, P_t0=P_t0, p=p_t0)
 
     def _odefun(self, t, y):

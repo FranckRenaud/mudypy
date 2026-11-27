@@ -41,7 +41,7 @@ print( hex(id(f1.theta)) == hex(id(f3.theta)) )
 ###############################################################################
 
 s1 = mc.Solid()
-s1.add_frame(tag_F="P", label="P", P_t0=np.ones(2), Xs=np.array([0, 10]))
+s1.frame_add(tag_F="P", label="P", P_t0=np.ones(2), Xs=np.array([0, 10]))
 s2 = s1
 s3 = s1.copy()
 

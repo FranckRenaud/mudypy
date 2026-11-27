@@ -32,14 +32,14 @@ v = np.array([0, 1, 0])
 # ===================
 Iy = 0.001*np.eye(3)
 m = 10
-model.add_solid(tag_S="S1", label="Solid 1", m=m, iy=Iy, G_t0=pts.G, u=u, v=v)
+model.solid_add(tag_S="S1", label="Solid 1", m=m, iy=Iy, G_t0=pts.G, u=u, v=v)
 
 # New frames added to solid 1
-model.add_frame(tag_S="S1", tag_F="P1", label="P1", P_t0=pts.P, u=u, v=v)
+model.frame_add(tag_S="S1", tag_F="P1", label="P1", P_t0=pts.P, u=u, v=v)
 
 # Creation of an interaction
 # ==========================
-model.add_interaction("Spherical_1sFix", tag_I="Bush1", label="Bushing 1",
+model.interaction_add("Spherical_1sFix", tag_I="Bush1", label="Bushing 1",
                       tag_S="S1", tag_F="P1", OP_R0=pts.P)
 
 # Time integration
