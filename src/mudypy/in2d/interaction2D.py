@@ -1,16 +1,12 @@
 # -*- coding: utf-8 -*-
-"""
-Created on Mon Dec 18 15:27:14 2023
-
-@author: renaudf
-"""
-
-from .interactions2D.Bushing import Bushing_1sFix
+from .interactions2D.Bushing import Bushing_1sFix, Bushing_2s
 from .interactions2D.HingeJoint import HingeJoint_1sFix, HingeJoint_2s
 from .interactions2D.SpringDashpot import SpringDashpot_1sFix, SpringDashpot_2s
+from .interactions2D.RollerJoint import RollerJoint_1sFix
+from .interactions2D.ForceExt import ForceExt_1s
+from .interactions2D.MasseMobile import MasseMobile
 
 
-# List of available interactions
 def interaction_factory(kind, **kwargs):
     if kind == "HingeJoint_1sFix":
         return HingeJoint_1sFix(**kwargs)
@@ -18,7 +14,16 @@ def interaction_factory(kind, **kwargs):
         return HingeJoint_2s(**kwargs)
     elif kind == "Bushing_1sFix":
         return Bushing_1sFix(**kwargs)
+    elif kind == "Bushing_2s":
+        return Bushing_2s(**kwargs)
     elif kind == "SpringDashpot_1sFix":
         return SpringDashpot_1sFix(**kwargs)
     elif kind == "SpringDashpot_2s":
         return SpringDashpot_2s(**kwargs)
+    elif kind == "RollerJoint_1sFix":
+        return RollerJoint_1sFix(**kwargs)
+    elif kind == "ForceExt_1s":
+        return ForceExt_1s(**kwargs)
+    elif kind == "MasseMobile":
+        return MasseMobile(**kwargs)
+

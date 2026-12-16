@@ -21,7 +21,10 @@ class Matrices:
         """Return a deep copy of the Matrices instance."""
         new = Matrices()
         for attribute, value in self.__dict__.items():
-            setattr(new, attribute, value.copy())
+            if hasattr(value, 'copy'):   # numpy arrays
+                setattr(new, attribute, value.copy())
+            else:                        # float, int, bool, None, ...
+                setattr(new, attribute, value)
         return new
 
 
@@ -32,49 +35,59 @@ class Param_Baumgarte:
         self.xi = 1
         self.w0 = 2 * np.pi * 10
         self._2xiw0 = 0
-        self._w02   = 0
+        self._w02 = 0
 
     def build(self):
         """Compute intermediate variables 2*xi*w0 and w0**2."""
         self._2xiw0 = 2 * self.xi * self.w0
-        self._w02   = self.w0**2
+        self._w02 = self.w0**2
 
     def __repr__(self):
         """Return a printable representation of the class instance."""
         # s  = "class {} in {}\n".format(self.__class__.__name__, self.__class__.__module__)
-        s  = ""
+        s = ""
         s += ".xi \t = {}\n".format(self.xi)
         s += ".w0 \t = {}".format(self.w0)
         return s
 
 
 class Param_Newmark:
-    """Param_Newmark class allow to manage Newmark's parameters."""
+    """
+    Parametres de la methode de Newmark.
+
+    Attributs publics :
+        gamma  : parametre gamma  (defaut 0.5 — schema trapeze)
+        beta   : parametre beta   (defaut 0.25 — schema trapeze)
+
+    La methode update(dt) calcule et retourne les coefficients derives :
+        gamma_bar = gamma / (beta * dt)      [s^{-1}]
+        beta_bar  = 1 / (beta * dt^2)        [s^{-2}]
+    """
 
     def __init__(self):
-        self.gamma  = 0.5
-        self.beta   = 0.25
-        self._gamma = 0
-        self._beta  = 0
+        self.gamma = 0.5
+        self.beta = 0.25
 
-    def build(self, dt=1):
+    def update(self, dt):
         """
-        Compute intermediate variables depending on the time step dt.
+        Calcule les coefficients derives pour un pas de temps dt.
 
-            * _gamma_t = gamma / (beta * dt)
-            * _beta_t = 1 / (beta * dt^2)
+        Retourne
+        --------
+        gamma     : float
+        beta      : float
+        gamma_bar : float  =  gamma / (beta * dt)
+        beta_bar  : float  =  1 / (beta * dt^2)
         """
-        self._gamma_t   = self.gamma / (self.beta * dt)
-        self._beta_t    = 1 / (self.beta * dt**2)
+        gamma_bar = self.gamma / (self.beta * dt)
+        beta_bar = 1.0 / (self.beta * dt**2)
+        return self.gamma, self.beta, gamma_bar, beta_bar
 
     def __repr__(self):
         """Return a printable representation of the class instance."""
-        # s  = "class {} in {}\n".format(self.__class__.__name__, self.__class__.__module__)
-        s  = ""
-        s += ".gamma \t = {}\n".format(self.gamma)
-        s += ".beta \t = {}\n".format(self.beta)
-        s += "._gamma  = {}\n".format(self._gamma)
-        s += "._beta \t = {}".format(self._beta)
+        s = ""
+        s += ".gamma = {}\n".format(self.gamma)
+        s += ".beta  = {}".format(self.beta)
         return s
 
 
@@ -97,13 +110,12 @@ class Param:
         self.newmark = Param_Newmark()
 
     def build(self):
-        """Compute Newmark and Baumgarte's intermediate variables."""
+        """Compute Baumgarte's intermediate variables."""
         self.bmgt.build()
-        self.newmark.build()
 
     def __repr__(self):
         """Return a printable representation of the class instance."""
-        s  = "class {} in {}\n".format(
+        s = "class {} in {}\n".format(
             self.__class__.__name__, self.__class__.__module__)
         s += ".g \t\t = {}\n".format(self.g)
         s += self.bmgt.__repr__()

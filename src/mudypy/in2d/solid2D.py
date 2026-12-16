@@ -7,6 +7,7 @@ Created on Mon Dec 18 15:29:14 2023
 
 import numpy as np
 
+from .utils2D import zer2, zer3, V_1_0, rotation, position
 from ..solid import Solid as _Solid
 from ..visualisation.visual_solid import VisualSolid
 from .utils2D import zer2, zer3, V_1_0, rotation

@@ -140,12 +140,28 @@ class Model(ABC):
         # Matrices A, B, C and D
         n_c = self.info.n_c
         n_q = self.info.n_q
+
+        # ── Matrices du DAE ───────────────────────────────────────────────────
         self._matrices.C = np.zeros((n_c, n_q))
         self._matrices.C_q = np.zeros((n_c, n_q))
         self._matrices.D = np.zeros(n_c)
         self._matrices.D_q = np.zeros((n_c, n_q))
         self._matrices.D_dq = np.zeros((n_c, n_q))
         self._matrices.ZerC = np.zeros((n_c, n_c))
+
+        # ── Jacobiennes ─────────
+        self._matrices.K_soft = np.zeros((n_q, n_q))
+        self._matrices.E_soft = np.zeros((n_q, n_q))
+        self._matrices.Jc = np.zeros((n_q, n_q))
+
+        # ── État Newton courant ───────────────────────────────────────────────
+        self._matrices.lambda_c = np.zeros(n_c)   # multiplicateurs courants
+        self._matrices.d2q_k = np.zeros(n_q)   # accélérations courantes
+
+        # ── Paramètres Newmark (mis à jour dans newmark()) ────────────────────
+        self._matrices.gamma_bar = 0.              # γ/(β·h)
+        self._matrices.beta_bar = 0.              # 1/(β·h²)
+        self._matrices.lambda0 = None            # injection λ statique
 
     def _build_initial_conditions(self):
         y0 = np.zeros(2 * self.info.n_q)
@@ -154,9 +170,9 @@ class Model(ABC):
             y0[s.ind_dq] = s.dq_t0
         self._matrices.y0 = y0
 
-    # @abstractmethod
-    # def _static_fun(self, y):
-    #     pass
+    @abstractmethod
+    def _static_fun(self, y):
+        pass
 
     @abstractmethod
     def _odefun(self, t, y):
@@ -170,7 +186,7 @@ class Model(ABC):
     def _odefun_post(self, t, y):
         pass
 
-    def ivp_solve(self, t0, tf, dt, method='RK45', max_step=np.inf, rtol=1e-3, atol=1e-6):
+    def ivp_solve(self, t0, tf, dt, method='RK45', max_step=np.inf, rtol=1e-3, atol=1e-6, **kwarks):
         """
         To complete ################################################################.
 
@@ -209,13 +225,13 @@ class Model(ABC):
         t_eval = np.arange(t0, tf, dt)
         # Time integration
         sol = sci.solve_ivp(fun, t_span, y0, method=method, t_eval=t_eval,  # vectorized=False,
-                            max_step=max_step, rtol=rtol, atol=atol)
+                            max_step=max_step, rtol=rtol, atol=atol, **kwarks)
 
         # Results post-processing
         results = self._ivp_postprocess(sol)
         return results
 
-    def static(self, step=1000, max_conv_step=np.inf, etol=1e-3):
+    def static(self, step=1000, max_conv_step=np.inf, etol=1e-9):
         """
         Solver for static analysis.
 
@@ -237,9 +253,7 @@ class Model(ABC):
 
         Returns
         -------
-        results : _Result
-            Contain the state of the static analysis.
-
+        sol : array (n_q + n_c,)  vecteur [q_stat, lam_stat].
         """
         # Updating of the model before iteration
         self.build()
@@ -276,19 +290,37 @@ class Model(ABC):
     def modal(self):
         pass
 
-    def newmark(self, t0, tf, dt, max_step=np.inf, atol=1e-6):
+    def newmark(self, t0, tf, dt, max_iter=np.inf, atol=1e-9,
+                jac_update=1, lambda0=None, d2q0=None):
         """
-        Solver for temporal analysis.
+        Integrateur temporel implicite de Newmark-Newton.
 
-        Based on Newmark integration scheme to compute the state vectors at
-        every time step between t0 and tf with dt interval.
-        At each time step, Newmark iterates on the state vector to respect
-        the dynamic equation as much as possible.
-        an iteration occurs.
-        The iterations stop when max_step of iteration is reach or if the
-        residue onto dynamic and constrains equations is under atol value.
-        The computation of correction use diagonal matrices to reduce the
-        matrix conditioning.
+        Schema trapeze (γ=0.5, β=0.25), inconditionnellement stable.
+        A chaque pas de temps, les iterations de Newton convergent grace
+        aux jacobiennes analytiques K = ∂B/∂q et E = ∂B/∂dq.
+
+        Algorithme (cas general avec contraintes) :
+
+          Prediction :
+            d2q_{n+1} = 0
+            dq_{n+1}  = dq_n + dt·(1 − γ)·d2q_n
+            q_{n+1}   = q_n  + dt·dq_n + dt²·(0.5 − β)·d2q_n
+
+          Iterations de Newton (indice k) :
+            R_k   = [ A·d2q_k + Cᵀ·λ_k − B(q_k, dq_k) ]
+                    [ C·d2q_k − D(q_k, dq_k)            ]
+
+            K_eff = [ β̄·A − K − γ̄·E + ∂(Cᵀλ)/∂q ,  Cᵀ              ]
+                    [ C_q + β̄·C − D_q − γ̄·D_dq    ,  0               ]
+
+            Δx = −K_eff⁻¹·R_k
+
+            q_{k+1}   = q_k   + Δx[:n_q]
+            dq_{k+1}  = dq_k  + γ̄·Δx[:n_q]
+            d2q_{k+1} = d2q_k + β̄·Δx[:n_q]
+            λ_{k+1}   = λ_k   + Δx[n_q:]
+
+          (cas sans contrainte : n_c = 0, blocs contraintes absents)
 
         Parameters
         ----------
