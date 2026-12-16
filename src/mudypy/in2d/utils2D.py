@@ -46,7 +46,7 @@ def transformation_v(q, GP_Rs):
 
 
 def transformation_a(q, dq, GP_Rs):
-    T_a = np.concatenate([ Id2, (dq[2] * rotation_a(q) @ GP_Rs)[:,np.newaxis]], axis=1 )
+    T_a = np.concatenate([ np.zeros((2,2)), (dq[2] * rotation_a(q) @ GP_Rs)[:,np.newaxis]], axis=1 )
     return T_a
 
 
@@ -63,8 +63,8 @@ def velocity(q, dq, GP_Rs):
 
 
 def acceleration(q, dq, d2q, GP_Rs):
-    d2R = d2q[2] * rotation_v(q) + dq[2]**2 * rotation_a(q)
-    d2P = d2q[2] + d2R @ GP_Rs
+    d2R = d2q[0:2] * rotation_v(q) + dq[0:2]**2 * rotation_a(q)
+    d2P = d2q[0:2] + d2R @ GP_Rs
     return d2P
 
 

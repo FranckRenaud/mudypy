@@ -97,7 +97,7 @@ class HingeJoint_1sFix(Interaction):
                       + self.bmgt_2xiw0 * dq[2] * (Ra @ GP))
         matrices.D_q[np.ix_(self.ind_c, self.ind_q)] = D_q
 
-        D_dq = (np.concatenate([Id2, (2*dq[2]*Ra@GP)[:, np.newaxis]], axis=1)
+        D_dq = (np.concatenate([np.zeros((2,2)), (2*dq[2]*Ra@GP)[:, np.newaxis]], axis=1)
                 + self.bmgt_2xiw0 * Tv)              # (2×3)
         matrices.D_dq[np.ix_(self.ind_c, self.ind_q)] = D_dq
 
@@ -232,7 +232,7 @@ class HingeJoint_2s(Interaction):
         matrices.D_q[np.ix_(self.ind_c, self.ind_q0)] = D_q0
 
         # D_dq0 : ∂D/∂dq0
-        D_dq0 = (np.concatenate([Id2, (2*dq0[2]*Ra0@GP0)[:, np.newaxis]], axis=1)
+        D_dq0 = (np.concatenate([np.zeros((2,2)), (2*dq0[2]*Ra0@GP0)[:, np.newaxis]], axis=1)
                  + self.bmgt_2xiw0 * Tv0)
         matrices.D_dq[np.ix_(self.ind_c, self.ind_q0)] = D_dq0
 
@@ -252,7 +252,7 @@ class HingeJoint_2s(Interaction):
         matrices.D_q[np.ix_(self.ind_c, self.ind_q1)] = D_q1
 
         # D_dq1 : ∂D/∂dq1  (signe opposé)
-        D_dq1 = -(np.concatenate([Id2, (2*dq1[2]*Ra1@GP1)[:, np.newaxis]], axis=1)
+        D_dq1 = -(np.concatenate([np.zeros((2,2)), (2*dq1[2]*Ra1@GP1)[:, np.newaxis]], axis=1)
                   + self.bmgt_2xiw0 * Tv1)
         matrices.D_dq[np.ix_(self.ind_c, self.ind_q1)] = D_dq1
 

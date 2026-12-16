@@ -23,7 +23,7 @@ def rotation_S_L(theta_i_L):
     R_{Li←Si}
     """
     c, s = np.cos(theta_i_L), np.sin(theta_i_L)
-    return np.array([[c, -s], [s, c]]).T
+    return np.array([[c, s], [-s, c]])
 
 
 def angles(q_i, theta_i_L, q_j, theta_j_L):

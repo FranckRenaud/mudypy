@@ -111,6 +111,7 @@ class RollerJoint_1sFix(Interaction):
         # ∂D/∂θ     = −dq[θ]²·(Rv·GP)[1] + 2ξω₀·dq[θ]·(Ra·GP)[1]
         #             + ω₀²·(Rv·GP)[1]
         D_q = self.bmgt_w02 * Tv[1:2, :].copy()
+        # D_dq[0, 1] = 1.0  erreur precedente
         D_q[0, 2] += (-dq[2]**2 * RvGP[1]
                       + self.bmgt_2xiw0 * dq[2] * RaGP[1])
         matrices.D_q[np.ix_(self.ind_c, self.ind_q)] = D_q
@@ -119,7 +120,6 @@ class RollerJoint_1sFix(Interaction):
         # ∂(Ta·dq)[1]/∂dq = [0, 1, 2·dq[θ]·(Ra·GP)[1]]
         # + 2ξω₀·Tv[1,:]
         D_dq = np.zeros((1, 3))
-        D_dq[0, 1] = 1.0
         D_dq[0, 2] = 2.0 * dq[2] * RaGP[1]
         D_dq += self.bmgt_2xiw0 * Tv[1:2, :]
         matrices.D_dq[np.ix_(self.ind_c, self.ind_q)] = D_dq
