@@ -19,3 +19,6 @@ html/
 *.html
 *.dot
 
+# ollama
+context_cache/
+

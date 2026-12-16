@@ -25,24 +25,24 @@ model = mc.Model()
 
 # Creation of solid 1
 # ===================
-model.add_solid(tag_S="S1", label="Solid 1", m=10, iy=0.001, G_t0=pts.G, Xs=pts.P - pts.G)
+model.solid_add(tag_S="S1", label="Solid 1", m=10, iy=0.001, G_t0=pts.G, Xs=pts.P - pts.G)
 # New frames added to solid 1
-model.solids["S1"].add_frame(tag_F="P1", label="P1", P_t0=pts.P, Xs=pts.P - pts.G)
-# model.solids["S1"].add_frame(tag_F="Q1", label="Q1", P_t0=pts.A, Xs=pts.P-pts.A)
+model.solids["S1"].frame_add(tag_F="P1", label="P1", P_t0=pts.P, Xs=pts.P - pts.G)
+# model.solids["S1"].frame_add(tag_F="Q1", label="Q1", P_t0=pts.A, Xs=pts.P-pts.A)
 
 # Creation of solid 2
 # ===================
-model.add_solid(tag_S="S2", label="Solid 2", m=20, iy=2, G_t0=pts.A, Xs=pts.P - pts.A)
-model.solids["S2"].add_frame(tag_F="P2", label="P2", P_t0=pts.P, Xs=pts.P - pts.A)
-model.solids["S2"].add_frame(tag_F="Q 2", label="Q 2", P_t0=pts.P + 1, Xs=pts.P - pts.A)
+model.solid_add(tag_S="S2", label="Solid 2", m=20, iy=2, G_t0=pts.A, Xs=pts.P - pts.A)
+model.solids["S2"].frame_add(tag_F="P2", label="P2", P_t0=pts.P, Xs=pts.P - pts.A)
+model.solids["S2"].frame_add(tag_F="Q 2", label="Q 2", P_t0=pts.P + 1, Xs=pts.P - pts.A)
 
 # Creation of an interaction
 # ==========================
-model.add_interaction("HingeJoint_1sFix", tag_I="Piv1", label="pivot 1",
+model.interaction_add("HingeJoint_1sFix", tag_I="Piv1", label="pivot 1",
                       tag_S="S1", tag_F="P1", OP_R0=pts.P)
-model.add_interaction("SpringDashpot_2s", tag_I="Ressort1", label="Ressort 1",
+model.interaction_add("SpringDashpot_2s", tag_I="Ressort1", label="Ressort 1",
                       tag_S=["S1", "S2"], tag_F=["P1", "P2"])
-# model.add_interaction("HingeJoint_1sFix", tag_I="Piv2", label="pivot 2",
+# model.interaction_add("HingeJoint_1sFix", tag_I="Piv2", label="pivot 2",
 #                       tag_S="S2", tag_F="P2", OP_R0=pts.P)
 
 # Time integration

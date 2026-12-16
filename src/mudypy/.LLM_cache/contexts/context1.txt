@@ -1,0 +1,505 @@
+================================================================================
+CONTEXT #1
+Generated: 2025-12-23T23:25:31.206793
+Question: What is the main purpose of mudypy?
+================================================================================
+
+METADATA:
+{
+  "question": "What is the main purpose of mudypy?",
+  "stats": {
+    "total_files": 2,
+    "total_classes": 4,
+    "total_methods_full": 2,
+    "total_methods_signature": 3,
+    "total_methods_omitted": 0,
+    "total_tokens": 4217
+  },
+  "top_scores": [
+    {
+      "namespace": "in3d.utils3D.dico_search_aug",
+      "score": 93
+    },
+    {
+      "namespace": "in3d.utils3D.dico_search",
+      "score": 67
+    },
+    {
+      "namespace": "in3d.utils3D.interpol_aug",
+      "score": 61
+    },
+    {
+      "namespace": "in3d.interactions3D.Equidistance.Equidistance_2s.jac",
+      "score": 40
+    },
+    {
+      "namespace": "in3d.interactions3D.Annular.Annular_2s.jac",
+      "score": 39
+    },
+    {
+      "namespace": "in3d.interactions3D.Equidistance.Equidistance_1sFix.jac",
+      "score": 39
+    },
+    {
+      "namespace": "in3d.interactions3D.Slider.Slider_2s.jac",
+      "score": 39
+    },
+    {
+      "namespace": "in3d.interactions3D.Annular.Annular_1sFix.jac",
+      "score": 38
+    },
+    {
+      "namespace": "in3d.interactions3D.BushingNL.BushingNL_F_2s.jac",
+      "score": 38
+    },
+    {
+      "namespace": "in3d.interactions3D.BushingNL.BushingNL_F_1sFix.jac",
+      "score": 38
+    }
+  ]
+}
+
+================================================================================
+CONTEXT:
+================================================================================
+
+================================================================================
+CONTEXT: PROJECT CODE
+================================================================================
+
+================================================================================
+FILE: in3d\utils3D.py
+NAMESPACE: in3d.utils3D
+RELEVANCE SCORE: 255
+================================================================================
+
+# Standalone Functions
+
+# [dico_search_aug] SCORE: 93 | LEVEL: FULL CODE
+def dico_search_aug(X, Y, x):
+    """
+    Constant interpolation with prolongation beyond the domain defined.
+
+    A dichotomy search is used in the domain given by X.
+
+    Parameters
+    ----------
+    X : np.array of dimension N x 1
+        Array of abscissia
+    Y :  np.array of dimensions N x 1
+        Array of ordinate
+    x :  float
+        Abscissia for the interpolation
+    Returns
+    -------
+    A float of the ordinate interpolation
+    """
+    # interpolate with the value given by the first element Y
+    if x < X[0]:
+        return Y[0]
+    # interpolate with the value given by the last element Y
+    elif x > X[-1]:
+        return Y[-1]
+    else:
+        # Constant interpolation
+        pos = dico_search(X, x)
+        return Y[pos]
+
+# [dico_search] SCORE: 67 | LEVEL: FULL CODE
+def dico_search(X, x):
+    """
+    Dichotomy search in the domain given by X.
+
+    Parameters
+    ----------
+    X : np.array of dimension N x 1
+        Array of sorted values
+    x :  float
+        value for the interpolation
+    Returns
+    -------
+    Index of the value closest x below it.
+    """
+    # Initialization of lower index, upper index and index mean
+    n    = len(X)
+    pos0 = 0
+    pos1 = n - 1
+    posm = pos1 - pos0
+    # find the half area where the value is and iterate
+    while posm > 1:
+        posm = int(posm / 2)
+        if X[pos0 + posm] > x:
+            pos1 -= posm
+        else:
+            pos0 += posm + 2 * posm % 2
+        posm = pos1 - pos0
+    return pos0
+
+# [interpol_aug] SCORE: 61 | LEVEL: FULL CODE
+def interpol_aug(X, Y, x):
+    """
+    Linear interpolation with prolongation beyond the domain defined.
+
+    Parameters
+    ----------
+    X : np.array of dimension N x 1
+        Array of abscissia
+    Y :  np.array of dimensions N x 1
+        Array of ordinate
+    x :  float
+        Abscissia for the interpolation
+    Returns
+    -------
+    A float of the ordinate interpolation
+    """
+    if x < X[0]:
+        # interpolate with the gradiant given by the first value of X and Y
+        lamb = (x - X[0]) / (X[1] - X[0])
+        return Y[1] * lamb + Y[0] * (1 - lamb)
+    elif x > X[-1]:
+        # interpolate with the gradiant given by the last value of X and Y
+        lamb = (x - X[-2]) / (X[-1] - X[-2])
+        return Y[-1] * lamb + Y[-2] * (1 - lamb)
+    else:
+        # Linear interpolation
+        jnd = 0
+        while X[jnd] < x:
+            jnd += 1
+        lamb = (x - X[jnd - 1]) / (X[jnd] - X[jnd - 1])
+        return Y[jnd] * lamb + Y[jnd - 1] * (1 - lamb)
+
+# [position] SCORE: 34 | LEVEL: FULL CODE
+def position(q, GA_rs):
+    """
+    Summary.
+
+    Parameters
+    ----------
+    q : np.array of dimensions 7 x 1 containing the 7 degrees of freedom of the
+        solid considered => q = np.block([[OG_r0],[p]]).
+        The position of its mass center and the quaternion describing the
+        rotation of the solid regarding the global reference.
+    GA_rs : np.array of dimension 3 x 1 in the reference of the solid.
+        The vector between the point of which we want the position and the mass
+        center of ths solid he is a part of => GA.
+
+    Returns
+    -------
+    np.array of dimension 3 x 1
+        The position vector between the center of the global reference and the
+        point of which we want the position, expressed in the global reference
+        coordinates.
+    """
+    x = q[:3]
+    p = q[3:]
+
+    return x + khi_0(p, GA_rs) @ p + (2 * p[0]**2 - 1) * GA_rs
+
+
+================================================================================
+FILE: in3d\interactions3D\BushingNL.py
+NAMESPACE: in3d.interactions3D.BushingNL
+RELEVANCE SCORE: 390
+================================================================================
+
+class BushingNL_F_2s:  # [SCORE: 100]
+    # [__init__] SCORE: 30 | LEVEL: FULL CODE
+    def __init__(self, tag_S=["tag_S1", "tag_S2"], tag_F=["tag_F1", "tag_F2"],
+                     k=Nul_k, c=Nul_c):
+            super().__init__()
+            # Number of contraints equations
+            self.n_c   = 0
+            self.ind_c = []
+            self.tag_S = tag_S
+            self.tag_F = tag_F
+            # Behaviour laws
+            self.kx_dep = k['x_dep']
+            self.kx_F   = k['x_F']
+            self.ky_dep = k['y_dep']
+            self.ky_F   = k['y_F']
+            self.kz_dep = k['z_dep']
+            self.kz_F   = k['z_F']
+
+            self.cx_dep = c['x_dep']
+            self.cx_F   = c['x_F']
+            self.cy_dep = c['y_dep']
+            self.cy_F   = c['y_F']
+            self.cz_dep = c['z_dep']
+            self.cz_F   = c['z_F']
+            # Parameters set by the ._build() method
+            self.GP_Rs1  = []
+            self.R_1L    = []
+
+            self.ind_q2  = []
+            self.ind_dq2 = []
+            self.GP_Rs2  = []
+
+            self.ind_q1_q1 = []
+            self.ind_q1_q2 = []
+            self.ind_q2_q1 = []
+            self.ind_q2_q2 = []
+
+            self.kx_dF  = []
+            self.ky_dF  = []
+            self.kz_dF  = []
+
+            self.cx_dF  = []
+            self.cy_dF  = []
+            self.cz_dF  = []
+
+    # === Full Code Methods ===
+
+    # [jac] SCORE: 38 | LEVEL: FULL CODE
+    def jac(self, t, y, d2q, lamb, matrices):
+            """
+            Jacobian of terms B, C and D from BushingNL_F_2s (dynamic) for the ivp solver.
+
+            jac_q, jac_dq for dynamic temr B.
+            A_q, C_q, D_q for kinematic term C and D.
+
+            Dynamic equations :
+            [A  C.T].[d2q ] = [B]
+            [C  0  ] [Lamb]   [D]
+            Lamb : Lagrange multiplier
+            d2q  : second derivation of state vector
+
+            Jacobians :
+            [jac_q, jac_q] = [d(B           )/d(y) | d(B)/d(dy) ]
+            A_q            = [d(C.T * Lambda)/d(y) | 0          ]
+            C_q            = [d(C * d2q     )/d(y) | 0          ]
+            D_q            = [d(D           )/d(y) | d(D)/d(dy) ]
+
+            Parameters
+            ----------
+            t : float
+                Time instant.
+            y : np.array of 1 x (2.dimension 8.Nomber_of_bodies)
+                State vector of the multibody model.
+            d2q : np.array of 1 x dimension 8.Nomber_of_bodies
+                Second derivation of position vector of the multibody model.
+            lamb : np.array of dimension 1 x Nomber_of_constrains
+                Lagrange Multiplier of constrains equations.
+            matrices : structure of matrix and vectors
+                Contain the matrix and vectors used to define multibody model.
+
+            Returns
+            -------
+            matrices : structure of matrix and vectors
+                Contain the matrix and vectors used to define multibody model.
+            """
+            # Indexes
+            ind_q1  = self.ind_q1[:7]
+            ind_q2  = self.ind_q2[:7]
+            ind_dq1 = self.ind_dq1[:7]
+            ind_dq2 = self.ind_dq2[:7]
+            # Solid 1
+            q1     = y[ind_q1]
+            p1    =  q1[3:]
+            q1_et  = projection_inv(I_3) @ q1
+            p1_et = q1_et[3:]
+
+            dq1    = y[ind_dq1]
+            dp1   = dq1[3:]
+            dq1_et = projection_inv(I_3) @ dq1
+            # Solid 2
+            q2  = y[ind_q2]
+            dq2 = y[ind_dq2]
+
+            GP_Rs1 = self.GP_Rs1
+            GP_Rs2 = self.GP_Rs2
+
+            R10    =     E_quat_plus(p1) @ E_quat_minus(p1).T
+            R_0L1  = R10 @ self.R_1L
+            dR10   = 2 * E_quat_plus(p1) @ E_quat_minus(dp1).T
+            A      = R10 + (p1 @ p1 - 1) * I_3
+            B      = dR10 + 2 * (p1 @ dp1) * I_3
+
+            # Position and Velocity term d_AB
+            GaB    = position(q2, GP_Rs2) - q1[:3]
+            d_GaB  = velocity(q2, dq2, GP_Rs2) - dq1[:3]
+            AB_L   = self.R_1L.T @ (0.5 * khi_1(p1_et, GaB) @ p1_et - GaB - GP_Rs1)
+            d_AB_L = self.R_1L.T @ (khi_1(p1_et, GaB) @ MatConj @ dp1
+                                    + 0.5 * khi_1(p1_et, d_GaB) @ p1_et - d_GaB)
+
+            d_AB_q1  = self.R_1L.T @ psi_v_3D(q1_et, GaB) @ projection_inv(-A)
+            d_AB_q2  = self.R_1L.T @ A.T @ (psi_v_3D(q2,  GP_Rs2))
+            d_dAB_q1 = self.R_1L.T @ (jac_psi_a_3D(dq1_et, GaB)
+                                      + psi_v_3D(q1_et,  d_GaB)) @ projection_inv(-B)
+            d_dAB_q2 = self.R_1L.T @ (A.T @ jac_psi_a_3D(dq2, GP_Rs2)
+                                      + B.T @ psi_v_3D(q2, GP_Rs2))
+            # Bushing force
+            Force       = np.zeros((3))
+            Force[0]    = interpol_aug(self.kx_dep, self.kx_F, AB_L[0]) + interpol_aug(self.cx_dep, self.cx_F, d_AB_L[0])
+            Force[1]    = interpol_aug(self.ky_dep, self.ky_F, AB_L[1]) + interpol_aug(self.cy_dep, self.cy_F, d_AB_L[1])
+            Force[2]    = interpol_aug(self.kz_dep, self.kz_F, AB_L[2]) + interpol_aug(self.cz_dep, self.cz_F, d_AB_L[2])
+            F_bushing_1 = I_43_inf @ self.R_1L @ Force
+            F_bushing   = R10 @ F_bushing_1[1:]
+
+            draid    = np.zeros((3))
+            draid[0] = dico_search_aug(self.kx_dep, self.kx_dF, AB_L[0])
+            draid[1] = dico_search_aug(self.ky_dep, self.ky_dF, AB_L[1])
+            draid[2] = dico_search_aug(self.kz_dep, self.kz_dF, AB_L[2])
+            damor    = np.zeros((3))
+            damor[0] = dico_search_aug(self.cx_dep, self.cx_dF, d_AB_L[0])
+            damor[1] = dico_search_aug(self.cy_dep, self.cy_dF, d_AB_L[1])
+            damor[2] = dico_search_aug(self.cz_dep, self.cz_dF, d_AB_L[2])
+
+            d_F_q1  = R_0L1 @ (draid * d_AB_q1.T + damor * d_dAB_q1.T).T
+            d_F_q1[:, 3:] += 2 * E_quat_plus(p1) @ quat_minus(F_bushing_1)
+            d_F_q2  = R_0L1 @ (draid * d_AB_q2.T + damor * d_dAB_q2.T).T
+            d_F_dq1 = R_0L1 @ (damor * d_AB_q1.T).T
+            d_F_dq2 = R_0L1 @ (damor * d_AB_q2.T).T
+            # Jacobian virtual power
+            P1_q1  = virtual_power( d_F_q1, zer37, q1, GP_Rs1) \
+                + jac_psi_f_3D( F_bushing, zer3, GP_Rs1)
+            P1_q2  = virtual_power( d_F_q2, zer37, q1, GP_Rs1)
+            P2_q1  = virtual_power(-d_F_q1, zer37, q2, GP_Rs2)
+            P2_q2  = virtual_power(-d_F_q2, zer37, q2, GP_Rs2) \
+                + jac_psi_f_3D(-F_bushing, zer3, GP_Rs2)
+
+            P1_dq1 = virtual_power( d_F_dq1, zer37, q1, GP_Rs1)
+            P1_dq2 = virtual_power( d_F_dq2, zer37, q1, GP_Rs1)
+            P2_dq1 = virtual_power(-d_F_dq1, zer37, q2, GP_Rs2)
+            P2_dq2 = virtual_power(-d_F_dq2, zer37, q2, GP_Rs2)
+            # Matrix assembly
+            matrices.jac_q[self.ind_q1_q1]  += P1_q1
+            matrices.jac_q[self.ind_q1_q2]  += P1_q2
+            matrices.jac_q[self.ind_q2_q1]  += P2_q1
+            matrices.jac_q[self.ind_q2_q2]  += P2_q2
+
+            matrices.jac_dq[self.ind_q1_q1] += P1_dq1
+            matrices.jac_dq[self.ind_q1_q2] += P1_dq2
+            matrices.jac_dq[self.ind_q2_q1] += P2_dq1
+            matrices.jac_dq[self.ind_q2_q2] += P2_dq2
+            return matrices
+
+    # === Signature Only (code omitted) ===
+
+    # [newmark] SCORE: 32 | LEVEL: SIGNATURE ONLY
+    def newmark(self, t, y, lamb, matrices):                                    # Pas défini
+        """
+        Terms from BushingNL_F_2s (dynamic) for newmark solver.
+    
+        B, C and D to the multibody model and their jacobians.
+        B for the dynamic term and C, D for kinematic.
+        jac_q, jac_dq for dynamic temr B.
+        A_q, C_q, D_q for kinematic term C and D.
+    
+        Dynamic equations :
+        [A  C.T].[d2q ] = [B]
+        [C  0  ] [Lamb]   [D]
+        Lamb : Lagrange multiplier
+        d2q  : second derivation of state vector
+    
+        [jac_q, jac_q] = [d(B           )/d(y) | d(B)/d(dy) ]
+        A_q            = [d(C.T * Lambda)/d(y) | 0          ]
+        C_q            = [d(C * d2q     )/d(y) | 0          ]
+        D_q            = [d(D           )/d(y) | d(D)/d(dy) ]
+    
+        Parameters
+        ----------
+        y : np.array of dimension 1 x 8.Nomber_of_bodies
+            State vector of the multibody model.
+        lamb : np.array of dimension 1 x Nomber_of_constrains
+            Lagrange Multiplier of constrains equations.
+        matrices : structure of matrix and vectors
+            Contain the matrix and vectors used to define multibody model.
+    
+        Returns
+        -------
+        matrices : structure of matrix and vectors
+            Contain the matrix and vectors used to define multibody model.
+        """
+        pass  # Code omitted due to budget constraints
+
+
+class BushingNL_F_1sFix:  # [SCORE: 100]
+    # [__init__] SCORE: 30 | LEVEL: FULL CODE
+    def __init__(self, tag_S="tag_S1", tag_F="tag_F1", OP_R0=zer3, R_0L=I_3, k=Nul_k, c=Nul_c):
+            super().__init__()
+            # Number of contraints equations
+            self.n_c   = 0
+            self.ind_c = []
+            self.tag_S = tag_S
+            self.tag_F = tag_F
+            # Position of ball center in the galilean frame
+            self.OP_R0 = OP_R0
+            self.R_0L  = R_0L
+            # Behaviour laws
+            self.kx_dep = k['x_dep']
+            self.kx_F   = k['x_F']
+            self.ky_dep = k['y_dep']
+            self.ky_F   = k['y_F']
+            self.kz_dep = k['z_dep']
+            self.kz_F   = k['z_F']
+
+            self.cx_dep = c['x_dep']
+            self.cx_F   = c['x_F']
+            self.cy_dep = c['y_dep']
+            self.cy_F   = c['y_F']
+            self.cz_dep = c['z_dep']
+            self.cz_F   = c['z_F']
+            # Parameters set by the ._build() method
+            self.GP_Rs1 = []
+
+            self.ind_q1_q1 = []
+
+            self.kx_dF  = []
+            self.ky_dF  = []
+            self.kz_dF  = []
+
+            self.cx_dF  = []
+            self.cy_dF  = []
+            self.cz_dF  = []
+
+    # === Signature Only (code omitted) ===
+
+    # [jac] SCORE: 38 | LEVEL: SIGNATURE ONLY
+    def jac(self, t, y, d2q, lamb, matrices):
+        """
+        Jacobian of terms B, C and D from BushingNL_F_1sFix (dynamic) for the ivp solver.
+    
+        jac_q, jac_dq for dynamic temr B.
+        A_q, C_q, D_q for kinematic term C and D.
+    
+        Dynamic equations :
+        [A  C.T].[d2q ] = [B]
+        [C  0  ] [Lamb]   [D]
+        Lamb : Lagrange multiplier
+        d2q  : second derivation of state vector
+    
+        Jacobians :
+        [jac_q, jac_q] = [d(B           )/d(y) | d(B)/d(dy) ]
+        A_q            = [d(C.T * Lambda)/d(y) | 0          ]
+        C_q            = [d(C * d2q     )/d(y) | 0          ]
+        D_q            = [d(D           )/d(y) | d(D)/d(dy) ]
+    
+        Parameters
+        ----------
+        t : float
+            Time instant.
+        y : np.array of 1 x (2.dimension 8.Nomber_of_bodies)
+            State vector of the multibody model.
+        d2q : np.array of 1 x dimension 8.Nomber_of_bodies
+            Second derivation of position vector of the multibody model.
+        lamb : np.array of dimension 1 x Nomber_of_constrains
+            Lagrange Multiplier of constrains equations.
+        matrices : structure of matrix and vectors
+            Contain the matrix and vectors used to define multibody model.
+    
+        Returns
+        -------
+        matrices : structure of matrix and vectors
+            Contain the matrix and vectors used to define multibody model.
+        """
+        pass  # Code omitted due to budget constraints
+
+
+class BushingNL_M_2s:  # [SCORE: 95]
+
+class BushingNL_M_1sFix:  # [SCORE: 95]
+
+
+================================================================================
+USER QUESTION: What is the main purpose of mudypy?
+================================================================================

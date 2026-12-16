@@ -9,12 +9,13 @@ import numpy as np
 from .visual_mesh import VisualMesh, array2seq
 
 
-def rgb3_custom():
+def color_custom():
     """Produce a colormap of 3 colors : red, green, blue."""
     return np.array([
         [255, 0, 0],
         [0, 150, 0],
-        [0, 0, 255]
+        [0, 0, 255],
+        [0, 0, 0],
         ])
 
 def frame_from_plane(normal):
@@ -86,39 +87,31 @@ class VisualFrame(VisualMesh):
     """Classe pour créer et manipuler un repère 3D (x,y,z) avec PyVista"""
 
     def __init__(self):
-        """
-        Initialise un repère 3D
-
-        Parameters:
-        -----------
-        scale : float
-        """
+        """ Initialise un repère 3D."""
         # Initialisation de VisualMesh
         super().__init__()
         self.kind = "frame"
 
         # Création du maillage des fleches du repère
-        self.colormap = rgb3_custom()
-        self._create_initial_geometry()
+        self.colormap = color_custom()
 
-
-
-    def _create_initial_geometry(self):
         """Crée la géométrie de référence du repère (avant transformation)"""
         # Créer les 3 flèches dans le repère local
         vertices_x, faces_x, n_points_x, n_cells_x = arrow_mesh( np.array([0.1,  0. , 0. ]), np.array([1., 0., 0.]) )
         vertices_y, faces_y, n_points_y, n_cells_y = arrow_mesh( np.array([0. ,  0.1, 0. ]), np.array([0., 1., 0.]) )
         vertices_z, faces_z, n_points_z, n_cells_z = arrow_mesh( np.array([0. ,  0. , 0.1]), np.array([0., 0., 1.]) )
-        self.mesh.points = np.concat( (vertices_x, vertices_y, vertices_z) ) * 0.9
+        vertices_O = np.array([[0., 0., 0.]])
+        self.mesh.points = np.concat( (vertices_x, vertices_y, vertices_z, vertices_O) ) * 0.9
         faces_y += n_points_x
         faces_z += n_points_x + n_points_y
+        self.mesh.verts = [1, self.mesh.points.shape[0]-1 ]
         self.mesh.faces = array2seq( np.concat( (faces_x, faces_y, faces_z) ) )
 
         # Ajouter des scalars pour identifier chaque flèche : x=0, y=1 et z=2
         color_id_x = np.zeros(n_cells_x) + 0  # Rouge
         color_id_y = np.zeros(n_cells_y) + 1  # Vert
         color_id_z = np.zeros(n_cells_z) + 2  # Bleu
-        self.cell_data['color_id'] = np.concat( (color_id_x, color_id_y, color_id_z) )
+        self.cell_data['color_id'] = np.concat( ([3], color_id_x, color_id_y, color_id_z) )
 
         # Couleur de chaque flèche
         self.cell_data['rgb'] = self.colormap[self.cell_data['color_id'].astype(int)]

@@ -32,7 +32,7 @@ v = np.array([0, 1, 0])
 # ===================
 Iy = 0.001*np.eye(3)
 m = 10
-model.add_solid(tag_S="S1", label="Solid 1", m=m, iy=Iy, G_t0=pts.G, u=u, v=v, dq_t0=np.array([10, 0, 10]))
+model.solid_add(tag_S="S1", label="Solid 1", m=m, iy=Iy, G_t0=pts.G, u=u, v=v, dq_t0=np.array([10, 0, 10]))
 
 # Time integration
 # ================

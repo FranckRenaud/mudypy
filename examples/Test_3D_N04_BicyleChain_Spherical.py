@@ -47,19 +47,19 @@ for ind in range(0, Nb_solid):
     P1 = OP_R0 + (ind+1)*L * u
     q = q_id
     # Creation of the solid ind
-    model.add_solid(tag_S=tag_S, label=label, m=m, iy=iy, G_t0=G, u=u, v=v)
-    model.add_frame(tag_S=tag_S, tag_F="P0", label="P0", P_t0=P0, u=u, v=v)
-    model.add_frame(tag_S=tag_S, tag_F="P1", label="P1", P_t0=P1, u=u, v=v)
+    model.solid_add(tag_S=tag_S, label=label, m=m, iy=iy, G_t0=G, u=u, v=v)
+    model.frame_add(tag_S=tag_S, tag_F="P0", label="P0", P_t0=P0, u=u, v=v)
+    model.frame_add(tag_S=tag_S, tag_F="P1", label="P1", P_t0=P1, u=u, v=v)
 
 # List of interactions
-model.add_interaction("Spherical_1sFix", tag_I="Piv_bati_0", label="Pivot entre S0 et le bati",
+model.interaction_add("Spherical_1sFix", tag_I="Piv_bati_0", label="Pivot entre S0 et le bati",
                       tag_S="S0", tag_F="P0", OP_R0=OP_R0)
 for ind in range(0, Nb_solid-1):
     tag_S0 = "S" + str(ind)
     tag_S1 = "S" + str(ind + 1)
     tag_I = "Piv_" + str(ind) + "_" + str(ind+1)
     label = "Pivot entre " + tag_S0 + " et " + tag_S1
-    model.add_interaction("Spherical_2s", tag_I=tag_I, label=label,
+    model.interaction_add("Spherical_2s", tag_I=tag_I, label=label,
                           tag_S=[tag_S0, tag_S1], tag_F=["P1", "P0"])
 
 # Time integration

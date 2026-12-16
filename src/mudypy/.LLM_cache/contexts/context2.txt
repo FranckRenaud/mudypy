@@ -1,0 +1,420 @@
+================================================================================
+CONTEXT #2
+Generated: 2025-12-23T23:25:31.217466
+Question: How rendering works?
+================================================================================
+
+METADATA:
+{
+  "question": "How rendering works?",
+  "stats": {
+    "total_files": 1,
+    "total_classes": 4,
+    "total_methods_full": 4,
+    "total_methods_signature": 1,
+    "total_methods_omitted": 0,
+    "total_tokens": 4237
+  },
+  "top_scores": [
+    {
+      "namespace": "in3d.interactions3D.SpringDashpot.SpringDashpot_F_2s.jac",
+      "score": 167
+    },
+    {
+      "namespace": "in3d.interactions3D.SpringDashpot.SpringDashpotNL_F_2s.jac",
+      "score": 167
+    },
+    {
+      "namespace": "in3d.interactions3D.SpringDashpot.SpringDashpot_F_1sFix.jac",
+      "score": 166
+    },
+    {
+      "namespace": "in3d.interactions3D.SpringDashpot.SpringDashpotNL_F_1sFix.jac",
+      "score": 166
+    },
+    {
+      "namespace": "in3d.interactions3D.SpringDashpot.SpringDashpot_F_2s.newmark",
+      "score": 139
+    },
+    {
+      "namespace": "in3d.interactions3D.SpringDashpot.SpringDashpotNL_F_2s.newmark",
+      "score": 139
+    },
+    {
+      "namespace": "in3d.interactions3D.SpringDashpot.SpringDashpot_F_2s.static",
+      "score": 133
+    },
+    {
+      "namespace": "in3d.interactions3D.SpringDashpot.SpringDashpotNL_F_2s.static",
+      "score": 133
+    },
+    {
+      "namespace": "in3d.interactions3D.SpringDashpot.SpringDashpot_F_2s.fun",
+      "score": 131
+    },
+    {
+      "namespace": "in3d.interactions3D.SpringDashpot.SpringDashpot_F_1sFix.static",
+      "score": 131
+    }
+  ]
+}
+
+================================================================================
+CONTEXT:
+================================================================================
+
+================================================================================
+CONTEXT: PROJECT CODE
+================================================================================
+
+================================================================================
+FILE: in3d\interactions3D\SpringDashpot.py
+NAMESPACE: in3d.interactions3D.SpringDashpot
+RELEVANCE SCORE: 2789
+================================================================================
+
+class SpringDashpot_F_2s:  # [SCORE: 704]
+    # [__init__] SCORE: 134 | LEVEL: FULL CODE
+    def __init__(self, tag_S=["tag_S1", "tag_S2"], tag_F=["tag_F1", "tag_F2"],
+                     k=0, c=0, L0=0, F0=0):
+            super().__init__()
+            # Number of contraints equations
+            self.n_c   = 0
+            self.ind_c = []
+            self.tag_S = tag_S
+            self.tag_F = tag_F
+            # Behaviour laws
+            self.k   = k
+            self.c   = c
+            # Parameters set by the ._build() method
+            self.GP_Rs1  = []
+
+            self.ind_q2  = []
+            self.ind_dq2 = []
+            self.GP_Rs2  = []
+
+            self.ind_q1_q1 = []
+            self.ind_q1_q2 = []
+            self.ind_q2_q1 = []
+            self.ind_q2_q2 = []
+
+            self.k_dF  = []
+            self.c_dF  = []
+            self.F0    = F0
+            self.L0    = L0
+
+    # === Full Code Methods ===
+
+    # [jac] SCORE: 167 | LEVEL: FULL CODE
+    def jac(self, t, y, d2q, lamb, matrices):
+            """
+            Jacobian of terms B, C and D from SpringDashpot_F_2s (dynamic) for the ivp solver.
+
+            jac_q, jac_dq for dynamic temr B.
+            A_q, C_q, D_q for kinematic term C and D.
+
+            Dynamic equations :
+            [A  C.T].[d2q ] = [B]
+            [C  0  ] [Lamb]   [D]
+            Lamb : Lagrange multiplier
+            d2q  : second derivation of state vector
+
+            Jacobians :
+            [jac_q, jac_q] = [d(B           )/d(y) | d(B)/d(dy) ]
+            A_q            = [d(C.T * Lambda)/d(y) | 0          ]
+            C_q            = [d(C * d2q     )/d(y) | 0          ]
+            D_q            = [d(D           )/d(y) | d(D)/d(dy) ]
+
+            Parameters
+            ----------
+            t : float
+                Time instant.
+            y : np.array of 1 x (2.dimension 8.Nomber_of_bodies)
+                State vector of the multibody model.
+            d2q : np.array of 1 x dimension 8.Nomber_of_bodies
+                Second derivation of position vector of the multibody model.
+            lamb : np.array of dimension 1 x Nomber_of_constrains
+                Lagrange Multiplier of constrains equations.
+            matrices : structure of matrix and vectors
+                Contain the matrix and vectors used to define multibody model.
+
+            Returns
+            -------
+            matrices : structure of matrix and vectors
+                Contain the matrix and vectors used to define multibody model.
+            """
+            # Indexes
+            ind_q1  = self.ind_q1[:7]
+            ind_q2  = self.ind_q2[:7]
+            ind_dq1 = self.ind_dq1[:7]
+            ind_dq2 = self.ind_dq2[:7]
+            # Solid 1
+            q1    = y[ind_q1]
+
+            dq1   = y[ind_dq1]
+            # Solid 2
+            q2    = y[ind_q2]
+            dq2   = y[ind_dq2]
+
+            GP_Rs1 = self.GP_Rs1
+            GP_Rs2 = self.GP_Rs2
+
+            # Position and Velocity term d_AB
+            AB_0        = position(q2, GP_Rs2) - position(q1, GP_Rs1)
+            Norm_AB     = (AB_0 @ AB_0)**0.5
+            d_AB_0      = velocity(q2, dq2, GP_Rs2) - velocity(q1, dq1, GP_Rs1)
+            u           = AB_0 / Norm_AB
+            uut         = (I_3 - np.outer(u,u)) / Norm_AB
+            Proj_dAB_u  = d_AB_0 @ u
+
+            d_AB_q1  = - psi_v_3D(q1,  GP_Rs1)
+            d_AB_q2  =   psi_v_3D(q2,  GP_Rs2)
+            d_dAB_q1 = - jac_psi_a_3D(dq1, GP_Rs1)
+            d_dAB_q2 =   jac_psi_a_3D(dq2, GP_Rs2)
+            # Bushing force
+            Force     = self.k * (Norm_AB - self.L0) + self.c * d_AB_0 @ u
+            F_bushing = (self.F0 + Force) * u
+
+            d_F_raid_x  = self.k * ((1 - self.L0 / Norm_AB) * I_3 + self.L0 / Norm_AB * np.outer(u,u))
+            d_F_amor_x  = self.c * (np.outer(u, d_AB_0) + Proj_dAB_u * I_3) @ uut
+            d_F_amor_dx = self.c * np.outer(u,u)
+            d_F_q1      = (d_F_raid_x + d_F_amor_x + self.F0 * uut) @ d_AB_q1 + d_F_amor_dx @ d_dAB_q1
+            d_F_q2      = (d_F_raid_x + d_F_amor_x + self.F0 * uut) @ d_AB_q2 + d_F_amor_dx @ d_dAB_q2
+            d_F_dq1     = d_F_amor_dx @ d_AB_q1
+            d_F_dq2     = d_F_amor_dx @ d_AB_q2
+            # Jacobian virtual power
+            P1_q1  = virtual_power( d_F_q1, zer37, q1, GP_Rs1) \
+                + jac_psi_f_3D( F_bushing, zer3, GP_Rs1)
+            P1_q2  = virtual_power( d_F_q2, zer37, q1, GP_Rs1)
+            P2_q1  = virtual_power(-d_F_q1, zer37, q2, GP_Rs2)
+            P2_q2  = virtual_power(-d_F_q2, zer37, q2, GP_Rs2) \
+                + jac_psi_f_3D(-F_bushing, zer3, GP_Rs2)
+
+            P1_dq1 = virtual_power( d_F_dq1, zer37, q1, GP_Rs1)
+            P1_dq2 = virtual_power( d_F_dq2, zer37, q1, GP_Rs1)
+            P2_dq1 = virtual_power(-d_F_dq1, zer37, q2, GP_Rs2)
+            P2_dq2 = virtual_power(-d_F_dq2, zer37, q2, GP_Rs2)
+            # Matrix assembly
+            matrices.jac_q[self.ind_q1_q1]   += P1_q1
+            matrices.jac_q[self.ind_q1_q2]   += P1_q2
+            matrices.jac_q[self.ind_q2_q1]   += P2_q1
+            matrices.jac_q[self.ind_q2_q2]   += P2_q2
+
+            matrices.jac_dq[self.ind_q1_q1] += P1_dq1
+            matrices.jac_dq[self.ind_q1_q2] += P1_dq2
+            matrices.jac_dq[self.ind_q2_q1] += P2_dq1
+            matrices.jac_dq[self.ind_q2_q2] += P2_dq2
+            return matrices
+
+    # [newmark] SCORE: 139 | LEVEL: FULL CODE
+    def newmark(self, t, y, lamb, matrices):                                    # Pas défini
+            """
+            Terms from SpringDashpot_F_2s (dynamic) for newmark solver.
+
+            B, C and D to the multibody model and their jacobians.
+            B for the dynamic term and C, D for kinematic.
+            jac_q, jac_dq for dynamic temr B.
+            A_q, C_q, D_q for kinematic term C and D.
+
+            Dynamic equations :
+            [A  C.T].[d2q ] = [B]
+            [C  0  ] [Lamb]   [D]
+            Lamb : Lagrange multiplier
+            d2q  : second derivation of state vector
+
+            [jac_q, jac_q] = [d(B           )/d(y) | d(B)/d(dy) ]
+            A_q            = [d(C.T * Lambda)/d(y) | 0          ]
+            C_q            = [d(C * d2q     )/d(y) | 0          ]
+            D_q            = [d(D           )/d(y) | d(D)/d(dy) ]
+
+            Parameters
+            ----------
+            y : np.array of dimension 1 x 8.Nomber_of_bodies
+                State vector of the multibody model.
+            lamb : np.array of dimension 1 x Nomber_of_constrains
+                Lagrange Multiplier of constrains equations.
+            matrices : structure of matrix and vectors
+                Contain the matrix and vectors used to define multibody model.
+
+            Returns
+            -------
+            matrices : structure of matrix and vectors
+                Contain the matrix and vectors used to define multibody model.
+            """
+            # Indexes
+            ind_q1  = self.ind_q1[:7]
+            ind_q2  = self.ind_q2[:7]
+            ind_dq1 = self.ind_dq1[:7]
+            ind_dq2 = self.ind_dq2[:7]
+            # Solid 1
+            q1  = y[ind_q1]
+            dq1 = y[ind_dq1]
+            # Solid 2
+            q2  = y[ind_q2]
+            dq2 = y[ind_dq2]
+
+            GP_Rs1 = self.GP_Rs1
+            GP_Rs2 = self.GP_Rs2
+
+            # Position and Velocity term d_AB
+            AB_0        = position(q2, GP_Rs2) - position(q1, GP_Rs1)
+            Norm_AB     = (AB_0 @ AB_0)**0.5
+            d_AB_0      = velocity(q2, dq2, GP_Rs2) - velocity(q1, dq1, GP_Rs1)
+            u           = AB_0 / Norm_AB
+            uut         = (I_3 - np.outer(u,u)) / Norm_AB
+            Proj_dAB_u  = d_AB_0 @ u
+            # Jacobian of elongation and derivation
+            d_AB_q1  = - psi_v_3D(q1,  GP_Rs1)
+            d_AB_q2  =   psi_v_3D(q2,  GP_Rs2)
+            d_dAB_q1 = - jac_psi_a_3D(dq1, GP_Rs1)
+            d_dAB_q2 =   jac_psi_a_3D(dq2, GP_Rs2)
+            # Bushing force
+            Force     = self.k * (Norm_AB - self.L0) + self.c * d_AB_0 @ u
+            F_bushing = (self.F0 + Force) * u
+            # Jacobian of forces
+
+            d_F_raid_x  = self.k * ((1 - self.L0 / Norm_AB) * I_3 + self.L0 / Norm_AB * np.outer(u,u))
+            d_F_amor_x  = self.c * (np.outer(u, d_AB_0) + Proj_dAB_u * I_3) @ uut
+            d_F_amor_dx = self.c * np.outer(u,u)
+            d_F_q1      = (d_F_raid_x + d_F_amor_x + self.F0 * uut) @ d_AB_q1 + d_F_amor_dx @ d_dAB_q1
+            d_F_q2      = (d_F_raid_x + d_F_amor_x + self.F0 * uut) @ d_AB_q2 + d_F_amor_dx @ d_dAB_q2
+            d_F_dq1     = d_F_amor_dx @ d_AB_q1
+            d_F_dq2     = d_F_amor_dx @ d_AB_q2
+            # Virtual power
+            P1 = virtual_power( F_bushing, zer3, q1, GP_Rs1)
+            P2 = virtual_power(-F_bushing, zer3, q2, GP_Rs2)
+            # Jacobian virtual power
+            P1_q1  = virtual_power( d_F_q1, zer37, q1, GP_Rs1) \
+                + jac_psi_f_3D( F_bushing, zer3, GP_Rs1)
+            P1_q2  = virtual_power( d_F_q2, zer37, q1, GP_Rs1)
+            P2_q1  = virtual_power(-d_F_q1, zer37, q2, GP_Rs2)
+            P2_q2  = virtual_power(-d_F_q2, zer37, q2, GP_Rs2) \
+                + jac_psi_f_3D(-F_bushing, zer3, GP_Rs2)
+
+            P1_dq1 = virtual_power( d_F_dq1, zer37, q1, GP_Rs1)
+            P1_dq2 = virtual_power( d_F_dq2, zer37, q1, GP_Rs1)
+            P2_dq1 = virtual_power(-d_F_dq1, zer37, q2, GP_Rs2)
+            P2_dq2 = virtual_power(-d_F_dq2, zer37, q2, GP_Rs2)
+            # Matrix assembly
+            matrices.B[ind_q1]                += P1
+            matrices.B[ind_q2]                += P2
+
+            matrices.jac_q[self.ind_q1_q1]  += P1_q1
+            matrices.jac_q[self.ind_q1_q2]  += P1_q2
+            matrices.jac_q[self.ind_q2_q1]  += P2_q1
+            matrices.jac_q[self.ind_q2_q2]  += P2_q2
+
+            matrices.jac_dq[self.ind_q1_q1] += P1_dq1
+            matrices.jac_dq[self.ind_q1_q2] += P1_dq2
+            matrices.jac_dq[self.ind_q2_q1] += P2_dq1
+            matrices.jac_dq[self.ind_q2_q2] += P2_dq2
+            return matrices
+
+    # [fun] SCORE: 131 | LEVEL: FULL CODE
+    def fun(self, t, y, matrices):
+            """
+            Terms from SpringDashpot_F_2s (dynamic) for ivp solver.
+
+            Complete the term B,C and D of matrices to the multibody model.
+            B for the dynamic term and C, D for kinematic.
+
+            Dynamic equations :
+            [A  C.T].[d2q ] = [B]
+            [C  0  ] [Lamb]   [D]
+            Lamb : Lagrange multiplier
+            d2q  : second derivation of state vector
+            Parameters
+            ----------
+            t : float
+                Time instant.
+            y : np.array of 1 x dimension 8.Nomber_of_bodies
+                State vector of the multibody model.
+            matrices : structure of matrix and vectors
+                Contain the matrix and vectors used to define multibody model.
+
+            Returns
+            -------
+            matrices : structure of matrix and vectors
+                Contain the matrix and vectors used to define multibody model.
+            """
+            # Indexes
+            ind_q1  = self.ind_q1[:7]
+            ind_q2  = self.ind_q2[:7]
+            ind_dq1 = self.ind_dq1[:7]
+            ind_dq2 = self.ind_dq2[:7]
+            # Solid 1
+            q1  = y[ind_q1]
+            dq1 = y[ind_dq1]
+            # Solid 2
+            q2  = y[ind_q2]
+            dq2 = y[ind_dq2]
+
+            GP_Rs1 = self.GP_Rs1
+            GP_Rs2 = self.GP_Rs2
+
+            # Position and Velocity term d_AB
+            AB_0    = position(q2, GP_Rs2) - position(q1, GP_Rs1)
+            Norm_AB = (AB_0 @ AB_0)**0.5
+            d_AB_0  = velocity(q2, dq2, GP_Rs2) - velocity(q1, dq1, GP_Rs1)
+            u       = AB_0 / Norm_AB
+            # Bushing force
+            Force     = self.k * (Norm_AB - self.L0) + self.c * d_AB_0 @ u
+            F_bushing = (self.F0 + Force) * u
+            # Virtual power
+            P1 = virtual_power( F_bushing, zer3, q1, GP_Rs1)
+            P2 = virtual_power(-F_bushing, zer3, q2, GP_Rs2)
+            # Matrix assembly
+            matrices.B[ind_q1] += P1
+            matrices.B[ind_q2] += P2
+            return matrices
+
+    # === Signature Only (code omitted) ===
+
+    # [static] SCORE: 133 | LEVEL: SIGNATURE ONLY
+    def static(self, y, lamb, matrices):
+        """
+        Terms from SpringDashpot_F_2s (dynamic) for static solver.
+    
+        B, C and D to the multibody model and their jacobians.
+        B for the dynamic term and C, D for kinematic.
+        jac_q, jac_dq for dynamic temr B.
+        A_q, C_q, D_q for kinematic term C and D.
+    
+        Dynamic equations :
+        [A  C.T].[d2q ] = [B]
+        [C  0  ] [Lamb]   [D]
+        Lamb : Lagrange multiplier
+        d2q  : second derivation of state vector
+    
+        [jac_q, jac_q] = [d(B           )/d(y) | d(B)/d(dy) ]
+        A_q            = [d(C.T * Lambda)/d(y) | 0          ]
+        C_q            = [d(C * d2q     )/d(y) | 0          ]
+        D_q            = [d(D           )/d(y) | d(D)/d(dy) ]
+    
+        Parameters
+        ----------
+        y : np.array of dimension 1 x 8.Nomber_of_bodies
+            State vector of the multibody model.
+        lamb : np.array of dimension 1 x Nomber_of_constrains
+            Lagrange Multiplier of constrains equations.
+        matrices : structure of matrix and vectors
+            Contain the matrix and vectors used to define multibody model.
+    
+        Returns
+        -------
+        matrices : structure of matrix and vectors
+            Contain the matrix and vectors used to define multibody model.
+        """
+        pass  # Code omitted due to budget constraints
+
+
+class SpringDashpotNL_F_2s:  # [SCORE: 704]
+
+class SpringDashpot_F_1sFix:  # [SCORE: 691]
+
+class SpringDashpotNL_F_1sFix:  # [SCORE: 691]
+
+
+================================================================================
+USER QUESTION: How rendering works?
+================================================================================

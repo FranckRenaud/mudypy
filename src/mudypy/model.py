@@ -16,6 +16,7 @@ class Model(ABC):
     """Class for models."""
 
     def __init__(self):
+        """Class for models."""
         # Default parameters of the model
         self.param = Param()
 
@@ -39,15 +40,15 @@ class Model(ABC):
         self._matrices = Matrices()
 
     @abstractmethod
-    def add_solid(self):
+    def solid_add(self):
         pass
 
     @abstractmethod
-    def add_frame(self):
+    def frame_add(self):
         pass
 
     @abstractmethod
-    def add_interaction(self, kind, tag_I="interaction", label="interaction", **kwargs):
+    def interaction_add(self, kind, tag_I="interaction", label="interaction", **kwargs):
         pass
 
     def copy(self):
@@ -57,6 +58,16 @@ class Model(ABC):
             m.solids[k] = v.copy()
         for k, v in self.interactions.items():
             m.interactions[k] = v.copy()
+
+    def visual_get(self):
+        """Get the data for visualisation."""
+        liste = [val.visual_get() for val in self.solids]
+        liste.extend([val.visual_get() for val in self.interactions])
+        return liste
+
+    def visualize(self):
+        """Visualize the model."""
+        pass
 
     def draw(self):
         pass
@@ -118,12 +129,15 @@ class Model(ABC):
     def _build_interactions(self):
         # Number of interactions in the model
         self.info.n_i = len(self.interactions)
-        self.info.n_c = 0
+        self.info.n_c = 0  # Number of constraints = Length of vector lambda
         for i in self.interactions.values():
             i._build(self.solids, self.param, self.info)
+            # Indices of the position constraints in matrix C
             i.ind_c = self.info.n_c + np.arange(0, i.n_c)
+            # Updating of the total number of constraints
             self.info.n_c += i.n_c
 
+        # Matrices A, B, C and D
         n_c = self.info.n_c
         n_q = self.info.n_q
 
@@ -221,45 +235,57 @@ class Model(ABC):
         """
         Solver for static analysis.
 
+        Base on Newton-Raphson method to compute the static state.
+        Convergence criteria is based on compromise between force criteria and
+        displacement criteria.
+
         Parameters
         ----------
         step : int, optional
-            Nombre de pas de chargement. Default 1000.
+            Number of  step before applying the static load.
+            The default is 1000.
         max_conv_step : int, optional
-            Nombre maximum d'itérations Newton par pas. Default inf.
-        etol : float, optional
-            Tolérance sur le travail virtuel. Default 1e-3.
+            maximum step for the convergence of the iteration.
+            The default is np.inf.
+        rtol : float, optional
+            Relative tolerencement for the convergence of the iteration.
+            The default is 1e-3.
 
         Returns
         -------
         sol : array (n_q + n_c,)  vecteur [q_stat, lam_stat].
         """
+        # Updating of the model before iteration
         self.build()
 
+        # Parameters for integration
         ind_q = self._matrices.ind_q
         y0 = self._matrices.y0[ind_q]
 
+        # Initialisation results
         sol = np.zeros(self.info.n_q + self.info.n_c)
         sol[ind_q] = y0
         delta_W, W_free = (2, 1)
 
+        # Iteration
         iterac = 0
         for ind in range(step):
             alp = (ind + 1) / step
-            while iterac < max_conv_step:
+            while iterac < max_conv_step and delta_W > etol * W_free:
                 R, S, R_free = self._static_fun(sol)
                 S_ = np.linalg.pinv(S)
-                dq = -0.8 * S_ @ R
-                dq_free = -0.8 * S_ @ R_free
+                dq = - 0.8 * S_ @ R
+                dq_free = - 0.8 * S_ @ R_free
                 sol += dq
                 delta_W = dq @ R
                 W_free = alp * dq_free @ R_free
                 iterac += 1
-                if delta_W <= etol * W_free:
-                    break
-            print(f"\rProgression : {round((ind + 1) / step * 100, 1)}%",
-                  end="", flush=True)
-        return sol
+            print(
+                f"\rProgression : {round((ind + 1) / step * 100, 1)}%", end="", flush=True)
+        # Results post-processing
+        # results = self._ivp_postprocess(sol)
+        results = sol
+        return results
 
     def modal(self):
         pass
@@ -298,174 +324,129 @@ class Model(ABC):
 
         Parameters
         ----------
-        t0       : float   Temps initial.
-        tf       : float   Temps final.
-        dt       : float   Pas de temps.
-        max_iter : int     Nombre maximum d'iterations Newton par pas.
-        atol     : float   Tolerance sur le residu ||R|| pour convergence.
+        t0 : float
+            Time at the initial step.
+        tf : float
+            Time at the final step.
+        dt : float
+            Duration between time step.
+        max_step : int, optional
+            Maximum of iteration for the convergence process.
+            The default is np.inf.
+        atol : float, optional
+            Absolute tolerencement for the convergence of the iteration.
+            The default is 1e-6.
 
         Returns
         -------
-        results : Result   Objet contenant q, dq, d2q pour chaque solide.
+        results : _Result
+            Contain the state (position, velocity, acceleration and Lagrange
+            multiplier) of the dynamic analysis.
+
         """
-        # --- Initialisation --------------------------------------------------
+        # ---------------------------------------------------------------------
+        # Initialization :
+        # Updating of the model before time integration
         self.build()
+        # Parameters for time integration
         t = np.arange(t0, tf, dt)
+        # Definition of vectors and matrices length
         n_t = len(t)
         n_q = self.info.n_q
+        n_s = self.info.n_s
         n_c = self.info.n_c
-
-        gamma, beta, gamma_bar, beta_bar = self.param.newmark.update(dt)
-        # Stockage dans _matrices pour accès depuis _newmark_residual et _newmark_R
-        self._matrices.gamma_bar = gamma_bar
-        self._matrices.beta_bar = beta_bar
-        self._matrices.lambda_c = (np.zeros(n_c) if lambda0 is None
-                                   else np.asarray(lambda0).copy())
-
-        ind_q = self._matrices.ind_q
-        ind_dq = self._matrices.ind_dq
-
-        # Stockage des resultats
-        q_arr = np.zeros((n_q, n_t))
-        dq_arr = np.zeros((n_q, n_t))
-        d2q_arr = np.zeros((n_q, n_t))
-
-        # Conditions initiales
-        y0 = self._matrices.y0
-        q_arr[:, 0] = y0[ind_q]
-        dq_arr[:, 0] = y0[ind_dq]
-        if d2q0 is not None:
-            d2q_arr[:, 0] = np.asarray(d2q0).copy()
-        else:
-            d2q_arr[:, 0] = self._newmark_d2q0(t0, q_arr[:, 0], dq_arr[:, 0])
-
-        # --- Boucle temporelle -----------------------------------------------
-        # jacobienne effective courante (réutilisée si jac_update > 1)
-        K_eff = None
-
+        # Initiation of parameter of Newmark
+        gamma, beta, _gamma, _beta = self.param.newmark.update(dt)
+        # Indexes for select position, velocity and all Lagrange multiplier
+        ind_q = []
+        ind_lamb = []
+        for s in self.solids.values():
+            ind_q.append(s.ind_q[:7])
+            ind_lamb.append(s.ind_q[7])
+        ind_q = np.concatenate(np.array(ind_q))
+        ind_lamb = ind_lamb + [n_q + x for x in range(n_c)]
+        ind_qL = ind_lamb[:n_s]
+        ind_dq = ind_q + n_q
+        # Initialization temporary variables
+        y = self._matrices.y0.copy()
+        dy = self._odefun(t0, y)
+        delta_q = np.zeros(n_q)
+        q_t = np.zeros((n_q))
+        dq_t = np.zeros((n_q))
+        d2q_t = np.zeros((n_q))
+        lamb_t = np.zeros((n_c + n_s))
+        # Initialization results
+        q = np.zeros((n_q, n_t))
+        dq = np.zeros((n_q, n_t))
+        d2q = np.zeros((n_q, n_t))
+        lamb = np.zeros((n_c + n_s, n_t))
+        q[ind_q, 0] = y[ind_q].copy()
+        dq[ind_q, 0] = y[ind_dq].copy()
+        d2q[ind_q, 0] = dy[ind_dq].copy()
+        # ---------------------------------------------------------------------
+        # Time iteration :
         for ind in range(1, n_t):
-            t_n1 = t[ind]
-            q_n = q_arr[:, ind - 1]
-            dq_n = dq_arr[:, ind - 1]
-            d2q_n = d2q_arr[:, ind - 1]
-
-            # --- Prédiction Newmark ------------------------------------------
-            q_k = q_n + dt * dq_n + dt**2 * (0.5 - beta) * d2q_n
-            dq_k = dq_n + dt * (1.0 - gamma) * d2q_n
-            d2q_k = np.zeros(n_q)
-
-            # Recalcul K_eff si c'est le moment ou si on n'en a pas encore
-            need_jac = (K_eff is None) or ((ind - 1) % jac_update == 0)
-
-            # --- Boucle Newton ------------------------------------------------
-            norm_R = atol + 1.0
+            # Time initialization
+            # State :
+            q_t = q[:, ind - 1] + dt * dq[:, ind - 1] \
+                + dt**2 * (0.5 - beta) * d2q[:, ind - 1]
+            dq_t = dq[:, ind - 1] \
+                + dt * (1 - gamma) * d2q[:, ind - 1]
+            d2q_t *= 0
+            lamb_t *= 0
+            # Temporary variables :
+            y[ind_q] = q_t[ind_q].copy()
+            y[ind_dq] = dq_t[ind_q].copy()
+            norm_corr = 1 + atol
+            # Step iteration
             jnd = 0
-            while jnd < max_iter and norm_R > atol:
-
-                if need_jac:
-                    # Calcul complet : résidu + jacobienne
-                    R, K_eff = self._newmark_residual(t_n1, q_k, dq_k, d2q_k)
-                    need_jac = False
-                else:
-                    # Résidu seul : pas d'appel à _assemble_jac
-                    R = self._newmark_R(t_n1, q_k, dq_k, d2q_k)
-
-                norm_R = np.linalg.norm(R)
-                if norm_R <= atol:
-                    break
-
-                # --- Préconditionnement diagonal (deux niveaux) ---------------
-                diag_K = np.diag(K_eff)
-                diag_K = diag_K + (diag_K == 0)
-                Dl = np.diag(1.0 / np.sqrt(np.abs(diag_K)))
-                K_pre = Dl @ K_eff @ Dl
-
-                col_max = np.array([1.0 / max(np.max(np.abs(K_pre[:, j])), 1e-14)
-                                    for j in range(K_pre.shape[0])])
-                P = np.diag(col_max)
-                K_cond = P @ K_pre @ P
-
-                # --- Résolution et correction --------------------------------
-                delta_q_full = -P @ Dl @ np.linalg.solve(K_cond, Dl @ P @ R)
-                delta_q = delta_q_full[:n_q]
-
-                q_k += delta_q
-                dq_k += gamma_bar * delta_q
-                d2q_k += beta_bar * delta_q
-                self._matrices.lambda_c += delta_q_full[n_q:]
-
+            while (jnd < max_step) and (norm_corr > atol):
                 jnd += 1
-
-            if norm_R >= atol:
-                print(f"\n  Avertissement : pas t={t_n1:.4f}s non converge"
-                      f" apres {jnd} iterations (|R|={norm_R:.2e})")
-
-            q_arr[:, ind] = q_k
-            dq_arr[:, ind] = dq_k
-            d2q_arr[:, ind] = d2q_k
-
-            print(f"\r  Progression : {t0:.2f}s < {t_n1:.3f}s < {tf:.2f}s"
-                  f"  |  Newton = {jnd} iter  |  |R| = {norm_R:.2e}",
-                  end="", flush=True)
-
-        print()
-        return self._newmark_postprocess(t, q_arr, dq_arr, d2q_arr)
-
-    def _newmark_d2q0(self, t0, q0, dq0):
-        """
-        Acceleration initiale par resolution de A·d2q_0 = B(q_0, dq_0).
-        Appele une seule fois au debut de newmark().
-        """
-        mat = self._matrices.copy()
-        n_q = self.info.n_q
-        y = np.zeros(2 * n_q)
-        y[self._matrices.ind_q] = q0
-        y[self._matrices.ind_dq] = dq0
-        for i in self.interactions.values():
-            mat = i.fun(t0, y, mat)
-        A = mat.A
-        B = mat.B
-        C = mat.C
-        D = mat.D
-        sys = np.block([[A, C.T], [C, mat.ZerC]])
-        rhs = np.concatenate([B, D])
-        return np.linalg.solve(sys, rhs)[:self.info.n_q]
-
-    @abstractmethod
-    def _newmark_residual(self, t, q, dq, d2q):
-        """
-        Residuel et jacobienne effective pour une iteration de Newton.
-
-        Doit etre implemente dans chaque sous-classe concrete.
-
-        Parametres
-        ----------
-        t    : float         Temps courant.
-        q    : (n_q,)        Positions courantes.
-        dq   : (n_q,)        Vitesses courantes.
-        d2q  : (n_q,)        Accelerations courantes.
-
-        Retourne
-        --------
-        R     : (n_q,)       Residu  R = A·d2q − B(q, dq)
-        K_eff : (n_q, n_q)   Jacobienne effective
-                             K_eff = β̄·A − K(q,dq) − γ̄·E(q,dq)
-        """
-        pass
-
-    def _newmark_postprocess(self, t, q, dq, d2q):
-        """
-        Construit un objet Result a partir des tableaux Newmark.
-        Compatible avec animate(), plot_trajectory(), plot_position().
-        """
-        r = self._extract_sol_int(self._result_container())
-        r.n_t = len(t)
-        r.t = t
-        for nom_s, s in self.solids.items():
-            r.q[nom_s] = q[s.ind_q, :]
-            r.dq[nom_s] = dq[s.ind_q, :]
-            r.d2q[nom_s] = d2q[s.ind_q, :]
-        return r
+                # Compute the state update
+                # reduce the conditionment matrix by introducing Dr and Dl
+                # Dr_ and Dl_ are the invert matrix of Dr and Dl
+                #   delta = - D^{-1}.r
+                #   delta = - ( Dr_.Dr.D.Dl.Dl_ )^{-1}.r
+                #   delta = - Dl( Dr.D.Dl )\Dr.r
+                D, resi = self._newmark(t[ind], y, d2q_t, lamb_t[n_s:])
+                pre_cond = np.linalg.inv(
+                    np.power(np.diag(np.diag(D) + (np.diag(D) == 0)), 0.5))
+                D_pre_cond = pre_cond @ D @ pre_cond
+                P_ = np.diag(np.array(
+                    [1 / np.max(np.abs(D_pre_cond[:, ind])) for ind in range(np.shape(D)[0])]))
+                D_cond = P_ @ D_pre_cond @ P_
+                delta = -0.7 * \
+                    P_ @ pre_cond @ np.linalg.solve(D_cond,
+                                                    pre_cond @ P_ @ resi)
+                delta_q[ind_q] = delta[ind_q]
+                # Update temporary data
+                q_t = q_t.T + delta_q
+                dq_t = dq_t.T + delta_q * _gamma
+                d2q_t = d2q_t.T + delta_q * _beta
+                lamb_t = lamb_t.T + delta[ind_lamb]
+                # Compute the new residue
+                y[ind_q] = q_t[ind_q].copy()
+                y[ind_dq] = dq_t[ind_q].copy()
+                d2q_t[ind_qL] = lamb_t[:n_s].copy()
+                norm_corr = np.linalg.norm(np.linalg.inv(
+                    P_ @ pre_cond) @ delta) / (n_q + n_c)
+            print(
+                f"\rProgression : {t0}s < {round(t[ind], 2)}s < {tf}s%", end="", flush=True)
+            # Save result at time t
+            q[:, ind] = q_t.copy()
+            dq[:, ind] = dq_t.copy()
+            d2q[:, ind] = d2q_t.copy()
+            lamb[:, ind] = lamb_t.copy()
+        # ---------------------------------------------------------------------
+        # Results post-processing :
+        sol = dict()
+        sol['q'] = q
+        sol['dq'] = dq
+        sol['d2q'] = d2q
+        sol['lamb'] = lamb
+        # results = self._ivp_postprocess(sol)
+        results = sol
+        return results
 
     @abstractmethod
     def _result_container(self):

@@ -77,7 +77,7 @@ class Solid:
         F = np.array([0.0, 0, -m * g, 0, 0, 0, 0, 0])
         return F
 
-    def add_frame(self, tag_F="frame", label="frame", P_t0=zer3, p=q_id):  # Valeur de P_t0 et q
+    def frame_add(self, tag_F="frame", label="frame", P_t0=zer3, p=q_id):  # Valeur de P_t0 et q
         R = rotation(self.q_t0[3:7])
         P_Rs = R.T @ (P_t0 - self.q_t0[0:3])
 

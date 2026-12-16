@@ -27,13 +27,13 @@ model = mc.Model()
 
 # Creation of solid 1
 # ===================
-model.add_solid(tag_S="S1", label="Solid 1", m=10, iy=0.001, G_t0=pts.G, Xs=pts.P-pts.G)
+model.solid_add(tag_S="S1", label="Solid 1", m=10, iy=0.001, G_t0=pts.G, Xs=pts.P-pts.G)
 # New frames added to solid 1
-model.solids["S1"].add_frame(tag_F="P1", label="P1", P_t0=pts.P, Xs=pts.P-pts.G)
+model.solids["S1"].frame_add(tag_F="P1", label="P1", P_t0=pts.P, Xs=pts.P-pts.G)
 
 # Creation of an interaction
 # ==========================
-model.add_interaction("Bushing_1sFix", tag_I="Bush1", label="Bushing 1",
+model.interaction_add("Bushing_1sFix", tag_I="Bush1", label="Bushing 1",
                       tag_S="S1", tag_F="P1", OP_R0=pts.P, k=10e3, c=0)
 
 # Time integration

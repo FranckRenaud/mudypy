@@ -27,13 +27,13 @@ model = mc.Model()
 
 # Creation of solid 1
 # ===================
-model.add_solid(tag_S="S1", label="Solid 1", m=1, iy=0.01, G_t0=pts.G, Xs=pts.P-pts.G)
+model.solid_add(tag_S="S1", label="Solid 1", m=1, iy=0.01, G_t0=pts.G, Xs=pts.P-pts.G)
 # New frames added to solid 1
-model.solids["S1"].add_frame(tag_F="P", label="P", P_t0=pts.P, Xs=pts.P-pts.G)
+model.solids["S1"].frame_add(tag_F="P", label="P", P_t0=pts.P, Xs=pts.P-pts.G)
 
 # Creation of an interaction
 # ==========================
-model.add_interaction("SpringDashpot_1sFix", tag_I="SD1", label="Spring Dahpot 1",
+model.interaction_add("SpringDashpot_1sFix", tag_I="SD1", label="Spring Dahpot 1",
                       tag_S="S1", tag_F="P", OP_R0=pts.A, k=1e3, c=1e2, L0=0.5)
 
 model.build()
